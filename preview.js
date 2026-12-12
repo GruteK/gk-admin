@@ -252,7 +252,7 @@ function appIcon(a, size, opts){
 
 function homeLayout(){
   const m = PV.m, ui = m.ui;
-  const dockH = m.dock.length ? 54 * T.is + 4 : 0;
+  const dockH = m.dock.length ? 54 * T.is + 4 + (T.dockCard ? 14 : 0) : 0;   // +14dp luft upptill i dockans kort
   const dotsH = m.pages > 1 ? 20 : 0;
   const bottom = NAV + 16 + dockH;
   const pagerTop = ST, pagerH = H - ST - bottom - dotsH;
@@ -260,7 +260,7 @@ function homeLayout(){
   return { dockH, dotsH, bottom, pagerTop, pagerH, cell };
 }
 // Där lådan börjar när den dras upp: dockans överkant om dockan har kort, annars skärmens nederkant.
-function closedY(){ return T && T.dockCard && PV.m && PV.m.dock.length ? H - homeLayout().bottom - 8 : H; }
+function closedY(){ return T && T.dockCard && PV.m && PV.m.dock.length ? H - homeLayout().bottom : H; }
 
 function renderAll(){
   if (!scr) return;
@@ -301,10 +301,10 @@ function renderAll(){
     home.appendChild(dots);
   }
   if (m.dock.length && T.dockCard) {
-    home.appendChild(E('div', 'pv-dockcard', `top:${H - L.bottom - 8}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0`));
+    home.appendChild(E('div', 'pv-dockcard', `top:${H - L.bottom}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0`));
   }
   if (m.dock.length) {
-    const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px`);
+    const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px;padding-top:${T.dockCard ? 14 : 0}px;box-sizing:border-box`);
     m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; dock.appendChild(ic); });
     home.appendChild(dock);
   }
