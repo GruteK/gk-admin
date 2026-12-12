@@ -38,6 +38,13 @@ const GROUPS = [
     { k:'grid.drawerLabels', label:'Visa appnamn', type:'bool' },
     { k:'swipeAnimation', label:'Animation när den öppnas', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['skala','Skala'],['djup','Djup'],['ingen','Ingen']] },
   ]},
+  { id:'mappar', title:'Mappar', ic:'▣', items:[
+    { k:'folderColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
+    { k:'folderTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
+    { k:'folderShape', label:'Form', type:'sel', opts:[['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']] },
+    { k:'folderPreview', label:'Mappens ikon', type:'sel', opts:[['fyra','2 × 2 appar'],['nio','3 × 3 appar'],['forsta','Första appens ikon']] },
+    { k:'folderColumns', label:'Kolumner i öppen mapp', type:'sel', num:true, opts:[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']] },
+  ], note:'"Telefonen bestämmer" på kolumner betyder samma som lådan. En egen färg per mapp sätts på telefonen (håll inne på mappen).' },
   { id:'widgetar', title:'Widgetar', ic:'▣', items:[
     { k:'allowOverlappingWidgets', label:'Tillåt överlappande widgetar', type:'bool' },
     { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
@@ -55,7 +62,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 

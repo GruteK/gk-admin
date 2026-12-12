@@ -154,6 +154,8 @@ function buildModel(){
     animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'NOTISER').toUpperCase(),
     blur: W_('blur') ?? P.blur ?? true,
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
+    folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
+    folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null,
     background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
@@ -184,6 +186,7 @@ function buildModel(){
 
   // Dockan: admin-sidans dockplatser, annars telefonens egen.
   let dock = apps.filter(a => a.dock).sort((a, b) => a.dock - b.dock);
+  if (!dock.length && typeof phoneDockFor === 'function') { const pd = phoneDockFor(id); if (pd) dock = pd.dock.map(d => byPkg[d.package]).filter(Boolean); }
   if (!dock.length) dock = fromKeys(P.dock);
   if (!dock.length && !hasP) dock = apps.slice(0, 5);
   const home = fromKeys(P.home);
@@ -191,7 +194,7 @@ function buildModel(){
   if (!hasP) widgets = [{ id:1, x:0, y:0, w:4, h:1.75, page:0, demo:true }];
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
-  const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1 }));
+  const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1, color: f.color || null, hidden: !!f.hidden }));
 
   return { id, ui: Object.assign(ui, PV.tryUi), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
 }
@@ -206,6 +209,9 @@ function theme(){
   const dFactor = ui.drawerTransparency != null ? (1 - ui.drawerTransparency / 100) / Math.max(0.05, 1 - b.defTr / 100) : factor;
   const dc = ui.drawerColor ? hexColor(ui.drawerColor) : T.sheet;
   T.sheet = { r:dc.r, g:dc.g, b:dc.b, a: Math.max(0.1, Math.min(1, T.sheet.a * dFactor)) };
+  const fFactor = ui.folderTransparency != null ? (1 - ui.folderTransparency / 100) / Math.max(0.05, 1 - b.defTr / 100) : factor;
+  const fc = ui.folderColor ? hexColor(ui.folderColor) : argb(b.card);
+  T.folder = { r:fc.r, g:fc.g, b:fc.b, a: Math.max(0, Math.min(1, argb(b.card).a * fFactor)) };
   T.blurOn = ui.blur && ui.blurDp > 0;
   T.ts = ui.textScale; T.is = ui.iconScale; T.speed = ui.animationSpeed || 1;
   return T;
@@ -352,8 +358,10 @@ function renderSheet(){
   const row = E('div', 'pv-srow');
   const inp = E('input', 'pv-search', `color:${css(T.text)};font-size:${15 * T.ts}px;caret-color:${css(T.accent)}`);
   inp.placeholder = 'Sök appar'; inp.id = 'pvSearch'; inp.value = PV.query;
+  inp.style.borderBottom = `1px solid ${css(T.accent, 0.85)}`;
+  inp.style.boxShadow = `0 3.5px 3.5px -2px ${css(T.accent, 0.14)}, 0 6px 6px -4px ${css(T.accent, 0.08)}, 0 9px 9px -6px ${css(T.accent, 0.05)}`;
   inp.addEventListener('input', () => { PV.query = inp.value; renderDrawerBody(); });
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = searchResults()[0]; if (r) launch(r, null); } e.stopPropagation(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = searchResults()[0]; if (r) launch(r, null); } if (e.key === 'Escape') { inp.blur(); e.preventDefault(); } e.stopPropagation(); });
   row.appendChild(inp);
   const gear = E('div', 'pv-gear', `background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.text)}`, '⚙');
   gear.dataset.action = 'settings';
@@ -381,7 +389,7 @@ function sectionsFor(cat){
   const fnames = new Set(m.folders.map(f => f.name));
   const inFolder = {}; apps.forEach(a => { if (a.folder && fnames.has(a.folder)) (inFolder[a.folder] = inFolder[a.folder] || []).push(a); });
   const list = apps.filter(a => !(a.folder && fnames.has(a.folder)));
-  const folders = m.folders.filter(f => f.tab === cat).sort((a, b) => a.order - b.order).map(f => ({ folder:f.name, apps: inFolder[f.name] || [] }));
+  const folders = m.folders.filter(f => f.tab === cat && !f.hidden).sort((a, b) => a.order - b.order).map(f => ({ folder:f.name, apps: inFolder[f.name] || [] }));
   const top = folders.concat(list.filter(a => !a.group).map(a => ({ app:a })));
   const out = []; if (top.length) out.push({ name:null, id:cat + '/', items:top });
   const groups = {}; list.filter(a => a.group).forEach(a => (groups[a.group] = groups[a.group] || []).push(a));
@@ -391,10 +399,10 @@ function sectionsFor(cat){
 
 function drawerMetrics(){
   const ui = PV.m.ui;
-  const headH = 10 + 4 + 14 + 44 + 14 + (PV.query ? 0 : 40 + 14);
+  const headH = 8 + 4 + 6 + 44 + 6 + (PV.query ? 0 : 40 + 6);
   const gridH = (H - OPEN_Y) - headH - (PV.query ? 0 : 30) - NAV;
-  const stable = (H - OPEN_Y) - (10 + 4 + 14 + 44 + 14 + 40 + 14) - 30 - NAV;
-  const cellH = (stable - 20 * (ui.drawerRows - 1)) / ui.drawerRows;
+  const stable = (H - OPEN_Y) - (8 + 4 + 6 + 44 + 6 + 40 + 6) - 30 - NAV;
+  const cellH = (stable - 10 * (ui.drawerRows - 1)) / ui.drawerRows;
   const cellW = (W - 2 - 16) / ui.drawerCols;
   return { gridH, cellH, cellW, size: iconSizeFor(cellH, cellW, ui.drawerLabels, T.is) };
 }
@@ -421,13 +429,17 @@ function renderGrid(sections, emptyText){
   return sc;
 }
 
+function folderBg(name){ const f = PV.m.folders.find(x => x.name === name); return f && f.color ? Object.assign(hexColor(f.color), { a:T.folder.a }) : T.folder; }
 function folderIcon(f, size){
-  const el = E('div', 'pv-app'); el.dataset.folder = f.folder;
-  const mini = (size * 0.76 - 4) / 2;
-  const box = E('div', '', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${css(T.card)};border:1px solid ${css(T.tabBorder)};padding:${size*0.12}px;display:grid;grid-template-columns:${mini}px ${mini}px;gap:4px;align-content:start`);
-  f.apps.slice(0, 4).forEach(a => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(a.pkg)}`)));
+  const ui = PV.m.ui, el = E('div', 'pv-app'); el.dataset.folder = f.folder;
+  const shape = ui.folderShape, pad = size * (shape === 'cirkel' ? 0.2 : 0.12);
+  const radius = shape === 'cirkel' ? size / 2 : shape === 'kvadrat' ? 4 : T.iconRadius * size / 54;
+  const n = ui.folderPreview === 'nio' ? 3 : 2, inner = size - pad * 2, gap = n === 3 ? 3 : 4, mini = (inner - gap * (n - 1)) / n;
+  const box = E('div', '', `width:${size}px;height:${size}px;border-radius:${radius}px;background:${css(folderBg(f.folder))};border:1px solid ${css(T.tabBorder)};padding:${pad}px;display:grid;grid-template-columns:repeat(${n},${mini}px);gap:${gap}px;align-content:start;overflow:hidden`);
+  if (ui.folderPreview === 'forsta' && f.apps[0]) box.innerHTML = `<div style="grid-column:1/-1;width:${inner}px;height:${inner}px;border-radius:${T.iconRadius * inner / 54}px;background:${iconColor(f.apps[0].pkg)};display:grid;place-items:center;font-weight:700;font-size:${inner*.42}px">${esc(f.apps[0].label.charAt(0).toUpperCase())}</div>`;
+  else f.apps.slice(0, n * n).forEach(a => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(a.pkg)}`)));
   el.appendChild(box);
-  if (PV.m.ui.drawerLabels) el.appendChild(E('div', 'pv-lbl', `font-size:${12*T.ts}px;color:${css(T.text)};max-width:${size + 24}px;margin-top:6px`, esc(f.folder)));
+  if (ui.drawerLabels) el.appendChild(E('div', 'pv-lbl', `font-size:${12*T.ts}px;color:${css(T.text)};max-width:${size + 24}px;margin-top:6px`, esc(f.folder)));
   return el;
 }
 
@@ -437,7 +449,9 @@ function renderDrawerBody(){
   body.innerHTML = '';
   if (PV.query.trim()) {
     tabs.style.display = 'none'; dots.style.display = 'none';
-    const pg = E('div', 'pv-tpage', 'left:0;padding:0'); pg.appendChild(renderGrid([{ name:null, id:'sök', items: searchResults().map(a => ({ app:a })) }], 'Inga appar matchar.'));
+    const q = PV.query.trim().toLowerCase();
+    const fItems = PV.m.folders.filter(f => !f.hidden && f.name.toLowerCase().includes(q)).map(f => ({ folder:f.name, apps: visibleApps().filter(a => a.folder === f.name) }));
+    const pg = E('div', 'pv-tpage', 'left:0;padding:0'); pg.appendChild(renderGrid([{ name:null, id:'sök', items: fItems.concat(searchResults().map(a => ({ app:a }))) }], 'Inga appar matchar.'));
     body.appendChild(pg); return;
   }
   tabs.style.display = ''; dots.style.display = '';
@@ -486,6 +500,17 @@ function setPos(pos){
     const near = Math.max(0, Math.min(1, 1 - Math.abs(pos - i))), s = 6 + 2 * near;
     d.style.cssText = `width:${s}px;height:${s}px;background:${css(T.text, 0.35 + 0.6 * near)}`;
   });
+}
+// Sken från kanten när man drar förbi första eller sista skärmen (36–96 dp, α upp till 0,55, tonas på 260 ms).
+function edgeGlow(amount, side){
+  let el = document.getElementById('pvGlow');
+  const pager = document.getElementById('pvPager'); if (!pager) return;
+  if (!el) { el = E('div', '', 'position:absolute;top:0;bottom:0;pointer-events:none;z-index:5'); el.id = 'pvGlow'; pager.appendChild(el); }
+  if (!amount) { el.style.transition = 'opacity 260ms'; el.style.opacity = 0; return; }
+  const k = Math.min(1, amount / 0.25), w = 36 + 60 * k;
+  el.style.transition = 'none'; el.style.opacity = 1; el.style.width = w + 'px';
+  el.style.left = side === 'l' ? '0' : ''; el.style.right = side === 'r' ? '0' : '';
+  el.style.background = `radial-gradient(ellipse ${w}px 55% at ${side === 'l' ? '0%' : '100%'} 50%, ${css(T.accent, 0.55 * k)}, transparent)`;
 }
 function goPage(target, ms){
   target = Math.max(0, Math.min(PV.m.pages - 1, target));
@@ -643,6 +668,25 @@ function appMenu(app, anchor, where){
   layer().firstChild.appendChild(box);
 }
 
+function folderMenu(name, anchor){
+  const f = PV.m.folders.find(x => x.name === name) || { name };
+  const box = menuBox();
+  box.appendChild(E('div', 'hd', `color:${css(T.textSecondary)};font-size:${13*T.ts}px`, esc(name)));
+  box.appendChild(mi('Öppna', () => { closeOverlay(); setTimeout(() => openFolder(name), 170); }));
+  box.appendChild(mi('Dölj mappen', () => { f.hidden = true; closeOverlay(); rerender(); toast(name + ' är dold'); }));
+  const sw = E('div', '', 'display:flex;gap:8px;padding:10px 16px 12px;flex-wrap:wrap');
+  [[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).forEach(([c, l]) => {
+    const d = E('div', '', `width:24px;height:24px;border-radius:50%;cursor:pointer;background:${c || css(T.folder)};border:2px solid ${(f.color || null) === c ? css(T.accent) : css(T.tabBorder)}`);
+    d.title = l; d.addEventListener('click', e => { e.stopPropagation(); f.color = c; closeOverlay(); rerender(); });
+    sw.appendChild(d);
+  });
+  box.appendChild(sw);
+  openOverlay('menu', box);
+  layer().firstChild.removeChild(box);
+  placeMenu(box, anchor);
+  layer().firstChild.appendChild(box);
+}
+
 function homeMenu(x, y){
   const box = menuBox();
   box.appendChild(mi('Lägg till widget', () => {
@@ -667,14 +711,15 @@ function settingsInfo(){
 function openFolder(name){
   const f = sectionsFor(PV.m.apps.find(a => a.folder === name) ? PV.m.apps.find(a => a.folder === name).tab : (PV.m.folders.find(x => x.name === name) || {}).tab || 'FAVORITER')
     .flatMap(s => s.items).find(i => i.folder === name) || { folder:name, apps:[] };
-  const ui = PV.m.ui, D = drawerMetrics();
-  const box = E('div', 'pv-folder', `background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${T.blurOn ? 'backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);' : ''}`);
+  const ui = PV.m.ui, D = drawerMetrics(), cols = ui.folderColumns || ui.drawerCols;
+  const fb = folderBg(name);
+  const box = E('div', 'pv-folder', `background:${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${T.blurOn ? 'backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);' : ''}`);
   box.appendChild(E('div', 'ttl', `font-size:${18*T.ts}px`, esc(f.folder)));
   if (!f.apps.length) box.appendChild(E('div', '', `color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:4px`, 'Mappen är tom. Lägg till appar på admin-sidan, eller håll inne på en app och välj "Lägg i mapp".'));
   const list = E('div', '', 'max-height:460px;overflow-y:auto');
-  for (let i = 0; i < f.apps.length; i += ui.drawerCols) {
+  for (let i = 0; i < f.apps.length; i += cols) {
     const row = E('div', 'pv-frow');
-    for (let c = 0; c < ui.drawerCols; c++) { const cell = E('div', 'pv-cell'); const a = f.apps[i + c]; if (a) cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); row.appendChild(cell); }
+    for (let c = 0; c < cols; c++) { const cell = E('div', 'pv-cell'); const a = f.apps[i + c]; if (a) cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); row.appendChild(cell); }
     list.appendChild(row);
   }
   box.appendChild(list);
@@ -792,7 +837,8 @@ function attachGestures(){
     g.lp = setTimeout(() => {
       if (!g || g.axis) return; g.long = true;
       if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
-      else if (!g.inSheet && !g.folder) homeMenu(g.x, g.y);
+      else if (g.folder) folderMenu(g.folder.dataset.folder, g.folder);
+      else if (!g.inSheet) homeMenu(g.x, g.y);
     }, 450);
     ['page','sheet','tab'].forEach(stopAnim);
   });
@@ -820,7 +866,11 @@ function attachGestures(){
       } else g.mode = g.axis === 'x' ? 'page' : 'sheet';
       g.homeDrag = 0;
     }
-    if (g.mode === 'page') setPos(Math.max(-0.25, Math.min(PV.m.pages - 0.75, PV.pos - dx / W)));
+    if (g.mode === 'page') {
+      const raw = (g.raw == null ? PV.pos : g.raw) - dx / W; g.raw = raw;
+      setPos(Math.max(0, Math.min(PV.m.pages - 1, raw)));
+      edgeGlow(raw < 0 ? -raw : raw > PV.m.pages - 1 ? raw - (PV.m.pages - 1) : 0, raw < 0 ? 'l' : 'r');
+    }
     else if (g.mode === 'sheet') {
       g.homeDrag += dy;
       if (!g.inSheet && PV.sheetY >= H && dy > 0) return;
@@ -843,6 +893,7 @@ function attachGestures(){
     const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
     if (!g.axis && !g.long) tap(g);
     else if (g.mode === 'page') {
+      edgeGlow(0);
       let t = Math.round(PV.pos); if (vx < -0.35) t = Math.ceil(PV.pos); if (vx > 0.35) t = Math.floor(PV.pos);
       goPage(t);
     } else if (g.mode === 'sheet') {
@@ -943,6 +994,8 @@ function renderPanel(){
       ${rng('transparency', 'Genomskinlighet kort', ui.transparency, 0, 100, ' %')}
       ${rng('blurDp', 'Oskärpa bakom lådan', ui.blurDp, 0, 40, ' dp')}
       <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
+      <label><span class="lbl">Mappens form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
+      <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
       <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
       <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
       <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
