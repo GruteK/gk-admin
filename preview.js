@@ -219,7 +219,7 @@ function theme(){
   T.folder = { r:fc.r, g:fc.g, b:fc.b, a: Math.max(0, Math.min(1, argb(b.card).a * fFactor)) };
   T.dockCard = ui.dockStyle === 'webb' || ui.dockStyle === 'lada';
   if (T.dockCard) {
-    const da = Math.max(0, Math.min(1, ui.dockOpacity / 100));
+    const da = T.sheet.a;   // Niklas 2026-12-12: lådans genomskinlighet styr även dockkortet (ett reglage)
     T.sheet = ui.dockStyle === 'webb' ? { r:0x16, g:0x16, b:0x17, a:da } : Object.assign({}, T.sheet, { a:da });
     if (ui.dockStyle === 'webb') T.sheetBorder = { r:0x2A, g:0x2A, b:0x2D, a:1 };
   }
@@ -1048,7 +1048,6 @@ function renderPanel(){
       <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
       <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
       <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
-      ${rng('dockOpacity', 'Dockkortets täckning', ui.dockOpacity, 0, 100, ' %', ui.dockStyle === 'ingen')}
       <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
       <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
