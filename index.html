@@ -244,6 +244,7 @@
       <div class="card">
         <h2><span class="ic">▦</span>Favoriter och kategorier</h2>
         <p class="muted" style="margin-top:-8px">Tryck på en flik för att flytta appen dit, tryck igen för att låta telefonen bestämma. Grupp blir en ihopfällbar rubrik i fliken. Mapp lägger appen i en mapp i applådan.</p>
+        <div id="dockHint"></div>
         <div class="filters" id="filters"></div>
         <div class="approw head"><div>App</div><div>Flik</div><div>Grupp</div><div>Mapp</div><div>Docka</div><div>Dold</div></div>
         <div id="apps"></div>
@@ -372,7 +373,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.10';
+const PAGE_VERSION = '2026-12-12.11';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -631,7 +632,8 @@ function renderKpis(){
   $('kpis').innerHTML =
     kpi('▦', shared.apps.filter(a => a.tab === 'Favoriter').length, 'Favoriter', 'appar i fliken') +
     kpi('▣', shared.folders.length, 'Mappar', 'i applådan') +
-    kpi('◫', shared.apps.filter(a => a.dock).length + '/' + dockSize(), 'Docka', 'platser använda') +
+    (() => { const web = shared.apps.filter(a => a.dock).length, pd = web ? null : phoneDockFor('');
+      return pd ? kpi('◫', pd.dock.length + '/' + dockSize(), 'Docka', 'på telefonen') : kpi('◫', web + '/' + dockSize(), 'Docka', 'platser använda'); })() +
     kpi('📱', PHONES.length, 'Telefoner', online + ' hörts av senaste dygnet') +
     kpi('⚠', recentCrashes(), 'Fel', 'senaste 7 dagarna') +
     kpi('⟳', LATEST ? LATEST.versionName : '–', 'Senaste APK', LATEST ? 'build ' + LATEST.versionCode : 'ingen i Drive');
@@ -687,6 +689,8 @@ function isNewApp(pkg){
 function renderApps(){
   const q = ($('q').value || '').toLowerCase();
   const n = dockSize();
+  renderDockHint();
+  const pd = S.apps.some(a => a.dock) ? null : phoneDockFor(SCOPE);
   const tabIdx = t => t ? S.tabs.indexOf(t) : 99;
   const list = S.apps.map((a,i) => ({a,i})).filter(({a}) =>
     (FILTER === 'Alla' || (FILTER === 'Utan flik' ? !a.tab : FILTER === 'Dolda' ? a.hidden : a.tab === FILTER)) &&
@@ -702,7 +706,7 @@ function renderApps(){
       <div class="seg">${S.tabs.map(t => `<button class="${a.tab===t?'on':''}" onclick="setTab(${i},'${esc(t)}')">${esc(t)}</button>`).join('')}</div>
       <input type="text" list="groupList" placeholder="Grupp" value="${esc(a.group)}" onchange="S.apps[${i}].group=this.value.trim()||null;markDirty();render()">
       <select onchange="setFolder(${i}, this.value)"><option value="">Ingen mapp</option>${folders.map(f => `<option ${a.folder===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
-      <select title="Plats i dockan" onchange="setDock(${i}, this.value)"><option value="">–</option>${Array.from({length:n},(_,k)=>k+1).map(k=>`<option ${a.dock===k?'selected':''}>${k}</option>`).join('')}</select>
+      <select title="Plats i dockan" onchange="setDock(${i}, this.value)"><option value="">${phoneDockPos(a, pd) ? 'tel ' + phoneDockPos(a, pd) : '–'}</option>${Array.from({length:n},(_,k)=>k+1).map(k=>`<option ${a.dock===k?'selected':''}>${k}</option>`).join('')}</select>
       <input type="checkbox" title="Dölj i applådan" ${a.hidden?'checked':''} onchange="S.apps[${i}].hidden=this.checked;markDirty();render()">
     </div>`;
   }).join('') || '<p class="muted">Inga appar här. När telefonen har skickat sin applista syns alla appar.</p>';
@@ -1110,6 +1114,31 @@ function setFolder(i, name){ markDirty();
   const a = S.apps[i]; a.folder = name || null;
   const f = S.folders.find(f => f.name === name); if (f) a.tab = f.tab;
   render();
+}
+// Telefonens egen docka (rapporteras av appen). scope '' = senaste telefonen med delad layout.
+function phoneDockFor(scope){
+  const list = PHONES.filter(p => p.prefs && Array.isArray(p.prefs.phoneDock) && (scope ? p.id === scope : p.prefs.layout !== 'own'))
+    .sort((a,b) => String(b.seen||'').localeCompare(String(a.seen||'')));
+  return list.length ? { phone:list[0].id, dock:list[0].prefs.phoneDock } : null;
+}
+function phoneDockPos(a, pd){
+  if (!pd) return 0;
+  const k = pd.dock.findIndex(d => d.package === a.package && profMatch(a, d));
+  return k + 1;
+}
+function profMatch(a, d){ const p = a.profile || 'any'; return p === 'any' || p === (d.profile || 'personal'); }
+function renderDockHint(){
+  const pd = phoneDockFor(SCOPE), web = S.apps.filter(a => a.dock).length;
+  if (!pd || !pd.dock.length) { $('dockHint').innerHTML = web ? '' : '<p class="muted" style="margin:0 0 14px">Dockan styrs av telefonen. Välj en plats under Docka för att styra den härifrån.</p>'; return; }
+  const names = pd.dock.map(d => { const a = S.apps.find(x => x.package === d.package); return esc(a ? (a.name || a.package) : d.package); }).join(', ');
+  $('dockHint').innerHTML = `<div class="row" style="gap:12px;margin:0 0 14px;flex-wrap:wrap"><span class="muted">Dockan på ${esc(phoneName(pd.phone))}: ${names}.${web ? ' Webben styr dockan.' : ' Webben styr inte dockan än.'}</span>
+    <button class="pill" onclick="useWebDock()">${web ? 'Ersätt med telefonens docka' : 'Styr dockan härifrån'}</button></div>`;
+}
+function useWebDock(){
+  const pd = phoneDockFor(SCOPE); if (!pd) return;
+  S.apps.forEach(a => a.dock = null);
+  pd.dock.forEach((d,k) => { const a = S.apps.find(x => x.package === d.package && (x.profile || 'any') === (d.profile || 'personal')) || S.apps.find(x => x.package === d.package && profMatch(x, d)); if (a) a.dock = k + 1; });
+  markDirty(); render(); toast('Telefonens docka är inlagd. Tryck Spara.');
 }
 function setDock(i, v){ markDirty();
   const k = v ? Number(v) : null;
