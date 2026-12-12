@@ -175,7 +175,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.13">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.14">
 </head>
 <body>
 
@@ -381,7 +381,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.13';
+const PAGE_VERSION = '2026-12-12.14';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -633,7 +633,7 @@ function go(v){
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
   window.scrollTo(0, 0);
   if (v === 'utseende') loadThumbs();
-  if (v === 'preview' && window.pvShow) pvShow();
+  if ((v === 'preview' || v === 'mobil' || v === 'utseende') && window.pvShow) pvShow();
   if (v === 'versioner') refreshBuild();
 }
 // Undermenyer: Utseende (Tema & bakgrund, Appar, Mappar), Backup (Kopior, Logg), Inställningar (Allmänt, Versioner, Logg, Koppling).
@@ -1230,7 +1230,7 @@ if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="mobile.js?v=2026-12-12.13"></script>
-<script src="preview.js?v=2026-12-12.13"></script>
+<script src="mobile.js?v=2026-12-12.14"></script>
+<script src="preview.js?v=2026-12-12.14"></script>
 </body>
 </html>

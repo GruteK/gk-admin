@@ -83,6 +83,9 @@ window.mobSet = (k, v) => {
   else setK(t, k, v);
   put(t);
 };
+// Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
+window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
+window.mobScopeId = () => MOB;
 window.mobScope = v => { MOB = v; renderMobile(); };
 window.mobControl = on => {
   if (on) put(clone(own()) || clone(inherited()) || themeDefaults('glas'));
@@ -99,17 +102,17 @@ function field(it, t){
   let ctl;
   switch (it.type) {
     case 'seg': ctl = `<div class="seg">${it.opts.map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" onclick="mobSet('${it.k}', ${arg(x)})">${l}</button>`).join('')}</div>`; break;
-    case 'accent': ctl = `<div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw ${cur === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="mobSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${cur || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="mobSet('accent', this.value.toUpperCase())"></div>`; break;
-    case 'range': ctl = `<div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}'" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`; break;
+    case 'accent': ctl = `<div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw ${cur === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="mobSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${cur || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" oninput="mobLive('accent', this.value.toUpperCase())" onchange="mobSet('accent', this.value.toUpperCase())"></div>`; break;
+    case 'range': ctl = `<div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`; break;
     case 'color': {
       const sw = (c, l) => `<button class="sw ${String(cur||'').toUpperCase() === String(c||'').toUpperCase() && has === !!c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="mobSet('${it.k}', ${c ? `'${c}'` : 'undefined'})"></button>`;
-      ctl = `<div class="swatches">${sw(null, 'Temats färg')}${it.opts.map(([c, l]) => sw(c, l)).join('')}<input type="color" value="${cur || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="mobSet('${it.k}', this.value.toUpperCase())"></div>`;
+      ctl = `<div class="swatches">${sw(null, 'Temats färg')}${it.opts.map(([c, l]) => sw(c, l)).join('')}<input type="color" value="${cur || '#0E1E24'}" style="width:34px;height:30px;padding:2px" oninput="mobLive('${it.k}', this.value.toUpperCase())" onchange="mobSet('${it.k}', this.value.toUpperCase())"></div>`;
       break;
     }
     case 'orange': {
       const fv = getK(t, it.follow), shown = has ? cur : fv;
       ctl = `<span class="row" style="justify-content:flex-start;margin-bottom:6px"><input type="checkbox" ${has ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked ? ${fv} : undefined)"> Eget värde <span class="muted">(annars ${esc(it.followText.toLowerCase())})</span></span>
-        <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}'" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
+        <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
       break;
     }
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
@@ -117,7 +120,7 @@ function field(it, t){
     case 'bool':
       if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
       else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
-      if (it.strength) { const s = getK(t, it.strength) ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %'" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
+      if (it.strength) { const s = getK(t, it.strength) ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
   return `<label><span class="lbl">${esc(it.label)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;
@@ -140,8 +143,12 @@ function renderMobile(){
     GROUPS.forEach(g => g.items.forEach(it => { if (!it.core) setK(t, it.k, getK(t0, it.k)); }));
     body = `<div class="grid2">` + GROUPS.map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
   }
-  sec.innerHTML = `<div class="pagehead"><h1>Mobilinställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
-    <p class="muted" style="margin:-4px 0 18px">Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>${body}`;
+  if (!sec.querySelector('#mobBody')) sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right" id="mobBody"></div></div>`;
+  const top = `<div class="pagehead"><h1>Mobilinställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
+    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
+  document.getElementById('mobTop').innerHTML = top;
+  document.getElementById('mobBody').innerHTML = body;
+  if (window.pvRefresh) window.pvRefresh();
 }
 window.renderMobile = renderMobile;
 

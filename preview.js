@@ -108,6 +108,9 @@ const pkgOfKey = k => String(k).split('/')[0].split('#')[0];
 function profOfKey(k, workHashes){ const h = String(k).split('#')[1]; return h && workHashes.has(h) ? 'work' : 'personal'; }
 
 function currentPhone(){
+  // Bredvid inställningarna visas telefonen som inställningarna gäller.
+  const scoped = VIEW === 'mobil' && window.mobScopeId ? window.mobScopeId() : VIEW === 'utseende' ? LOOK : '';
+  if (scoped && phone(scoped)) return scoped;
   if (PV.phone === null) PV.phone = (PHONES[0] && PHONES[0].id) || '';
   if (PV.phone && !phone(PV.phone)) PV.phone = (PHONES[0] && PHONES[0].id) || '';
   return PV.phone;
@@ -196,7 +199,7 @@ function buildModel(){
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
   const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1, color: f.color || null, hidden: !!f.hidden }));
 
-  return { id, ui: Object.assign(ui, PV.tryUi), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
+  return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
 }
 
 function theme(){
@@ -1108,7 +1111,7 @@ window.pvKey = k => { if (k === 'home') goHome(); else if (k === 'back') goBack(
 // ---------- Ingång ----------
 function fit(){
   const clip = document.getElementById('pvClip'); if (!clip || !scr) return;
-  const availH = Math.max(420, window.innerHeight - 190), availW = Math.max(260, (clip.closest('.pv-stage') || document.body).clientWidth - 30);
+  const availH = Math.max(420, window.innerHeight - 190), availW = Math.max(260, (clip.closest('.pv-slot') || document.body).clientWidth - 30);
   const k = Math.min(1, availH / H, availW / W);
   scr.style.transform = `scale(${k})`;
   clip.style.width = W * k + 'px'; clip.style.height = H * k + 'px';
@@ -1121,11 +1124,11 @@ function ensureDom(){
   sec.dataset.built = '1';
   sec.innerHTML = `<div class="pagehead"><h1>Förhandsvisning</h1></div>
     <div class="pv-wrap">
-      <div class="pv-stage">
+      <div class="pv-slot" id="pvHomeSlot"><div class="pv-stage" id="pvStage">
         <div class="pv-device"><div class="pv-clip" id="pvClip"><div class="pv-screen" id="pvScreen"></div></div></div>
         <div class="pv-keys"><button onclick="pvKey('back')">◁ Bakåt</button><button onclick="pvKey('home')">○ Hem</button><button onclick="pvKey('drawer')">▴ Låda</button><button onclick="pvKey('pinch')">⤡ Nyp</button></div>
         <div class="pv-hint"><b>Svep</b> åt sidan mellan skärmar, <b>upp</b> för lådan, <b>ner</b> för notiser. <b>Håll inne</b> på en app eller tom yta för menyn. <b>Nyp</b> med två fingrar (eller ctrl + scroll) för översikten. Med mus: scrollhjul och piltangenter, Esc = bakåt.<br>App-ikonerna är bokstäver i färg och widgetar visas som rutor: riktiga ikoner och widgetar finns bara på telefonen.</div>
-      </div>
+      </div></div>
       <div class="pv-panel" id="pvPanel"></div>
     </div>`;
   if (!document.getElementById('pvFonts')) {
@@ -1149,16 +1152,37 @@ async function loadBackup(id){
     if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { try { d = JSON.parse(decodeURIComponent(escape(atob(d)))); } catch (__) { d = null; } } }
     PV.backups[id] = { data:d, meta:list[0] };
   } catch (e) { PV.backups[id] = { data:null, error:e.message, meta:list[0] }; }
-  if (VIEW === 'preview') window.pvRefresh(true);
+  if (LIVE_VIEWS.includes(VIEW)) window.pvRefresh(true);
 }
 
+const LIVE_VIEWS = ['preview', 'mobil', 'utseende'];
+/** Telefonen flyttas till vyn som visas: Förhandsvisning, eller bredvid Mobilinställningar och Utseende. */
+function mountStage(){
+  const stage = document.getElementById('pvStage'); if (!stage) return;
+  let slot;
+  if (VIEW === 'preview') slot = document.getElementById('pvHomeSlot');
+  else {
+    const sec = document.querySelector(`section[data-view="${VIEW}"]`); if (!sec) return;
+    slot = sec.querySelector('.pv-slot');
+    if (!slot) {
+      // Utseende: lägg sidans kort till höger och telefonen till vänster.
+      const wrap = E('div', 'pv-wrap live'), right = E('div', 'pv-right');
+      slot = E('div', 'pv-slot');
+      Array.from(sec.children).filter(c => c.tagName !== 'H1' && !c.classList.contains('scopebar') && !c.classList.contains('pagehead')).forEach(c => right.appendChild(c));
+      wrap.append(slot, right); sec.appendChild(wrap);
+    }
+  }
+  if (stage.parentNode !== slot) slot.appendChild(stage);
+  stage.classList.toggle('compact', VIEW !== 'preview');
+}
 /** Anropas av admin-sidan efter varje render() och när vyn öppnas. */
 window.pvRefresh = function (force) {
-  if (typeof VIEW === 'undefined' || VIEW !== 'preview' || !S) return;
+  if (typeof VIEW === 'undefined' || !LIVE_VIEWS.includes(VIEW) || !S) return;
   if (!ensureDom()) return;
+  mountStage();
   const id = currentPhone();
   loadBackup(id);
-  const sig = JSON.stringify([id, LAYOUTS[id] || LAYOUTS[''], SHARED, EDITS[id], !!(PV.backups[id] && PV.backups[id].data), Object.keys(THUMBS).length]);
+  const sig = JSON.stringify([VIEW, id, LAYOUTS[id] || LAYOUTS[''], SHARED, EDITS[id], !!(PV.backups[id] && PV.backups[id].data), Object.keys(THUMBS).length]);
   if (!force && sig === PV.sig && PV.m) return;
   PV.sig = sig;
   PV.m = buildModel();
@@ -1166,10 +1190,15 @@ window.pvRefresh = function (force) {
   if (PV.pos < 0 || PV.pos >= PV.m.pages) PV.pos = PV.m.homeIndex;
   renderAll(); renderPanel(); fit();
 };
+// Utseende ändrar bakgrundsbilden utan att anropa render(): uppdatera telefonen då också.
+['renderLook', 'renderThumbs'].forEach(n => {
+  const orig = window[n]; if (typeof orig !== 'function') return;
+  window[n] = function () { const r = orig.apply(this, arguments); if (VIEW === 'utseende' && window.pvRefresh) window.pvRefresh(); return r; };
+});
 window.pvShow = function () {
   if (typeof loadThumbs === 'function') Promise.resolve(loadThumbs()).then(() => window.pvRefresh());
   window.pvRefresh(true);
-  if (!DATA.build) refreshBuild(); else renderPanel();
+  if (VIEW === 'preview') { if (!DATA.build) refreshBuild(); else renderPanel(); }
   setTimeout(fit, 0);
 };
 })();
