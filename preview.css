@@ -130,3 +130,22 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 
 .mobtabs { margin:0 0 16px; }
 .mobtabs button { padding:9px 18px; font-size:11px; }
+
+/* Tätare inställningssida (Niklas: mindre text, kompaktare kort) */
+section[data-view="mobil"], .pv-panel { font-size:12.5px; }
+section[data-view="mobil"] h1 { font-size:18px; margin-bottom:10px; }
+section[data-view="mobil"] p { font-size:12px; }
+section[data-view="mobil"] .grid2, .pv-wrap.live .grid2 { gap:12px; }
+section[data-view="mobil"] .card, .pv-panel .card { padding:14px 16px; margin-bottom:12px; border-radius:14px; }
+section[data-view="mobil"] .card h2, .pv-panel .card h2 { font-size:11.5px; margin-bottom:10px; }
+section[data-view="mobil"] .setgrid, .pv-panel .setgrid { gap:9px 14px; }
+section[data-view="mobil"] .setgrid label, .pv-panel .setgrid label { gap:4px; }
+section[data-view="mobil"] .lbl, .pv-panel .lbl { font-size:9.5px; letter-spacing:.13em; }
+section[data-view="mobil"] select, section[data-view="mobil"] input:not([type=checkbox]):not([type=range]):not([type=color]),
+.pv-panel select, .pv-panel input:not([type=checkbox]):not([type=range]):not([type=color]) { padding:6px 9px; font-size:13px; border-radius:9px; }
+section[data-view="mobil"] .sw, .pv-panel .sw { width:24px; height:24px; }
+section[data-view="mobil"] .slider output, .pv-panel .slider output { font-size:12px; }
+section[data-view="mobil"] .muted { font-size:11.5px; }
+section[data-view="mobil"] .scopebar { margin:-4px 0 10px; }
+section[data-view="mobil"] .seg button { padding:5px 10px; }
+.mobtabs button { padding:7px 14px; }
