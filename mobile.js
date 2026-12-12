@@ -18,10 +18,10 @@ const GROUPS = [
     { k:'iconScale', label:'Ikonstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']] },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
-    { k:'background', label:'Bakgrund', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild']] },
+    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild']] },
     { k:'fadeTop', label:'Tona mörkt i överkant', type:'bool', core:true, strength:'fadeTopStrength' },
     { k:'fadeBottom', label:'Tona mörkt i nederkant', type:'bool', core:true, strength:'fadeBottomStrength' },
-  ], note:'Bilderna väljs under Utseende.' },
+  ], note:'Vilken bild telefonen har väljs i Bakgrundsbild längre ner.' },
   { id:'hem', title:'Hemskärm', ic:'⌂', items:[
     { k:'grid.homeCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
     { k:'grid.homeRows', label:'Rader', type:'num', core:true, min:3, max:7 },
@@ -66,6 +66,9 @@ const OPTIONAL_DEFAULTS = { folderColor:null, folderShape:'rundad', folderPrevie
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
+const TABS = [['utseende','Utseende',['tema','bakgrund']],['skarmar','Skärmar',['hem','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
+let TAB = 'utseende';
+window.mobTab = t => { TAB = t; renderMobile(); };
 let MOB = '';   // '' = alla telefoner, annars telefonens id
 let OPEN = null;
 
@@ -86,7 +89,7 @@ window.mobSet = (k, v) => {
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
 window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
 window.mobScopeId = () => MOB;
-window.mobScope = v => { MOB = v; renderMobile(); };
+window.mobScope = v => { MOB = v; LOOK = v; renderLook(); renderMobile(); };
 window.mobControl = on => {
   if (on) put(clone(own()) || clone(inherited()) || themeDefaults('glas'));
   else put(null);
@@ -141,16 +144,26 @@ function renderMobile(){
     const t = Object.assign(themeDefaults(t0.themeId), t0, { grid: Object.assign(themeDefaults().grid, t0.grid || {}) });
     // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
     GROUPS.forEach(g => g.items.forEach(it => { if (!it.core) setK(t, it.k, getK(t0, it.k)); }));
-    body = `<div class="grid2">` + GROUPS.map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
+    const ids = (TABS.find(x => x[0] === TAB) || TABS[0])[2];
+    body = `<div class="grid2">` + GROUPS.filter(g => ids.includes(g.id)).map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
   }
-  if (!sec.querySelector('#mobBody')) sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right" id="mobBody"></div></div>`;
-  const top = `<div class="pagehead"><h1>Mobilinställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
-    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
+  if (!sec.querySelector('#mobBody')) {
+    sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right"><div id="mobBody"></div><div id="mobWall" class="grid2"></div></div></div>`;
+    // Bakgrundsbild och bilderna i Drive (från den gamla Utseende-sidan) hamnar här, så allt finns på ett ställe.
+    ['wallpaper', 'thumbs'].forEach(id => { const el = document.getElementById(id); const card = el && el.closest('.card'); if (card) document.getElementById('mobWall').appendChild(card); });
+  }
+  const tabs = `<div class="seg mobtabs">${TABS.map(([id, l]) => `<button class="${TAB === id ? 'on' : ''}" onclick="mobTab('${id}')">${l}</button>`).join('')}</div>`;
+  const top = `<div class="pagehead"><h1>Utseende och inställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
+    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns längst ner. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
   document.getElementById('mobTop').innerHTML = top;
-  document.getElementById('mobBody').innerHTML = body;
+  document.getElementById('mobBody').innerHTML = (t0 ? tabs : '') + body;
+  document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'utseende');
   if (window.pvRefresh) window.pvRefresh();
 }
 window.renderMobile = renderMobile;
+
+// Den gamla Utseende-sidan är ihopslagen med den här.
+(function () { const og = window.go; window.go = v => og(v === 'utseende' ? 'mobil' : v); })();
 
 // Utseendes temakort pekar hit, så att temat bara redigeras på ett ställe.
 window.renderTheme = function () {

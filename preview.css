@@ -127,3 +127,6 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 .pv-stage.compact .pv-hint { display:none; }
 .pv-stage.compact::after { content:"Visar osparade ändringar. Tryck Spara för att skicka till telefonen."; font-size:12px; color:var(--muted); text-align:center; }
 @media (max-width:980px){ .pv-wrap.live { grid-template-columns:1fr; } .pv-slot > .pv-stage { position:static; } }
+
+.mobtabs { margin:0 0 16px; }
+.mobtabs button { padding:9px 18px; font-size:11px; }
