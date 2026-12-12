@@ -540,6 +540,7 @@ function setSheet(y){
   const p = progress(PV.sheetY), ui = PV.m.ui;
   const sh = document.getElementById('pvSheet'), dim = document.getElementById('pvDim'), home = document.getElementById('pvHome');
   if (!sh) return;
+  if (PV.sheetY > H - 1) PV.sheetY = H;   // stängd = helt gömd, annars täcker lådan dockans ikoner
   sh.style.display = PV.sheetY < H ? '' : 'none';
   dim.style.opacity = 0.35 * p;
   const a = ui.swipeAnimation;
