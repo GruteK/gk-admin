@@ -719,12 +719,25 @@ function homeMenu(x, y){
   const bw = 220; box.style.left = Math.max(8, Math.min(W - bw - 8, x - bw / 2)) + 'px'; box.style.top = Math.min(H - 200, y) + 'px';
 }
 
+// Appens inställningsmeny (SettingsScreen.kt, 0.9.12): samma grupper och flikar som Utseende på webben.
+const SETTINGS_MENU = [
+  ['Utseende', 'utseende', [['Tema', 'Tema, accent, genomskinlighet, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
+  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Färg, form, ikon, kolumner'], ['Widgetar', 'Överlapp och snäpp'], ['Dolda appar', null], ['Dolda mappar', null]]],
+  ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, hastighet']]],
+  ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
+];
 function settingsInfo(){
-  const box = E('div', 'pv-folder', `top:180px;background:${css(T.surface)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px`);
-  box.innerHTML = `<div class="ttl" style="font-size:${18*T.ts}px">Inställningar</div><div style="color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:0 4px 14px;line-height:1.45">På telefonen öppnas inställningarna här. I previewn provar du dem i panelen bredvid telefonen: tema, genomskinlighet, oskärpa, toningar, rutnät och animationer.</div>`;
-  const b = E('div', 'pv-btn', `border-radius:${T.tabRadius}px;background:${css(T.tabSelectedFill)};border:1px solid ${css(T.tabSelectedBorder)};color:${css(T.tabSelectedText)}`, 'OK');
-  b.addEventListener('click', closeOverlay); box.appendChild(b);
-  openOverlay('settings', box, { dim:0.5 });
+  const box = E('div', 'pv-settings', `background:${css(T.surface)};color:${css(T.text)}`);
+  let html = `<div class="pv-set-top" style="font-size:${20*T.ts}px">Inställningar</div><div class="pv-set-search" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.textSecondary)};font-size:${14*T.ts}px">Sök inställning</div>`;
+  SETTINGS_MENU.forEach(([head, tab, rows]) => {
+    html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">`;
+    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div style="font-size:${15*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div>`; });
+    html += '</div>';
+  });
+  html += `<div class="pv-set-note" style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">Tryck på en rad för att ändra den på webben (Utseende). Bakåt stänger.</div>`;
+  box.innerHTML = html;
+  box.addEventListener('click', e => { const r = e.target.closest('.pv-set-row'); if (!r) return; closeOverlay(); if (typeof go === 'function') { go('mobil'); if (window.mobTab) window.mobTab(r.dataset.tab); } });
+  openOverlay('settings', box, { from:0.96 });
 }
 
 function openFolder(name){
