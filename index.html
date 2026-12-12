@@ -34,6 +34,12 @@
   nav a { color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding:6px 16px; border-left:1px solid var(--line); cursor:pointer; }
   nav a:first-child { border-left:0; }
   nav a.on, nav a:hover { color:var(--ink); }
+  nav a .caret { font-size:9px; margin-left:2px; opacity:.7; }
+  .navmenu { position:fixed; z-index:30; min-width:200px; padding:6px; background:#18181a; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.5); display:flex; flex-direction:column; }
+  .navmenu.hidden { display:none; }
+  .navmenu a { color:var(--muted); font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding:11px 14px; border-radius:8px; cursor:pointer; }
+  .navmenu a:hover { color:var(--ink); background:rgba(255,255,255,.05); }
+  .navmenu a.on { color:var(--ink); }
   .dirty { width:8px; height:8px; border-radius:50%; background:var(--acc); display:inline-block; margin-right:6px; }
 
   /* nyckeltal */
@@ -188,18 +194,28 @@
     <div class="logo">GK <span>Launcher</span></div>
     <nav id="nav">
       <a data-v="oversikt" class="on">Översikt</a>
-      <a data-v="appar">Appar</a>
-      <a data-v="mappar">Mappar</a>
-      <a data-v="utseende">Utseende</a>
+      <a data-grp="look">Utseende <span class="caret">▾</span></a>
       <a data-v="preview">Förhandsvisning</a>
       <a data-v="mobil">Mobilinställningar</a>
       <a data-v="enheter">Enheter</a>
+      <a data-grp="backup">Backup <span class="caret">▾</span></a>
+      <a data-grp="settings">Inställningar <span class="caret">▾</span></a>
+    </nav>
+    <div class="navmenu hidden" data-menu="look">
+      <a data-v="utseende">Tema &amp; bakgrund</a>
+      <a data-v="appar">Appar</a>
+      <a data-v="mappar">Mappar</a>
+    </div>
+    <div class="navmenu hidden" data-menu="backup">
       <a data-v="kopior">Kopior</a>
+      <a data-v="logg">Logg</a>
+    </div>
+    <div class="navmenu hidden" data-menu="settings">
+      <a data-v="installningar">Allmänt</a>
       <a data-v="versioner">Versioner</a>
       <a data-v="logg">Logg</a>
-      <a data-v="installningar">Inställningar</a>
       <a data-v="koppling">Koppling</a>
-    </nav>
+    </div>
     <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
     <button class="pill" onclick="logout()">Logga ut</button>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
@@ -356,7 +372,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.9';
+const PAGE_VERSION = '2026-12-12.10';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -576,14 +592,32 @@ function render(){
 }
 function go(v){
   VIEW = v;
-  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('#nav a[data-v], .navmenu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('#nav a[data-grp]').forEach(a => a.classList.toggle('on', !!document.querySelector('.navmenu[data-menu="' + a.dataset.grp + '"] a[data-v="' + v + '"]')));
+  closeNavMenu();
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
   window.scrollTo(0, 0);
   if (v === 'utseende') loadThumbs();
   if (v === 'preview' && window.pvShow) pvShow();
   if (v === 'versioner') refreshBuild();
 }
-document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.v));
+// Undermenyer: Utseende (Tema & bakgrund, Appar, Mappar), Backup (Kopior, Logg), Inställningar (Allmänt, Versioner, Logg, Koppling).
+function closeNavMenu(){ document.querySelectorAll('.navmenu').forEach(m => m.classList.add('hidden')); }
+function toggleNavMenu(e){
+  e.stopPropagation();
+  const btn = e.currentTarget, m = document.querySelector('.navmenu[data-menu="' + btn.dataset.grp + '"]');
+  const open = !m.classList.contains('hidden');
+  closeNavMenu();
+  if (open) return;
+  const r = btn.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - 216)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
+  m.classList.remove('hidden'); NAV_OPENED = Date.now();
+}
+document.querySelectorAll('#nav a[data-v], .navmenu a').forEach(a => a.onclick = () => go(a.dataset.v));
+document.querySelectorAll('#nav a[data-grp]').forEach(a => a.onclick = toggleNavMenu);
+document.addEventListener('click', e => { if (!e.target.closest('.navmenu')) closeNavMenu(); });
+let NAV_OPENED = 0;
+addEventListener('scroll', () => { if (Date.now() - NAV_OPENED > 400) closeNavMenu(); }, true); addEventListener('resize', closeNavMenu);
 
 function dockSize(){
   const row = S.settingsRows.find(x => x.key === 'dockSize');
