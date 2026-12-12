@@ -2,4 +2,4 @@
 
 Visar admin-sidan för GK Launcher via GitHub Pages: https://grutek.github.io/gk-admin/
 
-Sidan bäddar bara in Apps Script-webbappen. All kod och alla nycklar ligger i det privata repot gk-launcher (mappen `apps-script/`).
+All sidkod ligger här i `index.html` och publiceras direkt av GitHub Pages vid push till main. Sidan hämtar och sparar data via Apps Script-webbappen (koden i det privata repot gk-launcher, `apps-script/Code.gs`), som skyddas av admin-lösenordet. Inga nycklar finns i det här repot.

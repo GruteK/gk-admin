@@ -6,12 +6,441 @@
 <meta name="robots" content="noindex">
 <title>GK Launcher – admin</title>
 <style>
-  html, body { margin:0; height:100%; background:#0f0f10; }
-  iframe { border:0; width:100%; height:100%; display:block; }
+  :root { --bg:#0f0f10; --card:#161617; --card2:#1c1c1e; --line:#2a2a2d; --ink:#ececec; --muted:#8a8a90; --dim:#5d5d63; --acc:#e9a15b; --acc2:#f3b878; --bad:#e5604f; --ok:#5cc47a; }
+  * { box-sizing:border-box; }
+  html, body { background:radial-gradient(1200px 600px at 20% -10%, #1d1d20 0%, var(--bg) 60%) fixed; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); min-height:100vh; }
+  .caps { text-transform:uppercase; letter-spacing:.14em; font-weight:600; }
+  button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  button:hover { border-color:#3a3a3e; background:#1f1f22; }
+  button.pill { font-size:11px; text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
+  button.primary { background:#d9d9d9; color:#111; border-color:#d9d9d9; }
+  button.primary:hover { background:#fff; }
+  button.accent { background:var(--acc); border-color:var(--acc); color:#1a1209; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, select { font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; min-width:0; outline:none; }
+  input:focus, select:focus { border-color:#4a4a50; }
+  input[type=checkbox] { accent-color:var(--acc); width:16px; height:16px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .hidden { display:none !important; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+
+  /* toppmeny */
+  .top { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:18px; padding:14px 22px; background:rgba(15,15,16,.85); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
+  .iconbtn { width:42px; height:42px; border-radius:50%; padding:0; display:grid; place-items:center; background:#1a1a1c; border:1px solid var(--line); font-size:16px; }
+  .logo { font-size:26px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
+  .logo span { color:var(--acc); }
+  nav { display:flex; gap:0; flex:1; flex-wrap:wrap; }
+  nav a { color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding:6px 16px; border-left:1px solid var(--line); cursor:pointer; }
+  nav a:first-child { border-left:0; }
+  nav a.on, nav a:hover { color:var(--ink); }
+  .dirty { width:8px; height:8px; border-radius:50%; background:var(--acc); display:inline-block; margin-right:6px; }
+
+  /* nyckeltal */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); margin:0 22px; border:1px solid var(--line); border-top:0; border-radius:0 0 16px 16px; background:var(--card); }
+  .kpi { display:flex; align-items:center; gap:12px; padding:16px 20px; border-left:1px solid var(--line); }
+  .kpi:first-child { border-left:0; }
+  .kpi .ic { color:var(--muted); font-size:15px; }
+  .kpi .n { font-size:22px; font-weight:700; }
+  .kpi .l { font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  .kpi .s { font-size:11px; color:var(--dim); }
+
+  main { max-width:1400px; margin:0 auto; padding:26px 22px 60px; }
+  h1 { font-size:24px; margin:4px 0 18px; font-weight:700; }
+  .pagehead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:18px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 26px; margin-bottom:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
+  .card h2 { margin:0 0 18px; font-size:13px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#d6d6d6; display:flex; align-items:center; gap:10px; }
+  .card h2 .ic { color:var(--muted); }
+  .empty { text-align:center; color:var(--muted); padding:30px 0; }
+
+  /* staplar */
+  .bar { display:grid; grid-template-columns:minmax(120px,1fr) 2fr 48px; gap:14px; align-items:center; padding:7px 0; border-bottom:1px solid #222225; font-weight:600; font-size:13px; }
+  .bar:last-child { border-bottom:0; }
+  .track { height:5px; border-radius:3px; background:#29292c; overflow:hidden; }
+  .fill { height:100%; min-width:10px; border-radius:3px; background:var(--acc); }
+  .bar .v { text-align:right; font-weight:700; }
+
+  /* applista */
+  .filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .filters button { font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  .filters button.on { color:#111; background:#d9d9d9; border-color:#d9d9d9; }
+  .filters button .c { opacity:.7; margin-left:4px; }
+  .approw { display:grid; grid-template-columns:minmax(160px,1.4fr) auto minmax(100px,1fr) minmax(110px,1fr) 70px 40px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #222225; }
+  .approw.head { font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--muted); padding-top:0; }
+  .approw input[type=text], .approw select { width:100%; }
+  .approw .nm { font-weight:600; }
+  .approw.dim .nm { color:var(--muted); font-weight:500; }
+  .pkg { font-size:11px; color:var(--dim); word-break:break-all; }
+  .badge { font-size:9px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; border:1px solid var(--line); border-radius:999px; padding:1px 7px; margin-left:6px; color:var(--acc); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; padding:6px 11px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on { background:var(--acc); color:#1a1209; }
+  .folder { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #222225; flex-wrap:wrap; }
+  .folder input { flex:1; min-width:140px; }
+  .setgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; }
+  .setgrid label { display:flex; flex-direction:column; gap:6px; }
+  .lbl { font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  code { font-size:12px; background:#111113; border:1px solid var(--line); padding:6px 9px; border-radius:8px; word-break:break-all; display:inline-block; }
+
+  /* inloggning */
+  #login { max-width:440px; margin:12vh auto; }
+  #login .card { padding:34px; }
+  #login .logo { text-align:center; font-size:38px; }
+  #login .sub { text-align:center; font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); font-weight:700; margin:4px 0 26px; }
+  #login input { width:100%; padding:13px 14px; margin:6px 0 16px; }
+  #login button { width:100%; padding:13px; }
+
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#e9e9e9; color:#111; padding:10px 18px; border-radius:999px; display:none; font-weight:600; z-index:20; }
+  .toast.bad { background:var(--bad); color:#fff; }
+  @media (max-width:900px){ .logo { font-size:20px; } .grid2 { grid-template-columns:1fr; } nav a { padding:6px 10px; font-size:11px; } }
+  @media (max-width:720px){
+    .top { flex-wrap:wrap; gap:10px 12px; padding:10px 12px; }
+    .top .iconbtn { width:36px; height:36px; }
+    .top .logo { flex:1; }
+    nav { order:5; flex:0 0 100%; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+    nav a { white-space:nowrap; }
+    .kpis { grid-template-columns:repeat(3,1fr); }
+    .kpi { padding:12px; gap:8px; flex-wrap:wrap; border-top:1px solid var(--line); }
+    .kpi .ic, .kpi .s { display:none; }
+    .kpi .n { font-size:18px; }
+    .approw .seg { grid-column:1 / -1; justify-self:start; }
+    .bar { grid-template-columns:1fr 1fr 36px; }
+  }
+  @media (max-width:720px){ .approw { grid-template-columns:1fr 1fr; } .approw.head { display:none; } .approw .nmcell { grid-column:1 / -1; } .kpis { margin:0 10px; } main { padding:20px 12px; } .card { padding:18px; } }
 </style>
 </head>
 <body>
-<!-- Själva sidan körs i Apps Script. Här bäddas den bara in, så att Googles varningsrad inte syns. -->
-<iframe src="https://script.google.com/macros/s/AKfycbwirmofIp7zDWxslJfYcFo9g14VpGRhHu2vuXNiz1NxuyBn7kJrT-x2tnasTIt99MwVpQ/exec" allow="clipboard-write"></iframe>
+
+<div id="login">
+  <div class="card">
+    <div class="logo">GK <span>Launcher</span></div>
+    <div class="sub">Admin</div>
+    <div class="lbl">Admin-lösenord</div>
+    <input id="pw" type="password" onkeydown="if(event.key==='Enter')login()">
+    <button class="primary pill" onclick="login()">Logga in</button>
+    <p class="muted" style="text-align:center;margin:16px 0 0">Lösenordet finns i kalkylarket under GK Launcher → Visa nycklar.</p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <div class="top">
+    <button class="iconbtn" title="Ladda om" onclick="load()">↻</button>
+    <div class="logo">GK <span>Launcher</span></div>
+    <nav id="nav">
+      <a data-v="oversikt" class="on">Översikt</a>
+      <a data-v="appar">Appar</a>
+      <a data-v="mappar">Mappar</a>
+      <a data-v="installningar">Inställningar</a>
+      <a data-v="koppling">Koppling</a>
+    </nav>
+    <span id="rev" class="muted"></span>
+    <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <main>
+    <section data-view="oversikt">
+      <h1>Översikt</h1>
+      <div class="grid2">
+        <div class="card"><h2><span class="ic">▦</span>Appar per flik</h2><div id="ovTabs"></div>
+          <div style="margin-top:16px"><button class="pill" onclick="go('appar')">Öppna appar</button></div></div>
+        <div class="card"><h2><span class="ic">▣</span>Mappar</h2><div id="ovFolders"></div>
+          <div style="margin-top:16px"><button class="pill" onclick="go('mappar')">Hantera mappar</button></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><h2><span class="ic">☰</span>Grupper</h2><div id="ovGroups"></div></div>
+        <div class="card"><h2><span class="ic">⟳</span>Telefonen</h2><div id="ovDevice"></div></div>
+      </div>
+    </section>
+
+    <section data-view="appar" class="hidden">
+      <div class="pagehead"><h1>Appar</h1><input id="q" placeholder="Sök app…" style="width:260px" oninput="renderApps()"></div>
+      <div class="card">
+        <h2><span class="ic">▦</span>Favoriter och kategorier</h2>
+        <p class="muted" style="margin-top:-8px">Tryck på en flik för att flytta appen dit, tryck igen för att låta telefonen bestämma. Grupp blir en ihopfällbar rubrik i fliken. Mapp lägger appen i en mapp i applådan.</p>
+        <div class="filters" id="filters"></div>
+        <div class="approw head"><div>App</div><div>Flik</div><div>Grupp</div><div>Mapp</div><div>Docka</div><div>Dold</div></div>
+        <div id="apps"></div>
+        <datalist id="groupList"></datalist>
+        <div class="row" style="margin-top:16px">
+          <input id="manualPkg" placeholder="Lägg till med paketnamn, t.ex. com.spotify.music" style="flex:1">
+          <button class="pill" onclick="addManual()">Lägg till</button>
+        </div>
+        <p class="muted" id="deviceInfo"></p>
+      </div>
+    </section>
+
+    <section data-view="mappar" class="hidden">
+      <h1>Mappar</h1>
+      <div class="card">
+        <h2><span class="ic">▣</span>Mappar i applådan</h2>
+        <div id="folders"></div>
+        <div class="row" style="margin-top:16px">
+          <input id="newFolder" placeholder="Ny mapp, t.ex. Spel" style="flex:1" onkeydown="if(event.key==='Enter')addFolder()">
+          <select id="newFolderTab"></select>
+          <button class="accent pill" onclick="addFolder()">Skapa mapp</button>
+        </div>
+      </div>
+    </section>
+
+    <section data-view="installningar" class="hidden">
+      <h1>Inställningar</h1>
+      <div class="card"><h2><span class="ic">⚙</span>Launcher</h2><div class="setgrid" id="settings"></div></div>
+    </section>
+
+    <section data-view="koppling" class="hidden">
+      <h1>Koppling</h1>
+      <div class="card">
+        <h2><span class="ic">⇄</span>Koppla telefonen</h2>
+        <p class="muted">Fyll i de här i launcherns inställningar under Uppdateringar och admin.</p>
+        <div class="lbl" style="margin-top:14px">Admin-URL</div>
+        <p><code id="url"></code></p>
+        <div class="lbl">Nyckel</div>
+        <p class="muted">Se kalkylarket, GK Launcher → Visa nycklar (App-nyckel), eller Drive-dokumentet "GK Launcher – koppla appen".</p>
+        <div class="lbl" style="margin-top:14px">Senaste APK i Drive</div>
+        <p id="apk" class="muted"></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
+  del(k){ try { localStorage.removeItem(k); } catch (e) {} },
+};
+let KEY = store.get('gkAdminKey') || '';
+let S = null; // { tabs, apps, settings }
+let DEVICES = [];
+const PROFILE_LABEL = { any:'Båda', personal:'Privat', work:'Jobb' };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, bad){ const t=$('toast'); t.textContent=msg; t.className='toast'+(bad?' bad':''); t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 3000); }
+// Backend: Apps Script-webbappen kopplad till kalkylarket "GK Launcher".
+const API = 'https://script.google.com/macros/s/AKfycbwirmofIp7zDWxslJfYcFo9g14VpGRhHu2vuXNiz1NxuyBn7kJrT-x2tnasTIt99MwVpQ/exec';
+
+async function api(action, body){
+  const url = API + '?action=' + action + '&key=' + encodeURIComponent(KEY);
+  // text/plain gör att webbläsaren inte skickar någon preflight, som Apps Script inte klarar.
+  const res = await fetch(url, body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const r = await res.json();
+  if (!r.ok) throw new Error(r.error || 'Okänt fel');
+  return r;
+}
+function call(fn, key, data){
+  return fn === 'adminSave' ? api('adminSave', data) : api('admin');
+}
+
+function login(){
+  KEY = $('pw').value.trim() || KEY;
+  load();
+}
+
+async function load(){
+  if (!KEY) return;
+  try {
+    const r = await call('adminLoad', KEY);
+    store.set('gkAdminKey', KEY);
+    apply(r);
+    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  } catch (e) {
+    store.del('gkAdminKey');
+    $('login').classList.remove('hidden');
+    toast(e.message || 'Kunde inte logga in', true);
+  }
+}
+
+let FILTER = 'Alla';
+
+function apply(r){
+  const c = r.config;
+  // Slå ihop sparade val med appar som telefonen har rapporterat.
+  const apps = c.apps.map(a => Object.assign({}, a));
+  const have = new Set(apps.map(a => a.package + '|' + a.profile));
+  (r.devices || []).forEach(d => {
+    if (have.has(d.package + '|' + d.profile) || have.has(d.package + '|any')) {
+      const a = apps.find(x => x.package === d.package && !x.name); if (a) a.name = d.name;
+      return;
+    }
+    have.add(d.package + '|' + d.profile);
+    apps.push({ package:d.package, profile:d.profile, name:d.name, tab:null, dock:null, hidden:false, group:null, folder:null });
+  });
+  S = {
+    tabs: c.tabs.slice(),
+    folders: (c.folders || []).map(f => Object.assign({}, f)),
+    apps: apps,
+    settingsRows: r.settingsRows.filter(x => x.key !== 'tabs'),
+  };
+  DEVICES = r.devices || [];
+  $('rev').textContent = 'v' + c.revision;
+  LATEST = r.latestApk; DIRTY = false;
+  $('url').textContent = r.url || '(deploya som webbapp först)';
+  $('apk').textContent = r.latestApk ? r.latestApk.fileName : 'Ingen hittad';
+  render();
+}
+
+function dockSize(){
+  const row = S.settingsRows.find(x => x.key === 'dockSize');
+  return Math.max(1, Number(row && row.value) || 6);
+}
+
+let LATEST = null, DIRTY = false, VIEW = 'oversikt';
+function render(){ renderFilters(); renderApps(); renderFolders(); renderSettings(); renderKpis(); renderOverview(); }
+function markDirty(){ DIRTY = true; $('dirtyDot').classList.remove('hidden'); }
+function go(v){
+  VIEW = v;
+  document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.v));
+
+function kpi(ic, n, l, s){ return `<div class="kpi"><span class="ic">${ic}</span><span class="n">${esc(n)}</span><div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div></div>`; }
+function renderKpis(){
+  const set = S.apps.filter(a => a.tab || a.folder || a.group || a.dock || a.hidden).length;
+  const devs = [...new Set(DEVICES.map(d => d.device))];
+  $('kpis').innerHTML =
+    kpi('▦', S.apps.filter(a => a.tab === 'Favoriter').length, 'Favoriter', 'appar i fliken') +
+    kpi('▤', S.apps.filter(a => a.tab === 'Jobb').length, 'Jobb', 'appar i fliken') +
+    kpi('▣', S.folders.length, 'Mappar', 'i applådan') +
+    kpi('◫', S.apps.filter(a => a.dock).length + '/' + dockSize(), 'Docka', 'platser använda') +
+    kpi('✓', set, 'Valda', 'appar med inställning') +
+    kpi('⟳', LATEST ? LATEST.versionName : '–', 'Senaste APK', LATEST ? 'build ' + LATEST.versionCode : 'ingen i Drive');
+}
+function bars(rows){
+  const max = Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([l, v]) => `<div class="bar"><div>${esc(l)}</div><div class="track"><div class="fill" style="width:${Math.round(v / max * 100)}%"></div></div><div class="v">${v}</div></div>`).join('');
+}
+function renderOverview(){
+  $('ovTabs').innerHTML = bars([...S.tabs.map(t => [t, S.apps.filter(a => a.tab === t).length]),
+    ['Utan flik', S.apps.filter(a => !a.tab).length], ['Dolda', S.apps.filter(a => a.hidden).length]]);
+  $('ovFolders').innerHTML = S.folders.length
+    ? bars(S.folders.map(f => [f.name + ' · ' + f.tab, S.apps.filter(a => a.folder === f.name).length]))
+    : '<div class="empty">Inga mappar ännu</div>';
+  const groups = [...new Set(S.apps.map(a => a.group).filter(Boolean))].sort();
+  $('ovGroups').innerHTML = groups.length
+    ? bars(groups.map(g => [g, S.apps.filter(a => a.group === g).length]))
+    : '<div class="empty">Inga grupper ännu</div>';
+  const devs = [...new Set(DEVICES.map(d => d.device))];
+  $('ovDevice').innerHTML = devs.length
+    ? bars(devs.map(d => [d, DEVICES.filter(x => x.device === d).length])) +
+      `<p class="muted" style="margin:14px 0 0">Senaste applista: ${new Date(DEVICES.map(d=>d.seen).sort().pop()).toLocaleString('sv-SE')}</p>`
+    : '<div class="empty">Telefonen har inte skickat sin applista än</div>';
+}
+
+function renderFilters(){
+  const count = t => S.apps.filter(a => t === 'Alla' ? true : t === 'Utan flik' ? !a.tab : t === 'Dolda' ? a.hidden : a.tab === t).length;
+  $('filters').innerHTML = ['Alla', ...S.tabs, 'Utan flik', 'Dolda'].map(t =>
+    `<button class="${FILTER===t?'on':''}" onclick="FILTER='${esc(t)}';render()">${esc(t)}<span class="c">${count(t)}</span></button>`).join('');
+  $('newFolderTab').innerHTML = S.tabs.map(t => `<option>${esc(t)}</option>`).join('');
+}
+
+function renderApps(){
+  const q = ($('q').value || '').toLowerCase();
+  const n = dockSize();
+  const tabIdx = t => t ? S.tabs.indexOf(t) : 99;
+  const list = S.apps.map((a,i) => ({a,i})).filter(({a}) =>
+    (FILTER === 'Alla' || (FILTER === 'Utan flik' ? !a.tab : FILTER === 'Dolda' ? a.hidden : a.tab === FILTER)) &&
+    (!q || (a.name + ' ' + a.package).toLowerCase().includes(q)));
+  list.sort((x,y) => tabIdx(x.a.tab)-tabIdx(y.a.tab) || String(x.a.folder||'').localeCompare(String(y.a.folder||''),'sv')
+    || String(x.a.group||'').localeCompare(String(y.a.group||''),'sv') || String(x.a.name||x.a.package).localeCompare(String(y.a.name||y.a.package),'sv'));
+  const groups = [...new Set(S.apps.map(a => a.group).filter(Boolean))].sort();
+  $('groupList').innerHTML = groups.map(g => `<option value="${esc(g)}">`).join('');
+  $('apps').innerHTML = list.map(({a,i}) => {
+    const folders = S.folders.filter(f => !a.tab || f.tab === a.tab);
+    return `<div class="approw ${a.tab||a.folder||a.group||a.dock?'':'dim'}">
+      <div class="nmcell"><span class="nm">${esc(a.name || a.package)}</span>${a.profile==='work'?'<span class="badge">jobbprofil</span>':''}<div class="pkg">${esc(a.package)}</div></div>
+      <div class="seg">${S.tabs.map(t => `<button class="${a.tab===t?'on':''}" onclick="setTab(${i},'${esc(t)}')">${esc(t)}</button>`).join('')}</div>
+      <input type="text" list="groupList" placeholder="Grupp" value="${esc(a.group)}" onchange="S.apps[${i}].group=this.value.trim()||null;markDirty();render()">
+      <select onchange="setFolder(${i}, this.value)"><option value="">Ingen mapp</option>${folders.map(f => `<option ${a.folder===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
+      <select title="Plats i dockan" onchange="setDock(${i}, this.value)"><option value="">–</option>${Array.from({length:n},(_,k)=>k+1).map(k=>`<option ${a.dock===k?'selected':''}>${k}</option>`).join('')}</select>
+      <input type="checkbox" title="Dölj i applådan" ${a.hidden?'checked':''} onchange="S.apps[${i}].hidden=this.checked;markDirty();render()">
+    </div>`;
+  }).join('') || '<p class="muted">Inga appar här. När telefonen har skickat sin applista syns alla appar.</p>';
+  const devs = [...new Set(DEVICES.map(d => d.device))];
+  $('deviceInfo').textContent = devs.length
+    ? 'Applista från: ' + devs.join(', ') + '. Senast: ' + new Date(DEVICES.map(d=>d.seen).sort().pop()).toLocaleString('sv-SE')
+    : 'Telefonen har inte skickat sin applista än. Den dyker upp här när launchern är kopplad.';
+}
+
+function renderFolders(){
+  $('folders').innerHTML = S.folders.map((f,i) => {
+    const n = S.apps.filter(a => a.folder === f.name).length;
+    return `<div class="folder">
+      <input value="${esc(f.name)}" onchange="renameFolder(${i}, this.value)">
+      <select onchange="markDirty();S.folders[${i}].tab=this.value;S.apps.forEach(a=>{if(a.folder===S.folders[${i}].name)a.tab=this.value});render()">${S.tabs.map(t=>`<option ${f.tab===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+      <span class="muted">${n} appar</span>
+      <button class="iconbtn" style="width:34px;height:34px" title="Upp" onclick="moveFolder(${i},-1)">↑</button><button class="iconbtn" style="width:34px;height:34px" title="Ner" onclick="moveFolder(${i},1)">↓</button>
+      <button class="iconbtn" style="width:34px;height:34px" title="Ta bort mappen (apparna ligger kvar i fliken)" onclick="delFolder(${i})">×</button>
+    </div>`;
+  }).join('') || '<p class="muted">Inga mappar ännu.</p>';
+}
+
+function renderSettings(){
+  $('settings').innerHTML = S.settingsRows.map((r,i) => {
+    const v = r.value;
+    const input = typeof v === 'boolean'
+      ? `<select onchange="S.settingsRows[${i}].value=this.value==='true';markDirty();render()"><option value="true" ${v?'selected':''}>Ja</option><option value="false" ${!v?'selected':''}>Nej</option></select>`
+      : `<input type="${typeof v==='number'?'number':'text'}" value="${esc(v)}" onchange="S.settingsRows[${i}].value=${typeof v==='number'?'Number(this.value)':'this.value'};markDirty();render()">`;
+    return `<label><span class="lbl">${esc(r.description || r.key)}</span>${input}<span class="pkg">${esc(r.key)}</span></label>`;
+  }).join('');
+}
+
+function setTab(i, t){ markDirty();
+  const a = S.apps[i];
+  a.tab = a.tab === t ? null : t;
+  const f = S.folders.find(f => f.name === a.folder);
+  if (f && f.tab !== a.tab) a.folder = null; // mappen hör till en annan flik
+  render();
+}
+function setFolder(i, name){ markDirty();
+  const a = S.apps[i]; a.folder = name || null;
+  const f = S.folders.find(f => f.name === name); if (f) a.tab = f.tab;
+  render();
+}
+function setDock(i, v){ markDirty();
+  const k = v ? Number(v) : null;
+  if (k) S.apps.forEach((a,j) => { if (j!==i && a.dock===k) a.dock=null; }); // en app per plats
+  S.apps[i].dock = k; render();
+}
+function addFolder(){ markDirty();
+  const name = $('newFolder').value.trim(); if (!name) return;
+  if (S.folders.some(f => f.name === name)) return toast('Det finns redan en mapp som heter så', true);
+  S.folders.push({ name, tab: $('newFolderTab').value || S.tabs[0] }); $('newFolder').value=''; render();
+}
+function renameFolder(i, v){ markDirty();
+  const name = v.trim(), old = S.folders[i].name;
+  if (!name || S.folders.some((f,j) => j!==i && f.name===name)) { toast('Ogiltigt eller upptaget namn', true); return render(); }
+  S.folders[i].name = name; S.apps.forEach(a => { if (a.folder===old) a.folder=name; }); render();
+}
+function delFolder(i){ markDirty(); const name=S.folders[i].name; S.folders.splice(i,1); S.apps.forEach(a=>{ if(a.folder===name) a.folder=null; }); render(); }
+function moveFolder(i,d){ markDirty(); const j=i+d; if(j<0||j>=S.folders.length) return; [S.folders[i],S.folders[j]]=[S.folders[j],S.folders[i]]; render(); }
+function addManual(){ markDirty();
+  const pkg=$('manualPkg').value.trim(); if(!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(pkg)) return toast('Ogiltigt paketnamn', true);
+  if (S.apps.some(a => a.package===pkg)) return toast('Appen finns redan i listan', true);
+  S.apps.push({ package:pkg, profile:'any', name:'', tab:FILTER && S.tabs.includes(FILTER) ? FILTER : null, dock:null, hidden:false, group:null, folder:null });
+  $('manualPkg').value=''; render();
+}
+
+async function save(){
+  const btn=$('saveBtn'); btn.disabled=true;
+  const settings={}; S.settingsRows.forEach(r => settings[r.key]=r.value);
+  try {
+    const r = await call('adminSave', KEY, { apps:S.apps, folders:S.folders, settings });
+    apply(r); $('dirtyDot').classList.add('hidden'); toast('Sparat. Telefonen hämtar ändringen vid nästa synk.');
+  } catch(e){ toast(e.message || 'Kunde inte spara', true); }
+  btn.disabled=false;
+}
+
+if (KEY) load();
+
+window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+</script>
 </body>
 </html>
