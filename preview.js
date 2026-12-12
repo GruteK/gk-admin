@@ -1193,7 +1193,7 @@ window.pvRefresh = function (force) {
 // Utseende ändrar bakgrundsbilden utan att anropa render(): uppdatera telefonen då också.
 ['renderLook', 'renderThumbs'].forEach(n => {
   const orig = window[n]; if (typeof orig !== 'function') return;
-  window[n] = function () { const r = orig.apply(this, arguments); if (VIEW === 'utseende' && window.pvRefresh) window.pvRefresh(); return r; };
+  window[n] = function () { const r = orig.apply(this, arguments); if ((VIEW === 'utseende' || VIEW === 'mobil') && window.pvRefresh) window.pvRefresh(); return r; };
 });
 window.pvShow = function () {
   if (typeof loadThumbs === 'function') Promise.resolve(loadThumbs()).then(() => window.pvRefresh());
