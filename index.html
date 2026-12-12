@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>GK Launcher – admin</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GK Admin">
 <style>
   :root { --bg:#0f0f10; --card:#161617; --card2:#1c1c1e; --line:#2a2a2d; --ink:#ececec; --muted:#8a8a90; --dim:#5d5d63; --acc:#e9a15b; --acc2:#f3b878; --bad:#e5604f; --ok:#5cc47a; }
   * { box-sizing:border-box; }
@@ -179,7 +188,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.25">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.26">
 </head>
 <body>
 
@@ -384,7 +393,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.25';
+const PAGE_VERSION = '2026-12-12.26';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1241,8 +1250,10 @@ async function save(){
 if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
+// Installerbar webbapp (manifest + service worker).
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-12.25"></script>
-<script src="preview.js?v=2026-12-12.25"></script>
+<script src="mobile.js?v=2026-12-12.26"></script>
+<script src="preview.js?v=2026-12-12.26"></script>
 </body>
 </html>
