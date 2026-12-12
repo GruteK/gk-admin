@@ -1046,6 +1046,7 @@ function renderPanel(){
   </div>
   <div class="card"><h2><span class="ic">⬢</span>Bygg APK</h2>
     <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
+    ${window.pendingList ? window.pendingList(b) : ''}
     <p class="pv-note">När du är nöjd med previewn bygger knappen en ny APK av det senaste. Den hamnar i Drive och telefonen hittar uppdateringen själv.</p>
   </div>`;
 }
@@ -1053,11 +1054,12 @@ function renderPanel(){
 function buildText(b){
   if (!b || b.hasToken === undefined) return 'Status hämtas…';
   if (!b.hasToken) return 'GitHub-nyckel saknas. Lägg in den under Versioner.';
+  if (!('run' in b)) return 'Status hämtas…';
   const r = b.run, rel = b.latestRelease;
   if (r && r.status && r.status !== 'completed') return `Bygger nu (bygge ${r.number || ''})… startat ${esc(when(r.created))}`;
   let s = rel ? `Senaste APK: ${esc(rel.name || rel.tag)}` : 'Ingen APK byggd än.';
   if (r && r.conclusion && r.conclusion !== 'success') s += ` · senaste bygget misslyckades`;
-  s += b.ahead ? ` · ${b.ahead} ändring${b.ahead > 1 ? 'ar' : ''} väntar` : ' · inget nytt att bygga';
+  s += b.ahead ? ` · ${b.ahead} ändring${b.ahead > 1 ? 'ar' : ''} väntar på att byggas${b.devVersion ? ' (version ' + esc(b.devVersion) + ')' : ''}` : ' · inget nytt att bygga';
   return s;
 }
 let buildPoll = null;
@@ -1066,7 +1068,7 @@ async function refreshBuild(){
     const r = await api('adminOp', { op:'buildStatus' });
     DATA.build = r.build; renderPanel();
     clearTimeout(buildPoll);
-    if (r.build && r.build.run && r.build.run.status && r.build.run.status !== 'completed' && VIEW === 'preview') buildPoll = setTimeout(refreshBuild, 15000);
+    if (r.build && r.build.run && r.build.run.status && r.build.run.status !== 'completed' && (VIEW === 'preview' || VIEW === 'mobil')) buildPoll = setTimeout(refreshBuild, 15000);
   } catch (e) {
     const st = document.getElementById('pvBuildSt'); if (st) st.textContent = /okänd|unknown|op/i.test(e.message) ? 'Bygg-knappen kopplas in i nästa version av admin-backend.' : e.message;
   }
@@ -1215,7 +1217,7 @@ window.pvRefresh = function (force) {
 window.pvShow = function () {
   if (typeof loadThumbs === 'function') Promise.resolve(loadThumbs()).then(() => window.pvRefresh());
   window.pvRefresh(true);
-  if (VIEW === 'preview') { if (!DATA.build) refreshBuild(); else renderPanel(); }
+  if (VIEW === 'preview' || VIEW === 'mobil') { if (!DATA.build || !('run' in DATA.build)) refreshBuild(); else renderPanel(); }
   setTimeout(fit, 0);
 };
 })();

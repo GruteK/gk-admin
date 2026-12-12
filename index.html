@@ -163,6 +163,10 @@
   .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
   @media (max-width:900px){ .themewrap { grid-template-columns:1fr; } .tbl .hide-sm { display:none; } }
   .verbox { display:inline-flex; align-items:center; gap:6px; }
+  details.pending { margin:12px 0 0; font-size:13px; }
+  details.pending summary { cursor:pointer; color:var(--acc); font-weight:600; }
+  details.pending ul { margin:8px 0 0; padding-left:18px; }
+  details.pending li { margin:4px 0; }
   .vipbox { display:inline-flex; align-items:center; gap:10px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--muted); cursor:pointer; white-space:nowrap; }
   .vipbox b { color:var(--ink); font-weight:700; }
   .vipbox .star { color:#E8C468; }
@@ -175,7 +179,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.19">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.20">
 </head>
 <body>
 
@@ -380,7 +384,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.19';
+const PAGE_VERSION = '2026-12-12.20';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1069,6 +1073,13 @@ function renderVersions(){
 // ---------- Bygg APK ----------
 
 let BUILD = null, BUILD_TIMER = null;
+// Ändringar på dev som inte är byggda än (används av både Versioner och previewns Bygg APK-kort).
+function pendingList(b){
+  if (!b || !b.ahead || !(b.pending || []).length) return '';
+  return `<details class="pending"${b.ahead <= 3 ? ' open' : ''}><summary>${b.ahead} ${b.ahead === 1 ? 'ändring väntar' : 'ändringar väntar'} på att byggas${b.devVersion ? ' · version ' + esc(b.devVersion) : ''}</summary><ul>`
+    + b.pending.map(c => `<li><span>${esc(c.msg)}</span> <span class="muted">${esc(ago(c.date))}</span></li>`).join('')
+    + (b.ahead > b.pending.length ? `<li class="muted">… och ${b.ahead - b.pending.length} till</li>` : '') + '</ul></details>';
+}
 function renderBuild(){
   const has = DATA.build && DATA.build.hasToken;
   if (!has) {
@@ -1084,12 +1095,13 @@ function renderBuild(){
     : running ? `<span class="tag acc">Bygger b${run.number}…</span> <span class="muted">startade ${ago(run.created)}</span>`
     : run.conclusion === 'success' ? `<span class="tag ok">b${run.number} klar</span> <span class="muted">${ago(run.updated)}</span>`
     : `<span class="tag bad">b${run.number} misslyckades</span> <span class="muted">${ago(run.updated)}</span>`;
-  const ahead = b && b.ahead != null ? (b.ahead ? `${b.ahead} ${b.ahead === 1 ? 'ändring' : 'ändringar'} sedan senaste bygget` : 'Inget nytt sedan senaste bygget') : '';
+  const ahead = pendingList(b) ? '' : b && b.ahead != null ? (b.ahead ? `${b.ahead} ${b.ahead === 1 ? 'ändring väntar' : 'ändringar väntar'} på att byggas${b.devVersion ? ' (version ' + b.devVersion + ')' : ''}` : 'Inget nytt sedan senaste bygget') : '';
   const rel = b && b.latestRelease;
   $('build').innerHTML = `<div class="row" style="margin-bottom:12px">
       <button class="accent pill" id="buildBtn" onclick="buildApk()" ${running || (b && b.ahead === 0) ? 'disabled' : ''}>${running ? 'Bygger…' : 'Bygg APK'}</button>
       ${state} ${run ? `<a href="${esc(run.url)}" target="_blank" rel="noopener" class="muted">Visa på GitHub</a>` : ''}</div>
-    <p class="muted" style="margin:0">${esc(ahead)}${rel ? ` · Senaste release: ${esc(rel.apk || rel.tag)}` : ''}${b && b.synced && !b.synced.already ? ' · kopierad till Drive nu' : ''}${b && b.syncError ? ' · kunde inte kopiera till Drive: ' + esc(b.syncError) : ''}</p>
+    <p class="muted" style="margin:0">${esc(ahead)}${rel ? `${ahead ? ' · ' : ''}Senaste release: ${esc(rel.apk || rel.tag)}` : ''}${b && b.synced && !b.synced.already ? ' · kopierad till Drive nu' : ''}${b && b.syncError ? ' · kunde inte kopiera till Drive: ' + esc(b.syncError) : ''}</p>
+    ${pendingList(b)}
     <p style="margin:10px 0 0"><button class="pill" onclick="if(confirm('Ta bort GitHub-token?'))saveToken('')">Byt token</button></p>`;
 }
 async function refreshBuild(){
@@ -1230,7 +1242,7 @@ if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="mobile.js?v=2026-12-12.19"></script>
-<script src="preview.js?v=2026-12-12.19"></script>
+<script src="mobile.js?v=2026-12-12.20"></script>
+<script src="preview.js?v=2026-12-12.20"></script>
 </body>
 </html>
