@@ -1,0 +1,1102 @@
+/* GK Launcher – förhandsvisning.
+ * En interaktiv webbkopia av launchern (appens ui/HomeScreen.kt, AppDrawerSheet.kt, AppMenu.kt,
+ * PageOverview.kt, PageTransition.kt och theme/Theme.kt). Mått i dp som i appen.
+ * Läser admin-sidans tillstånd (S, LAYOUTS, SHARED, EDITS, PHONES, DATA, THUMBS) inklusive osparade
+ * ändringar, och telefonens senaste säkerhetskopia för hemskärmar, docka, widgetar och rörelse.
+ * Det man ändrar inne i telefonen (flytta appar, lägga till skärmar) sparas inte.
+ * NÄR APPEN ÄNDRAS: uppdatera motsvarande del här och höj PAGE_VERSION + ?v= i index.html.
+ */
+(function () {
+'use strict';
+
+const W = 360, H = 780, ST = 28, NAV = 24, OPEN_Y = 96;
+const CATS = [['FAVORITER', 'Favoriter'], ['JOBB', 'Jobb'], ['OVRIGA', 'Övriga']];
+
+// ---------- Teman (theme/Theme.kt) ----------
+const argb = h => { const a = parseInt(h.slice(0, 2), 16) / 255, r = parseInt(h.slice(2, 4), 16), g = parseInt(h.slice(4, 6), 16), b = parseInt(h.slice(6, 8), 16); return { r, g, b, a }; };
+const THEMES = {
+  glas: { name:'Glas', bg:'linear-gradient(180deg,#0D4A5A 0%,#06222B 40%,#020A0E 100%)',
+    card:'12FFFFFF', cardBorder:'38FFFFFF', cardRadius:24, sheet:'8C0E1E24', sheetBorder:'38FFFFFF', sheetRadius:28,
+    field:'14FFFFFF', iconRadius:16, tabSelectedFill:'2E5FD0C8', tabSelectedBorder:'FF5FD0C8', tabSelectedText:'FFFFFFFF',
+    tabBorder:'29FFFFFF', tabRadius:18, text:'FFFFFFFF', textSecondary:'FFB9CDD2', accent:'FF5FD0C8', onAccent:'FF04181D', surface:'FF14272E', blur:true, defTr:70 },
+  grafit: { name:'Grafit', bg:'#16181A',
+    card:'FF212427', cardBorder:'FF363B40', cardRadius:12, sheet:'FF1C1F22', sheetBorder:'FF363B40', sheetRadius:12,
+    field:'FF212427', iconRadius:10, tabSelectedFill:'FF2A2E32', tabSelectedBorder:'FF5A6168', tabSelectedText:'FFE6E8EA',
+    tabBorder:'FF363B40', tabRadius:8, text:'FFE6E8EA', textSecondary:'FF9AA1A6', accent:'FFA9C7D0', onAccent:'FF16181A', surface:'FF212427', blur:false, defTr:0 },
+};
+const css = (c, mul) => `rgba(${c.r},${c.g},${c.b},${+(Math.max(0, Math.min(1, c.a * (mul == null ? 1 : mul)))).toFixed(3)})`;
+function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'FF' + h; return argb(h.toUpperCase()); }
+
+const ENUMS = {
+  homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
+  swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
+  appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
+  returnAnimation: [['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
+  swipeDown: [['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
+  background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild']],
+};
+const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
+const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B69CFF','Lila'],['#FF9E7A','Korall'],['#E8C468','Guld'],['#8BD88B','Grön']];
+
+// ---------- Tillstånd ----------
+const PV = {
+  phone: null,          // vald telefon (id) eller '' = delad layout
+  backups: {},          // telefon-id → { loading, data, error, meta }
+  tryUi: {},            // provade inställningar (bara i previewn)
+  m: null,              // modellen som visas
+  sig: '',              // ändras när admin-datan ändras → bygg om modellen
+  pos: 0,               // hemskärmsläge (sida + bråkdel)
+  sheetY: H,            // lådans läge
+  tabPos: 0,            // lådans flikläge
+  query: '',
+  collapsed: new Set(),
+  overlay: null,        // 'menu' | 'folder' | 'overview' | 'launch' | 'shade' | 'settings'
+  anims: {},
+  built: false,
+  launchRet: 1,
+};
+window.PV_STATE = PV;
+
+// ---------- Hjälpare ----------
+function E(tag, cls, style, html){ const e = document.createElement(tag); if (cls) e.className = cls; if (style) e.style.cssText = style; if (html != null) e.innerHTML = html; return e; }
+function hash(s){ let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+function bez(x1, y1, x2, y2){
+  return function (t) {
+    let lo = 0, hi = 1, x;
+    for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; x = 3*(1-m)*(1-m)*m*x1 + 3*(1-m)*m*m*x2 + m*m*m; if (x < t) lo = m; else hi = m; }
+    const m = (lo + hi) / 2; return 3*(1-m)*(1-m)*m*y1 + 3*(1-m)*m*m*y2 + m*m*m;
+  };
+}
+const FOS = bez(0.4, 0, 0.2, 1);
+function animate(name, from, to, ms, fn, done){
+  cancelAnimationFrame(PV.anims[name]);
+  if (ms <= 0 || from === to) { fn(to); if (done) done(); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / ms);
+    fn(from + (to - from) * FOS(p));
+    if (p < 1) PV.anims[name] = requestAnimationFrame(step); else { delete PV.anims[name]; if (done) done(); }
+  };
+  PV.anims[name] = requestAnimationFrame(step);
+}
+function stopAnim(name){ cancelAnimationFrame(PV.anims[name]); delete PV.anims[name]; }
+
+// Ikonfärger för vanliga appar, annars en färg ur paketnamnet.
+const BRAND = {
+  'com.whatsapp':'#25D366', 'com.spotify.music':'#1DB954', 'com.google.android.youtube':'#FF0000', 'com.google.android.gm':'#EA4335',
+  'com.android.chrome':'#4285F4', 'com.google.android.apps.maps':'#34A853', 'com.facebook.katana':'#1877F2', 'com.instagram.android':'#E1306C',
+  'com.google.android.dialer':'#1A73E8', 'com.samsung.android.dialer':'#2DB34A', 'com.google.android.apps.messaging':'#1A73E8', 'com.samsung.android.messaging':'#3E91FF',
+  'com.sec.android.app.camera':'#5B5B5B', 'com.google.android.GoogleCamera':'#5B5B5B', 'com.google.android.calendar':'#4285F4', 'com.microsoft.teams':'#5B5FC7',
+  'com.microsoft.office.outlook':'#0078D4', 'com.google.android.apps.photos':'#FBBC04', 'com.netflix.mediaclient':'#E50914', 'se.bankid.mobilebankid':'#235971',
+  'com.swish.android':'#E8484F', 'se.grutek.launcher':'#5FD0C8', 'com.android.settings':'#607D8B', 'com.sec.android.app.myfiles':'#F2A33A',
+};
+function iconColor(pkg){
+  if (BRAND[pkg]) return BRAND[pkg];
+  const h = hash(pkg) % 360; return `hsl(${h},55%,45%)`;
+}
+
+// ---------- Modell ----------
+function prefsOf(backup){
+  // Säkerhetskopians prefs: { nyckel: { t, v } }. Kopian kan ligga i olika nivåer beroende på hur den hämtades.
+  let d = backup; for (let i = 0; i < 4 && d && !d.prefs; i++) d = d.data;
+  const p = (d && d.prefs) || {};
+  const out = {}; Object.keys(p).forEach(k => out[k] = p[k] && typeof p[k] === 'object' && 'v' in p[k] ? p[k].v : p[k]);
+  return out;
+}
+const lines = s => String(s || '').split('\n').filter(x => x.trim());
+const pkgOfKey = k => String(k).split('/')[0].split('#')[0];
+function profOfKey(k, workHashes){ const h = String(k).split('#')[1]; return h && workHashes.has(h) ? 'work' : 'personal'; }
+
+function currentPhone(){
+  if (PV.phone === null) PV.phone = (PHONES[0] && PHONES[0].id) || '';
+  if (PV.phone && !phone(PV.phone)) PV.phone = (PHONES[0] && PHONES[0].id) || '';
+  return PV.phone;
+}
+
+function effectiveTheme(id){
+  const own = id ? phonePref(id, 'theme') : null;
+  const t = own || SHARED.theme;
+  return t ? Object.assign(themeDefaults(t.themeId), t, { grid: Object.assign(themeDefaults().grid, t.grid || {}) }) : null;
+}
+function effectiveWall(id){ return (id && phonePref(id, 'wallpaper')) || SHARED.wallpaper || null; }
+
+function buildModel(){
+  const id = currentPhone();
+  const bk = id && PV.backups[id] && PV.backups[id].data;
+  const P = prefsOf(bk);
+  const hasP = Object.keys(P).length > 0;
+
+  // Utseende: webbens tema går före telefonens eget, provade värden går före allt.
+  const web = effectiveTheme(id);
+  const themeId = (web && web.themeId) || P.theme || 'glas';
+  const ad = themeDefaults(themeId);
+  const pAcc = P.accent != null ? '#' + (Number(P.accent) >>> 0).toString(16).padStart(8, '0').slice(2).toUpperCase() : null;
+  const ui = {
+    themeId,
+    accent: web ? web.accent : pAcc,
+    transparency: web ? web.transparency : (P[themeId + '.transparency'] ?? ad.transparency),
+    blurDp: web ? web.blurDp : (P[themeId + '.blur_dp'] ?? ad.blurDp),
+    fadeTop: web ? web.fadeTop : (P[themeId + '.fade_top'] ?? ad.fadeTop),
+    fadeTopStrength: web ? web.fadeTopStrength : (P[themeId + '.fade_top_strength'] ?? ad.fadeTopStrength),
+    fadeBottom: web ? web.fadeBottom : (P[themeId + '.fade_bottom'] ?? ad.fadeBottom),
+    fadeBottomStrength: web ? web.fadeBottomStrength : (P[themeId + '.fade_bottom_strength'] ?? ad.fadeBottomStrength),
+    textScale: web ? web.textScale : (P.text_scale ?? 1),
+    iconScale: web ? web.iconScale : (P.icon_scale ?? 1),
+    homeCols: web ? web.grid.homeCols : (P.home_cols ?? 4), homeRows: web ? web.grid.homeRows : (P.home_rows ?? 5),
+    drawerCols: web ? web.grid.drawerCols : (P.drawer_cols ?? 4), drawerRows: web ? web.grid.drawerRows : (P.drawer_rows ?? 6),
+    homeLabels: P.home_labels ?? false, drawerLabels: P.drawer_labels ?? true,
+    homeTransition: ((web && web.homeTransition) || P.home_transition || 'GLID').toUpperCase(),
+    swipeAnimation: P.swipe_anim || 'GLID', appOpenAnimation: P.app_open_anim || 'SKALA', returnAnimation: P.return_anim || 'ZOOMA',
+    animationSpeed: P.anim_speed ?? 1, swipeDown: P.swipe_down || 'NOTISER', blur: P.blur ?? true,
+    background: P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA'),
+  };
+  const webCtl = !!web;
+
+  // Appar: admin-sidans layout för telefonen (med osparade ändringar).
+  const layout = (id && LAYOUTS[id]) || LAYOUTS[''] || { apps:[], folders:[] };
+  const installed = id ? DEVICES.filter(d => d.device === id) : DEVICES;
+  const inst = new Set(installed.map(d => d.package + '|' + d.profile));
+  const instPkgs = new Set(installed.map(d => d.package));
+  const nameOf = {}; installed.forEach(d => { if (!nameOf[d.package]) nameOf[d.package] = d.name; });
+  const tabOf = t => { const s = String(t || '').toLowerCase(); return s.startsWith('fav') ? 'FAVORITER' : s.startsWith('jobb') ? 'JOBB' : s.startsWith('öv') || s.startsWith('ov') ? 'OVRIGA' : null; };
+  const apps = [];
+  layout.apps.forEach(a => {
+    if (installed.length && !(inst.has(a.package + '|' + a.profile) || (a.profile === 'any' && instPkgs.has(a.package)))) return;
+    const profile = a.profile === 'work' ? 'work' : 'personal';
+    const key = a.package + '|' + profile;
+    if (apps.some(x => x.key === key)) return;
+    apps.push({ key, pkg:a.package, profile, label:a.name || nameOf[a.package] || a.package.split('.').pop(),
+      tab: tabOf(a.tab) || (profile === 'work' ? 'JOBB' : 'OVRIGA'), dock: a.dock || null, hidden: !!a.hidden,
+      group: a.group || null, folder: a.folder || null });
+  });
+  // Exempelappar om inget finns än.
+  if (!apps.length) ['Telefon','Meddelanden','Kamera','Chrome','Gmail','Kartor','Spotify','YouTube','Kalender','Foton','WhatsApp','Inställningar']
+    .forEach((n, i) => apps.push({ key:'demo' + i, pkg:'demo.' + n.toLowerCase(), profile:'personal', label:n, tab: i < 4 ? 'FAVORITER' : 'OVRIGA', dock: i < 5 ? i + 1 : null, hidden:false, group:null, folder:null }));
+  apps.sort((a, b) => a.label.localeCompare(b.label, 'sv'));
+  const byPkg = {}; apps.forEach(a => { if (!byPkg[a.pkg] || a.profile === 'personal') byPkg[a.pkg] = a; });
+  const fromKeys = list => lines(list).map(k => byPkg[pkgOfKey(k)]).filter(Boolean);
+
+  // Dockan: admin-sidans dockplatser, annars telefonens egen.
+  let dock = apps.filter(a => a.dock).sort((a, b) => a.dock - b.dock);
+  if (!dock.length) dock = fromKeys(P.dock);
+  if (!dock.length && !hasP) dock = apps.slice(0, 5);
+  const home = fromKeys(P.home);
+  let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
+  if (!hasP) widgets = [{ id:1, x:0, y:0, w:4, h:1.75, page:0, demo:true }];
+  const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
+  const homeIndex = Math.min(P.home_index || 0, pages - 1);
+  const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1 }));
+
+  return { id, ui: Object.assign(ui, PV.tryUi), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
+}
+
+function theme(){
+  const ui = PV.m.ui;
+  const b = THEMES[ui.themeId] || THEMES.glas;
+  const T = {}; Object.keys(b).forEach(k => T[k] = typeof b[k] === 'string' && /^[0-9A-F]{8}$/.test(b[k]) ? argb(b[k]) : b[k]);
+  if (ui.accent) { T.accent = hexColor(ui.accent); T.tabSelectedBorder = T.accent; }
+  const factor = (1 - ui.transparency / 100) / Math.max(0.05, 1 - b.defTr / 100);
+  T.card = Object.assign({}, T.card, { a: Math.max(0, Math.min(1, T.card.a * factor)) });
+  T.sheet = Object.assign({}, T.sheet, { a: Math.max(0.1, Math.min(1, T.sheet.a * factor)) });
+  T.blurOn = ui.blur && ui.blurDp > 0;
+  T.ts = ui.textScale; T.is = ui.iconScale; T.speed = ui.animationSpeed || 1;
+  return T;
+}
+
+// ---------- Mått (samma formler som appen) ----------
+function iconSizeFor(cellH, cellW, labels, is){
+  const labelH = labels ? 24 : 0;
+  const raw = Math.min(cellH - labelH - 8, cellW * 0.72, 64) * is;
+  return Math.max(28, Math.min(raw, Math.max(28, Math.min(cellH - labelH - 4, cellW - 8))));
+}
+
+// ---------- Rendering ----------
+let root, scr, T;
+function appIcon(a, size, opts){
+  opts = opts || {};
+  const el = E('div', 'pv-app');
+  el.dataset.app = a.key;
+  if (opts.where) el.dataset.where = opts.where;
+  const ic = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${iconColor(a.pkg)};font-size:${size * 0.42}px`, `<span>${esc((a.label || '?').trim().charAt(0).toUpperCase())}</span>`);
+  if (a.profile === 'work') ic.insertAdjacentHTML('beforeend', `<b style="position:absolute;right:${size*.06}px;bottom:${size*.06}px;width:${size*.3}px;height:${size*.3}px;border-radius:50%;background:#1a73e8;border:2px solid #fff;z-index:2;font-size:${size*.17}px;display:grid;place-items:center">💼</b>`);
+  el.appendChild(ic);
+  if (opts.label) el.appendChild(E('div', 'pv-lbl', `font-size:${12 * T.ts}px;color:${css(T.text)};max-width:${size + 24}px`, esc(a.label)));
+  return el;
+}
+
+function homeLayout(){
+  const m = PV.m, ui = m.ui;
+  const dockH = m.dock.length ? 54 * T.is + 4 : 0;
+  const dotsH = m.pages > 1 ? 20 : 0;
+  const bottom = NAV + 16 + dockH;
+  const pagerTop = ST, pagerH = H - ST - bottom - dotsH;
+  const cell = (W - 24) / ui.homeCols;
+  return { dockH, dotsH, bottom, pagerTop, pagerH, cell };
+}
+
+function renderAll(){
+  if (!scr) return;
+  T = theme();
+  const m = PV.m, ui = m.ui;
+  scr.innerHTML = '';
+  scr.style.fontSize = (14 * T.ts) + 'px';
+  scr.style.color = css(T.text);
+
+  // Bakgrund
+  const bg = E('div', 'pv-bg');
+  const wall = effectiveWall(m.id);
+  let wid = null;
+  if (wall) {
+    if (wall.mode === 'schedule' && (wall.schedule || []).length) {
+      const now = new Date(), hm = now.getHours() * 60 + now.getMinutes();
+      const s = wall.schedule.slice().sort((a, b) => a.from.localeCompare(b.from));
+      const toMin = x => { const p = String(x).split(':'); return +p[0] * 60 + +(p[1] || 0); };
+      wid = (s.filter(x => toMin(x.from) <= hm).pop() || s[s.length - 1]).fileId;
+    } else wid = wall.fileId;
+  }
+  if (ui.background === 'BAKGRUNDSBILD' && wid && THUMBS[wid]) bg.style.backgroundImage = `url(${THUMBS[wid]})`;
+  else if (ui.background === 'BAKGRUNDSBILD') bg.style.background = '#101418';
+  else bg.style.background = T.bg;
+  scr.appendChild(bg);
+  if (ui.fadeTop) scr.appendChild(E('div', 'pv-fadeT', `background:linear-gradient(rgba(0,0,0,${ui.fadeTopStrength / 100}),transparent)`));
+  if (ui.fadeBottom) scr.appendChild(E('div', 'pv-fadeB', `background:linear-gradient(transparent,rgba(0,0,0,${ui.fadeBottomStrength / 100}))`));
+
+  // Hemskärmen
+  const L = homeLayout();
+  const home = E('div', 'pv-home'); home.id = 'pvHome';
+  const pager = E('div', 'pv-pager', `top:${L.pagerTop}px;height:${L.pagerH}px`); pager.id = 'pvPager';
+  for (let p = 0; p < m.pages; p++) pager.appendChild(renderPage(p, L));
+  home.appendChild(pager);
+  if (m.pages > 1) {
+    const dots = E('div', 'pv-dots', `top:${L.pagerTop + L.pagerH}px`); dots.id = 'pvDots';
+    for (let i = 0; i < m.pages; i++) dots.appendChild(E('i'));
+    home.appendChild(dots);
+  }
+  if (m.dock.length) {
+    const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px`);
+    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; dock.appendChild(ic); });
+    home.appendChild(dock);
+  }
+  scr.appendChild(home);
+
+  scr.appendChild(E('div', 'pv-dim')).id = 'pvDim';
+  const sheet = renderSheet(); scr.appendChild(sheet);
+
+  const st = E('div', 'pv-status', `color:${css(T.text)}`, `<span id="pvStTime"></span><span class="r">▾ ▴ <span>📶</span> <span>🔋 ${esc(batteryText())}</span></span>`);
+  scr.appendChild(st);
+  scr.appendChild(E('div', 'pv-navbar', '', '<i></i>'));
+  const layer = E('div', 'pv-layer', 'pointer-events:none'); layer.id = 'pvLayer'; scr.appendChild(layer);
+
+  tickClock();
+  PV.pos = Math.max(0, Math.min(m.pages - 1, PV.pos));
+  setPos(PV.pos);
+  setSheet(PV.sheetY);
+  setTab(PV.tabPos);
+}
+
+function batteryText(){ const p = PV.m.id && phone(PV.m.id); const b = p && p.status && p.status.battery; return b != null ? b + ' %' : '82 %'; }
+
+function renderPage(p, L){
+  const m = PV.m, ui = m.ui;
+  const page = E('div', 'pv-page'); page.dataset.page = p;
+  if (p === m.homeIndex) {
+    const col = E('div', 'pv-homecol');
+    col.appendChild(E('div', '', `height:${L.cell * 1.75 + 24}px;flex:none`));
+    const clk = E('div', 'pv-clock', `color:${css(T.text)}`, `<div class="pv-time" style="font-size:${104 * T.ts}px">--:--</div><div class="pv-date" style="font-size:${22 * T.ts}px;margin-top:-4px">&nbsp;</div>`);
+    col.appendChild(clk);
+    col.appendChild(E('div', '', 'height:24px;flex:none'));
+    const clockH = (104 + 22) * T.ts * 1.17 - 4;
+    const gridH = Math.max(40, L.pagerH - 16 - 8 - (L.cell * 1.75 + 24) - clockH - 24);
+    const g = E('div', 'pv-grid', `height:${gridH}px;flex:none`);
+    const cellH = gridH / ui.homeRows, cellW = (W - 24) / ui.homeCols;
+    const size = iconSizeFor(cellH, cellW, ui.homeLabels, T.is);
+    const vis = m.home.slice(0, ui.homeCols * ui.homeRows);
+    for (let r = 0; r * ui.homeCols < vis.length; r++) {
+      const row = E('div', 'pv-row', `height:${cellH}px`);
+      for (let c = 0; c < ui.homeCols; c++) {
+        const a = vis[r * ui.homeCols + c]; const cell = E('div', 'pv-cell');
+        if (a) cell.appendChild(appIcon(a, size, { label: ui.homeLabels, where:'home' }));
+        row.appendChild(cell);
+      }
+      g.appendChild(row);
+    }
+    col.appendChild(g);
+    page.appendChild(col);
+  }
+  m.widgets.filter(w => (w.page || 0) === p).forEach(w => {
+    const pad = w.padding != null ? w.padding : 4;
+    const el = E('div', 'pv-widget', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${L.cell * w.w - pad * 2}px;height:${L.cell * w.h - pad * 2}px;
+      background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;${T.blurOn && T.card.a < 1 ? 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);' : ''}`);
+    el.dataset.widget = w.id;
+    el.innerHTML = w.demo ? `<div class="t" style="font-size:${15*T.ts}px">Väddö · 3°</div><div class="s" style="font-size:${12*T.ts}px">Mulet, svag vind</div>`
+      : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
+    page.appendChild(el);
+  });
+  return page;
+}
+
+function renderSheet(){
+  const m = PV.m, ui = m.ui;
+  const sh = E('div', 'pv-sheet', `height:${H - OPEN_Y}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;padding-bottom:${NAV}px`);
+  sh.id = 'pvSheet';
+  const head = E('div', 'pv-shead'); head.id = 'pvSheetHead';
+  head.appendChild(E('div', 'pv-handle', `background:${css(T.text, 0.4)}`));
+  const row = E('div', 'pv-srow');
+  const inp = E('input', 'pv-search', `color:${css(T.text)};font-size:${15 * T.ts}px;caret-color:${css(T.accent)}`);
+  inp.placeholder = 'Sök appar'; inp.id = 'pvSearch'; inp.value = PV.query;
+  inp.addEventListener('input', () => { PV.query = inp.value; renderDrawerBody(); });
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { const r = searchResults()[0]; if (r) launch(r, null); } e.stopPropagation(); });
+  row.appendChild(inp);
+  const gear = E('div', 'pv-gear', `background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.text)}`, '⚙');
+  gear.dataset.action = 'settings';
+  row.appendChild(gear);
+  head.appendChild(row);
+  const tabs = E('div', 'pv-tabs'); tabs.id = 'pvTabs';
+  head.appendChild(tabs);
+  head.appendChild(E('div', '', 'height:0'));
+  sh.appendChild(head);
+  const body = E('div', 'pv-tpager'); body.id = 'pvTabPager';
+  sh.appendChild(body);
+  const dots = E('div', 'pv-sdots'); dots.id = 'pvSheetDots';
+  sh.appendChild(dots);
+  // Platshållare: innehållet ritas när lådan finns i DOM.
+  setTimeout(renderDrawerBody, 0);
+  return sh;
+}
+
+function visibleApps(){ return PV.m.apps.filter(a => !a.hidden); }
+function searchResults(){ const q = PV.query.trim().toLowerCase(); return q ? visibleApps().filter(a => a.label.toLowerCase().includes(q)) : []; }
+
+function sectionsFor(cat){
+  const m = PV.m;
+  const apps = visibleApps().filter(a => a.tab === cat);
+  const fnames = new Set(m.folders.map(f => f.name));
+  const inFolder = {}; apps.forEach(a => { if (a.folder && fnames.has(a.folder)) (inFolder[a.folder] = inFolder[a.folder] || []).push(a); });
+  const list = apps.filter(a => !(a.folder && fnames.has(a.folder)));
+  const folders = m.folders.filter(f => f.tab === cat).sort((a, b) => a.order - b.order).map(f => ({ folder:f.name, apps: inFolder[f.name] || [] }));
+  const top = folders.concat(list.filter(a => !a.group).map(a => ({ app:a })));
+  const out = []; if (top.length) out.push({ name:null, id:cat + '/', items:top });
+  const groups = {}; list.filter(a => a.group).forEach(a => (groups[a.group] = groups[a.group] || []).push(a));
+  Object.keys(groups).sort((a, b) => a.localeCompare(b, 'sv', { sensitivity:'base' })).forEach(g => out.push({ name:g, id:cat + '/' + g, items: groups[g].map(a => ({ app:a })) }));
+  return out;
+}
+
+function drawerMetrics(){
+  const ui = PV.m.ui;
+  const headH = 10 + 4 + 14 + 44 + 14 + (PV.query ? 0 : 40 + 14);
+  const gridH = (H - OPEN_Y) - headH - (PV.query ? 0 : 30) - NAV;
+  const stable = (H - OPEN_Y) - (10 + 4 + 14 + 44 + 14 + 40 + 14) - 30 - NAV;
+  const cellH = (stable - 20 * (ui.drawerRows - 1)) / ui.drawerRows;
+  const cellW = (W - 2 - 16) / ui.drawerCols;
+  return { gridH, cellH, cellW, size: iconSizeFor(cellH, cellW, ui.drawerLabels, T.is) };
+}
+
+function renderGrid(sections, emptyText){
+  const ui = PV.m.ui, D = drawerMetrics();
+  const sc = E('div', 'pv-scroll');
+  if (sections.every(s => !s.items.length)) { sc.appendChild(E('div', 'pv-empty', `color:${css(T.textSecondary)}`, esc(emptyText))); return sc; }
+  const g = E('div', 'pv-dgrid', `grid-template-columns:repeat(${ui.drawerCols},1fr)`);
+  sections.forEach(s => {
+    const col = PV.collapsed.has(s.id);
+    if (s.name != null) {
+      const h = E('div', 'pv-ghead', '', `<span class="a" style="color:${css(T.textSecondary)};transform:rotate(${col ? -90 : 0}deg)">⌄</span><span class="n" style="font-size:${15*T.ts}px">${esc(s.name)}</span><span style="color:${css(T.textSecondary)};font-size:${13*T.ts}px">${s.items.length}</span>`);
+      h.dataset.group = s.id; g.appendChild(h);
+    }
+    if (!col) s.items.forEach(it => {
+      const cell = E('div', 'pv-dcell', `height:${D.cellH}px`);
+      if (it.app) cell.appendChild(appIcon(it.app, D.size, { label: ui.drawerLabels, where:'drawer' }));
+      else cell.appendChild(folderIcon(it, D.size));
+      g.appendChild(cell);
+    });
+  });
+  sc.appendChild(g);
+  return sc;
+}
+
+function folderIcon(f, size){
+  const el = E('div', 'pv-app'); el.dataset.folder = f.folder;
+  const mini = (size * 0.76 - 4) / 2;
+  const box = E('div', '', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${css(T.card)};border:1px solid ${css(T.tabBorder)};padding:${size*0.12}px;display:grid;grid-template-columns:${mini}px ${mini}px;gap:4px;align-content:start`);
+  f.apps.slice(0, 4).forEach(a => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(a.pkg)}`)));
+  el.appendChild(box);
+  if (PV.m.ui.drawerLabels) el.appendChild(E('div', 'pv-lbl', `font-size:${12*T.ts}px;color:${css(T.text)};max-width:${size + 24}px;margin-top:6px`, esc(f.folder)));
+  return el;
+}
+
+function renderDrawerBody(){
+  const body = document.getElementById('pvTabPager'); if (!body) return;
+  const tabs = document.getElementById('pvTabs'), dots = document.getElementById('pvSheetDots');
+  body.innerHTML = '';
+  if (PV.query.trim()) {
+    tabs.style.display = 'none'; dots.style.display = 'none';
+    const pg = E('div', 'pv-tpage', 'left:0;padding:0'); pg.appendChild(renderGrid([{ name:null, id:'sök', items: searchResults().map(a => ({ app:a })) }], 'Inga appar matchar.'));
+    body.appendChild(pg); return;
+  }
+  tabs.style.display = ''; dots.style.display = '';
+  tabs.innerHTML = ''; dots.innerHTML = '';
+  CATS.forEach(([c, l], i) => {
+    const t = E('div', 'pv-tab', `font-size:${16*T.ts}px`, esc(l)); t.dataset.tab = i; tabs.appendChild(t);
+    dots.appendChild(E('i'));
+    const pg = E('div', 'pv-tpage', 'padding:0'); pg.dataset.tpage = i;
+    const empty = c === 'FAVORITER' ? 'Inga favoriter än. Håll inne på en app och välj "Flytta till Favoriter".' : c === 'JOBB' ? 'Inga jobbappar. Appar i jobbprofilen hamnar här automatiskt.' : 'Inga appar här.';
+    pg.appendChild(renderGrid(sectionsFor(c), empty));
+    body.appendChild(pg);
+  });
+  setTab(PV.tabPos);
+}
+
+// ---------- Lägen ----------
+function pageFx(t, f){
+  const a = Math.min(1, Math.abs(f)), cx = W / 2, h = (document.getElementById('pvPager') || {}).clientHeight || 600, cy = h / 2;
+  const cl = Math.max(-1, Math.min(1, f));
+  const fx = { tx:0, alpha:1, scale:1, rotY:0, rotZ:0, px:cx, py:cy };
+  switch (t) {
+    case 'TONA': fx.tx = -f * W; fx.alpha = 1 - a; break;
+    case 'DJUP': fx.scale = 1 - 0.2 * a; fx.alpha = 1 - 0.6 * a; break;
+    case 'STAPEL': if (f > 0) { fx.tx = -f * W; fx.alpha = 1 - a; fx.scale = 0.75 + 0.25 * (1 - a); } break;
+    case 'KUB': fx.rotY = 90 * cl; fx.px = f < 0 ? W : 0; break;
+    case 'KARUSELL': fx.tx = -f * W * 0.3; fx.scale = 1 - 0.25 * a; fx.rotY = -35 * cl; fx.alpha = 1 - 0.4 * a; break;
+    case 'ROTERA': fx.rotZ = 18 * cl; fx.py = h * 1.3; break;
+    case 'ZOOM': fx.tx = -f * W; fx.alpha = 1 - a; fx.scale = f < 0 ? 1 + 0.3 * a : 0.8 + 0.2 * (1 - a); break;
+  }
+  return fx;
+}
+function setPos(pos){
+  PV.pos = pos;
+  const t = PV.m.ui.homeTransition;
+  document.querySelectorAll('#pvPager .pv-page').forEach(el => {
+    const p = +el.dataset.page, f = p - pos;
+    if (Math.abs(f) >= 1.5) { el.style.visibility = 'hidden'; return; }
+    el.style.visibility = '';
+    const fx = pageFx(t, f);
+    el.style.transformOrigin = `${fx.px}px ${fx.py}px`;
+    el.style.transform = `translateX(${f * W + fx.tx}px) scale(${fx.scale}) rotateY(${fx.rotY}deg) rotate(${fx.rotZ}deg)`;
+    el.style.opacity = Math.max(0, Math.min(1, fx.alpha));
+    el.style.zIndex = t === 'STAPEL' ? (f > 0 ? 1 : 2) : 1;
+  });
+  document.querySelectorAll('#pvDots i').forEach((d, i) => {
+    const near = Math.max(0, Math.min(1, 1 - Math.abs(pos - i))), s = 6 + 2 * near;
+    d.style.cssText = `width:${s}px;height:${s}px;background:${css(T.text, 0.35 + 0.6 * near)}`;
+  });
+}
+function goPage(target, ms){
+  target = Math.max(0, Math.min(PV.m.pages - 1, target));
+  animate('page', PV.pos, target, ms == null ? 300 : ms, setPos);
+}
+
+function progress(y){ return Math.max(0, Math.min(1, 1 - (y - OPEN_Y) / (H - OPEN_Y))); }
+function setSheet(y){
+  PV.sheetY = Math.max(OPEN_Y, Math.min(H, y));
+  const p = progress(PV.sheetY), ui = PV.m.ui;
+  const sh = document.getElementById('pvSheet'), dim = document.getElementById('pvDim'), home = document.getElementById('pvHome');
+  if (!sh) return;
+  sh.style.display = PV.sheetY < H ? '' : 'none';
+  dim.style.opacity = 0.35 * p;
+  const a = ui.swipeAnimation;
+  if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
+  else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
+  else { sh.style.transform = `translateY(${PV.sheetY}px)`; sh.style.opacity = 1; }
+  const blur = T.blurOn ? `blur(${(p * ui.blurDp).toFixed(1)}px)` : '';
+  home.style.filter = blur;
+  home.style.transform = a === 'DJUP' && p > 0 ? `scale(${1 - 0.08 * p})` : '';
+  if (PV.sheetY >= H && document.activeElement && document.activeElement.id === 'pvSearch') document.activeElement.blur();
+}
+function settleSheet(v){
+  const open = v < -1.2 ? true : v > 1.2 ? false : PV.sheetY < (OPEN_Y + H) / 2;
+  openSheet(open);
+}
+function openSheet(open){
+  const ui = PV.m.ui, target = open ? OPEN_Y : H;
+  if (!open && PV.query) { PV.query = ''; const i = document.getElementById('pvSearch'); if (i) i.value = ''; renderDrawerBody(); }
+  const instant = ui.swipeAnimation === 'INGEN';
+  animate('sheet', PV.sheetY, target, instant ? 0 : 320 / T.speed, setSheet);
+}
+
+function setTab(pos){
+  PV.tabPos = pos;
+  const pages = document.querySelectorAll('#pvTabPager .pv-tpage[data-tpage]');
+  const w = (W - 2);
+  pages.forEach(el => { el.style.transform = `translateX(${(+el.dataset.tpage - pos) * w}px)`; el.style.width = w + 'px'; });
+  const sel = Math.round(pos);
+  document.querySelectorAll('#pvTabs .pv-tab').forEach((t, i) => {
+    t.style.color = i === sel ? css(T.text) : css(T.textSecondary, 0.6);
+    t.style.fontWeight = i === sel ? '700' : '400';
+  });
+  document.querySelectorAll('#pvSheetDots i').forEach((d, i) => { d.style.width = (i === sel ? 18 : 6) + 'px'; d.style.background = i === sel ? css(T.accent) : css(T.text, 0.3); });
+}
+function goTab(i){ animate('tab', PV.tabPos, Math.max(0, Math.min(CATS.length - 1, i)), 300, setTab); }
+
+function tickClock(){
+  const now = new Date();
+  const tm = now.toLocaleTimeString('sv-SE', { hour:'2-digit', minute:'2-digit' });
+  const dt = now.toLocaleDateString('sv-SE', { weekday:'short', day:'numeric', month:'long' }).replace('.', '');
+  document.querySelectorAll('#pvPager .pv-time').forEach(e => e.textContent = tm);
+  document.querySelectorAll('#pvPager .pv-date').forEach(e => e.textContent = dt);
+  const s = document.getElementById('pvStTime'); if (s) s.textContent = tm;
+}
+setInterval(tickClock, 5000);
+
+// ---------- Lager: menyer, mappar, översikt ----------
+function layer(){ return document.getElementById('pvLayer'); }
+function closeOverlay(){
+  const l = layer(); if (!l) return;
+  const kids = Array.from(l.children);
+  PV.overlay = null; l.style.pointerEvents = 'none';
+  kids.forEach(k => { k.style.transition = 'opacity .15s, transform .15s'; k.style.opacity = 0; });
+  setTimeout(() => kids.forEach(k => k.remove()), 160);
+}
+function openOverlay(kind, el, opts){
+  const l = layer(); l.innerHTML = ''; l.style.pointerEvents = 'auto'; PV.overlay = kind;
+  const scrim = E('div', 'pv-abs', opts && opts.dim ? `background:rgba(0,0,0,${opts.dim})` : '');
+  scrim.addEventListener('pointerdown', e => { if (e.target === scrim) { e.stopPropagation(); closeOverlay(); } });
+  scrim.appendChild(el); l.appendChild(scrim);
+  const ms = 220 / T.speed;
+  el.animate([{ opacity:0, transform:`scale(${(opts && opts.from) || 0.85})` }, { opacity:1, transform:'scale(1)' }], { duration: ms, easing:'cubic-bezier(.4,0,.2,1)' });
+  if (opts && opts.dim) scrim.animate([{ opacity:0 }, { opacity:1 }], { duration: ms });
+}
+
+function toast(msg){
+  const old = scr.querySelector('.pv-toast'); if (old) old.remove();
+  const t = E('div', 'pv-toast', '', esc(msg)); scr.appendChild(t);
+  setTimeout(() => { t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, 1800);
+}
+
+function menuBox(){
+  return E('div', 'pv-menu', `background:${css(T.surface, T.blur ? 0.96 : 1)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius * 0.75}px;box-shadow:0 ${T.blur ? 12 : 4}px ${T.blur ? 28 : 10}px rgba(0,0,0,.45);font-size:${15*T.ts}px`);
+}
+function mi(text, fn, o){
+  o = o || {};
+  const e = E('div', 'pv-mi', `color:${o.danger ? '#FF8A80' : o.accent ? css(T.accent) : css(T.text)}`, `<span>${esc(text)}</span>${o.trailing ? `<span class="tr" style="color:${css(T.textSecondary)}">${esc(o.trailing)}</span>` : ''}`);
+  e.addEventListener('click', ev => { ev.stopPropagation(); fn(); });
+  return e;
+}
+function placeMenu(box, anchor){
+  const sr = scr.getBoundingClientRect(), k = sr.width / W;
+  const r = anchor.getBoundingClientRect();
+  const cx = (r.left + r.width / 2 - sr.left) / k, top = (r.top - sr.top) / k, bottom = (r.bottom - sr.top) / k;
+  box.style.visibility = 'hidden'; layer().firstChild.appendChild(box);
+  const bw = box.offsetWidth, bh = box.offsetHeight; box.remove(); box.style.visibility = '';
+  let x = Math.max(8, Math.min(W - bw - 8, cx - bw / 2));
+  let y = bottom + 4 + bh < H - NAV ? bottom + 4 : Math.max(ST, top - bh - 4);
+  box.style.left = x + 'px'; box.style.top = y + 'px';
+  if (y < top) box.style.transformOrigin = '50% 100%';
+}
+
+function appMenu(app, anchor, where){
+  const m = PV.m;
+  const inDock = m.dock.includes(app), inHome = m.home.includes(app);
+  const box = menuBox();
+  const render = page => {
+    box.innerHTML = '';
+    box.appendChild(E('div', 'hd', `color:${css(T.textSecondary)};font-size:${13*T.ts}px`, esc(app.label)));
+    const done = (fn, msg) => () => { fn(); closeOverlay(); rerender(); if (msg) toast(msg); };
+    if (page === 'main') {
+      if (where === 'drawer') box.appendChild(mi(app.tab === 'FAVORITER' ? 'Ta bort från favoriter' : 'Lägg till som favorit', done(() => app.tab = app.tab === 'FAVORITER' ? (app.profile === 'work' ? 'JOBB' : 'OVRIGA') : 'FAVORITER')));
+      box.appendChild(mi(inDock ? 'Ta bort från dockan' : 'Lägg i dockan', done(() => { if (inDock) m.dock.splice(m.dock.indexOf(app), 1); else m.dock.push(app); })));
+      box.appendChild(mi(inHome ? 'Ta bort från hemskärmen' : 'Lägg på hemskärmen', done(() => { if (inHome) m.home.splice(m.home.indexOf(app), 1); else m.home.push(app); })));
+      if (where === 'drawer') {
+        box.appendChild(mi('Byt flik', () => render('tab'), { trailing: (CATS.find(c => c[0] === app.tab) || [0, ''])[1] + ' ›' }));
+        box.appendChild(mi('Byt grupp', () => render('group'), { trailing: (app.group || 'Ingen') + ' ›' }));
+        box.appendChild(mi('Lägg i mapp', () => render('folder'), { trailing: (app.folder || 'Ingen') + ' ›' }));
+      }
+      box.appendChild(E('div', 'pv-mdiv', `background:${css(T.cardBorder)}`));
+      if (where === 'drawer') box.appendChild(mi('Dölj i lådan', done(() => app.hidden = true, app.label + ' är dold')));
+      box.appendChild(mi('Appinfo', done(() => {}, 'Öppnar Appinfo på telefonen')));
+      if (where === 'drawer') box.appendChild(mi('Avinstallera', done(() => {}, 'Avinstalleras på telefonen'), { danger:true }));
+    } else if (page === 'tab') {
+      box.appendChild(mi('‹ Tillbaka', () => render('main'), { accent:true }));
+      CATS.forEach(([c, l]) => box.appendChild(mi(l, done(() => app.tab = c), { trailing: c === app.tab ? '✓' : null })));
+    } else if (page === 'group' || page === 'folder') {
+      const isF = page === 'folder', field = isF ? 'folder' : 'group';
+      const names = isF ? m.folders.map(f => f.name) : Array.from(new Set(m.apps.filter(a => a.tab === app.tab && a.group).map(a => a.group))).sort();
+      box.appendChild(mi('‹ Tillbaka', () => render('main'), { accent:true }));
+      box.appendChild(mi(isF ? 'Ingen mapp' : 'Ingen grupp', done(() => app[field] = null), { trailing: !app[field] ? '✓' : null }));
+      names.forEach(n => box.appendChild(mi(n, done(() => app[field] = n), { trailing: n === app[field] ? '✓' : null })));
+      box.appendChild(mi(isF ? '+ Ny mapp…' : '+ Ny grupp…', () => render('new-' + page), { accent:true }));
+    } else {
+      const isF = page === 'new-folder';
+      box.appendChild(mi('‹ Tillbaka', () => render(isF ? 'folder' : 'group'), { accent:true }));
+      const inp = E('input', 'pv-minput', `background:${css(T.field)};border:1px solid ${css(T.tabBorder)};border-radius:12px;color:${css(T.text)};font-size:${15*T.ts}px`);
+      inp.placeholder = isF ? 'Mappnamn, t.ex. Spel' : 'Gruppnamn, t.ex. Fordon';
+      const save = () => { const n = inp.value.trim(); if (!n) return; if (isF) { if (!m.folders.some(f => f.name === n)) m.folders.push({ name:n, tab:app.tab, order:99 }); app.folder = n; } else app.group = n; closeOverlay(); rerender(); };
+      inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') save(); });
+      inp.addEventListener('pointerdown', e => e.stopPropagation());
+      box.appendChild(inp);
+      const r = E('div', '', 'padding:12px');
+      const b = E('div', 'pv-btn', `border-radius:${T.tabRadius}px;background:${css(T.tabSelectedFill)};border:1px solid ${css(T.tabSelectedBorder)};color:${css(T.tabSelectedText)};font-size:${14*T.ts}px`, 'Spara');
+      b.addEventListener('click', save); r.appendChild(b); box.appendChild(r);
+      setTimeout(() => inp.focus(), 50);
+    }
+  };
+  render('main');
+  openOverlay('menu', box);
+  layer().firstChild.removeChild(box);
+  placeMenu(box, anchor);
+  layer().firstChild.appendChild(box);
+}
+
+function homeMenu(x, y){
+  const box = menuBox();
+  box.appendChild(mi('Lägg till widget', () => {
+    closeOverlay();
+    const pg = Math.round(PV.pos), used = PV.m.widgets.filter(w => (w.page || 0) === pg);
+    const yy = used.reduce((mx, w) => Math.max(mx, w.y + w.h), 0);
+    PV.m.widgets.push({ id: Date.now(), x:0, y:yy, w:PV.m.ui.homeCols, h:2, page:pg }); rerender(); toast('Exempelwidget tillagd (bara i previewn)');
+  }));
+  box.appendChild(mi('Inställningar', () => { closeOverlay(); settingsInfo(); }));
+  openOverlay('menu', box);
+  const bw = 220; box.style.left = Math.max(8, Math.min(W - bw - 8, x - bw / 2)) + 'px'; box.style.top = Math.min(H - 200, y) + 'px';
+}
+
+function settingsInfo(){
+  const box = E('div', 'pv-folder', `top:180px;background:${css(T.surface)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px`);
+  box.innerHTML = `<div class="ttl" style="font-size:${18*T.ts}px">Inställningar</div><div style="color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:0 4px 14px;line-height:1.45">På telefonen öppnas inställningarna här. I previewn provar du dem i panelen bredvid telefonen: tema, genomskinlighet, oskärpa, toningar, rutnät och animationer.</div>`;
+  const b = E('div', 'pv-btn', `border-radius:${T.tabRadius}px;background:${css(T.tabSelectedFill)};border:1px solid ${css(T.tabSelectedBorder)};color:${css(T.tabSelectedText)}`, 'OK');
+  b.addEventListener('click', closeOverlay); box.appendChild(b);
+  openOverlay('settings', box, { dim:0.5 });
+}
+
+function openFolder(name){
+  const f = sectionsFor(PV.m.apps.find(a => a.folder === name) ? PV.m.apps.find(a => a.folder === name).tab : (PV.m.folders.find(x => x.name === name) || {}).tab || 'FAVORITER')
+    .flatMap(s => s.items).find(i => i.folder === name) || { folder:name, apps:[] };
+  const ui = PV.m.ui, D = drawerMetrics();
+  const box = E('div', 'pv-folder', `background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${T.blurOn ? 'backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);' : ''}`);
+  box.appendChild(E('div', 'ttl', `font-size:${18*T.ts}px`, esc(f.folder)));
+  if (!f.apps.length) box.appendChild(E('div', '', `color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:4px`, 'Mappen är tom. Lägg till appar på admin-sidan, eller håll inne på en app och välj "Lägg i mapp".'));
+  const list = E('div', '', 'max-height:460px;overflow-y:auto');
+  for (let i = 0; i < f.apps.length; i += ui.drawerCols) {
+    const row = E('div', 'pv-frow');
+    for (let c = 0; c < ui.drawerCols; c++) { const cell = E('div', 'pv-cell'); const a = f.apps[i + c]; if (a) cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); row.appendChild(cell); }
+    list.appendChild(row);
+  }
+  box.appendChild(list);
+  openOverlay('folder', box, { dim:0.45 });
+  box.style.top = Math.max(60, (H - box.offsetHeight) / 2) + 'px';
+}
+
+function openOverview(){
+  if (PV.overlay) return;
+  const m = PV.m, ui = m.ui;
+  const ov = E('div', 'pv-ov');
+  ov.innerHTML = `<div class="h1" style="font-size:${22*T.ts}px">Hemskärmar</div><div class="h2" style="font-size:${13*T.ts}px;color:${css(T.textSecondary)}">Tryck för att gå dit, håll inne och dra för att flytta</div>`;
+  const row = E('div', 'pv-ovrow');
+  const cur = Math.round(PV.pos);
+  for (let p = 0; p < m.pages; p++) {
+    const card = E('div', 'pv-ovcard');
+    const sel = p === cur, isHome = p === m.homeIndex;
+    const pg = E('div', 'pv-ovpage', `background:${css(T.card)};border:${sel ? 2 : 1}px solid ${sel ? css(T.accent) : css(T.sheetBorder)}`);
+    const cell = (166 - 12) / ui.homeCols;
+    if (isHome) pg.insertAdjacentHTML('beforeend', `<div style="padding-top:${cell * 1.9}px;text-align:center"><div style="font-family:'Barlow Condensed';font-weight:300;font-size:${26*T.ts}px;color:${css(T.text, .8)}">12:00</div>
+      ${[0,1].map(() => `<div style="display:flex;justify-content:center;gap:${cell*.35}px;margin:8px 0">${Array.from({ length: ui.homeCols }, () => `<i style="display:block;width:${cell*.55}px;height:${cell*.55}px;border-radius:5px;background:${css(T.text, .25)}"></i>`).join('')}</div>`).join('')}</div>`);
+    m.widgets.filter(w => (w.page || 0) === p).forEach(w => pg.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${6 + cell * w.x + 1}px;top:${6 + cell * w.y + 1}px;width:${cell * w.w - 2}px;height:${cell * w.h - 2}px;border-radius:6px;background:${css(T.accent, .25)};border:1px solid ${css(T.accent, .7)}"></div>`));
+    pg.addEventListener('click', () => { closeOverlay(); goPage(p); });
+    card.appendChild(pg);
+    card.appendChild(E('div', '', `margin-top:10px;font-size:${14*T.ts}px`, 'Skärm ' + (p + 1)));
+    const chips = E('div', 'pv-chips');
+    const chip = (txt, on, danger, fn) => { const c = E('div', 'pv-chip', `border-radius:${T.tabRadius}px;${on ? `background:${css(T.tabSelectedFill)};border:1px solid ${css(T.tabSelectedBorder)};color:${css(T.tabSelectedText)}` : `border:1px solid ${css(T.tabBorder)};color:${danger ? '#FF8A80' : css(T.text)}`}`, txt); c.addEventListener('click', e => { e.stopPropagation(); fn(); }); return c; };
+    chips.appendChild(chip(isHome ? '⌂ Hemskärm' : '⌂', isHome, false, () => { m.homeIndex = p; rerender(); closeOverlay(); setTimeout(openOverview, 200); }));
+    if (!isHome && !m.widgets.some(w => (w.page || 0) === p) && m.pages > 1) chips.appendChild(chip('Ta bort', false, true, () => {
+      m.widgets.forEach(w => { if ((w.page || 0) > p) w.page--; }); if (m.homeIndex > p) m.homeIndex--; m.pages--; rerender(); closeOverlay(); setTimeout(openOverview, 200);
+    }));
+    card.appendChild(chips);
+    row.appendChild(card);
+  }
+  const add = E('div', 'pv-ovcard');
+  const addc = E('div', 'pv-ovpage', `border:2px solid ${css(T.text, .35)};display:grid;place-items:center;text-align:center`, `<div><div style="font-size:42px;font-weight:300">+</div><div style="font-size:${13*T.ts}px;color:${css(T.textSecondary)}">Ny skärm</div></div>`);
+  addc.addEventListener('click', () => { m.pages++; rerender(); closeOverlay(); setTimeout(openOverview, 200); });
+  add.appendChild(addc); row.appendChild(add);
+  ov.appendChild(row);
+  ov.appendChild(E('div', '', `font-size:${12*T.ts}px;color:${css(T.textSecondary)};padding:16px;text-align:center`, 'Tomma skärmar som inte är hemskärm kan tas bort.'));
+  ov.addEventListener('pointerdown', e => { if (e.target === ov || e.target === row) { e.stopPropagation(); closeOverlay(); } });
+  openOverlay('overview', ov, { from:1.12 });
+  setTimeout(() => { row.scrollLeft = cur * 182; }, 0);
+}
+
+// ---------- Öppna app och kom tillbaka ----------
+function launch(app, anchor){
+  const ui = PV.m.ui, ms = 360 / T.speed;
+  const sr = scr.getBoundingClientRect(), k = sr.width / W;
+  let r = { x:W / 2 - 27, y:H / 2 - 27, w:54, h:54 };
+  const ic = anchor && anchor.querySelector('.pv-ic');
+  if (ic) { const b = ic.getBoundingClientRect(); r = { x:(b.left - sr.left) / k, y:(b.top - sr.top) / k, w:b.width / k, h:b.height / k }; }
+  const col = iconColor(app.pkg);
+  const el = E('div', 'pv-launch', `left:0;top:0;width:${W}px;height:${H}px;background:linear-gradient(180deg,${col},#0b0d10 75%)`);
+  el.innerHTML = `<div style="width:96px;height:96px;border-radius:28px;background:${col};display:grid;place-items:center;font-size:44px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4)">${esc(app.label.charAt(0).toUpperCase())}</div>
+    <div style="margin-top:18px;font-size:20px;font-weight:600">${esc(app.label)}</div>
+    <div style="margin-top:8px;font-size:13px;opacity:.7;text-align:center;padding:0 40px">Appen öppnas på telefonen.<br>Tryck här eller på Hem för att gå tillbaka.</div>`;
+  el.style.zIndex = 70;
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); goHome(); });
+  scr.appendChild(el);
+  PV.launchEl = el; PV.overlay = 'launch';
+  const a = ui.appOpenAnimation;
+  if (a === 'INGEN') return;
+  if (a === 'SKALA') el.animate([
+    { clipPath:`inset(${r.y}px ${W - r.x - r.w}px ${H - r.y - r.h}px ${r.x}px round ${T.iconRadius}px)`, opacity:0.6 },
+    { clipPath:'inset(0px 0px 0px 0px round 36px)', opacity:1 }], { duration:ms, easing:'cubic-bezier(.4,0,.2,1)' });
+  else if (a === 'AVSLOJA') el.animate([{ clipPath:`circle(${r.w / 2}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }, { clipPath:`circle(${Math.hypot(W, H)}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }], { duration:ms * 1.1, easing:'cubic-bezier(.4,0,.2,1)' });
+  else el.animate([{ transform:'translateY(8%)', opacity:0 }, { transform:'none', opacity:1 }], { duration:280, easing:'cubic-bezier(.4,0,.2,1)' });
+  if (PV.sheetY < H) setTimeout(() => openSheet(false), ms);
+}
+function goHome(){
+  if (PV.launchEl) {
+    const el = PV.launchEl; PV.launchEl = null; PV.overlay = null;
+    el.remove();
+    const ui = PV.m.ui, home = document.getElementById('pvHome');
+    if (ui.returnAnimation !== 'INGEN') {
+      const from = ui.returnAnimation === 'ZOOMA' ? { transform:'scale(.88)', opacity:0 } : ui.returnAnimation === 'GLID' ? { transform:'translateY(120px)', opacity:0 } : { opacity:0 };
+      home.animate([from, { transform:'none', opacity:1 }], { duration: 380 / T.speed, easing:'cubic-bezier(.4,0,.2,1)' });
+    }
+    return;
+  }
+  if (PV.overlay) closeOverlay();
+  if (PV.sheetY < H) openSheet(false);
+  if (Math.round(PV.pos) !== PV.m.homeIndex || PV.pos % 1) goPage(PV.m.homeIndex);
+}
+function goBack(){
+  if (PV.launchEl) return goHome();
+  if (PV.overlay) return closeOverlay();
+  if (PV.sheetY < H) return openSheet(false);
+}
+function shade(){
+  const s = E('div', 'pv-shade', '', `<div style="font-size:13px;opacity:.7;margin-bottom:10px">${new Date().toLocaleDateString('sv-SE', { weekday:'long', day:'numeric', month:'long' })}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px">${['Wi‑Fi','Bluetooth','Ljud','Ficklampa'].map(x => `<div style="height:56px;border-radius:16px;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:11px">${x}</div>`).join('')}</div>
+    <div style="font-size:13px;opacity:.7">Telefonens notisfält (efterliknat). Tryck för att stänga.</div>`);
+  openOverlay('shade', s);
+  s.animate([{ transform:'translateY(-100%)' }, { transform:'none' }], { duration:260, easing:'cubic-bezier(.4,0,.2,1)' });
+}
+
+// ---------- Gester ----------
+function attachGestures(){
+  const pts = new Map();
+  let g = null, pinch0 = 0;
+  const toDp = e => { const r = scr.getBoundingClientRect(), k = r.width / W; return { x:(e.clientX - r.left) / k, y:(e.clientY - r.top) / k }; };
+
+  scr.addEventListener('pointerdown', e => {
+    if (PV.overlay || e.button > 0) return;
+    if (e.target.closest('input')) return;
+    scr.setPointerCapture(e.pointerId);
+    const p = toDp(e); pts.set(e.pointerId, p);
+    if (pts.size === 2) { const [a, b] = Array.from(pts.values()); pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (g) clearTimeout(g.lp); g = null; return; }
+    const inSheet = PV.sheetY < H && p.y >= PV.sheetY;
+    const app = e.target.closest('[data-app]'), folder = e.target.closest('[data-folder]');
+    g = { x0:p.x, y0:p.y, x:p.x, y:p.y, t0:performance.now(), samples:[{ t:performance.now(), x:p.x, y:p.y }], axis:null, target:e.target, app, folder, inSheet,
+      head: !!e.target.closest('#pvSheetHead'), scroller: e.target.closest('.pv-scroll'), pos0:PV.pos, sheet0:PV.sheetY, tab0:PV.tabPos, long:false };
+    g.lp = setTimeout(() => {
+      if (!g || g.axis) return; g.long = true;
+      if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
+      else if (!g.inSheet && !g.folder) homeMenu(g.x, g.y);
+    }, 450);
+    ['page','sheet','tab'].forEach(stopAnim);
+  });
+
+  scr.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    const p = toDp(e); pts.set(e.pointerId, p);
+    if (pts.size >= 2 && pinch0) {
+      const [a, b] = Array.from(pts.values());
+      if (Math.hypot(a.x - b.x, a.y - b.y) < pinch0 * 0.7 && PV.sheetY >= H) { pinch0 = 0; openOverview(); }
+      return;
+    }
+    if (!g) return;
+    const dx = p.x - g.x, dy = p.y - g.y; g.x = p.x; g.y = p.y;
+    g.samples.push({ t:performance.now(), x:p.x, y:p.y }); if (g.samples.length > 6) g.samples.shift();
+    if (!g.axis) {
+      const tx = p.x - g.x0, ty = p.y - g.y0;
+      if (Math.hypot(tx, ty) < 8) return;
+      clearTimeout(g.lp);
+      if (g.long) { g = null; return; }
+      g.axis = Math.abs(tx) > Math.abs(ty) ? 'x' : 'y';
+      if (g.inSheet) {
+        if (g.axis === 'x') g.mode = PV.query ? 'none' : 'tab';
+        else g.mode = g.head || (ty > 0 && (!g.scroller || g.scroller.scrollTop <= 0)) ? 'sheet' : 'scroll';
+      } else g.mode = g.axis === 'x' ? 'page' : 'sheet';
+      g.homeDrag = 0;
+    }
+    if (g.mode === 'page') setPos(Math.max(-0.25, Math.min(PV.m.pages - 0.75, PV.pos - dx / W)));
+    else if (g.mode === 'sheet') {
+      g.homeDrag += dy;
+      if (!g.inSheet && PV.sheetY >= H && dy > 0) return;
+      setSheet(PV.sheetY + dy);
+    } else if (g.mode === 'tab') setTab(Math.max(-0.2, Math.min(CATS.length - 0.8, PV.tabPos - dx / (W - 2))));
+    else if (g.mode === 'scroll' && g.scroller) {
+      if (g.scroller.scrollTop <= 0 && dy > 0) { g.mode = 'sheet'; setSheet(PV.sheetY + dy); }
+      else g.scroller.scrollTop -= dy;
+    }
+  });
+
+  const end = e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size) return;
+    pinch0 = 0;
+    if (!g) return;
+    clearTimeout(g.lp);
+    const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
+    const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
+    if (!g.axis && !g.long) tap(g);
+    else if (g.mode === 'page') {
+      let t = Math.round(PV.pos); if (vx < -0.35) t = Math.ceil(PV.pos); if (vx > 0.35) t = Math.floor(PV.pos);
+      goPage(t);
+    } else if (g.mode === 'sheet') {
+      if (!g.inSheet && g.homeDrag > 120 && PV.sheetY >= H && PV.m.ui.swipeDown === 'NOTISER') { g = null; shade(); return; }
+      settleSheet(vy);
+    } else if (g.mode === 'tab') {
+      let t = Math.round(PV.tabPos); if (vx < -0.35) t = Math.ceil(PV.tabPos); if (vx > 0.35) t = Math.floor(PV.tabPos);
+      goTab(t);
+    } else if (g.mode === 'scroll' && g.scroller) {
+      let v = -vy * 16; const sc = g.scroller;
+      const fl = () => { if (Math.abs(v) < 0.5) return; sc.scrollTop += v; v *= 0.94; PV.anims.fling = requestAnimationFrame(fl); };
+      fl();
+    }
+    g = null;
+  };
+  scr.addEventListener('pointerup', end);
+  scr.addEventListener('pointercancel', end);
+
+  function tap(g){
+    const t = g.target;
+    if (t.closest('[data-action="settings"]')) return settingsInfo();
+    const tab = t.closest('[data-tab]'); if (tab) return goTab(+tab.dataset.tab);
+    const gh = t.closest('[data-group]'); if (gh) { const id = gh.dataset.group; if (PV.collapsed.has(id)) PV.collapsed.delete(id); else PV.collapsed.add(id); const st = g.scroller && g.scroller.scrollTop; renderDrawerBody(); return; }
+    if (g.folder) return openFolder(g.folder.dataset.folder);
+    if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) launch(a, g.app); return; }
+    if (t.closest('#pvSearch')) return;
+  }
+
+  // Klick inne i lager (menyer, mappar) går via vanliga click-händelser.
+  scr.addEventListener('click', e => {
+    if (!PV.overlay) return;
+    const app = e.target.closest('#pvLayer [data-app]');
+    if (app && PV.overlay === 'folder') { const a = PV.m.apps.find(x => x.key === app.dataset.app); closeOverlay(); if (a) setTimeout(() => launch(a, null), 60); }
+  });
+  scr.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Mus och tangentbord: hjul för låda och sidor, ctrl+hjul (nyp på styrplatta) för översikten.
+  let wheelLock = 0;
+  scr.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (PV.overlay) return;
+    if (e.ctrlKey) { if (e.deltaY > 2 && PV.sheetY >= H) openOverview(); return; }
+    const now = performance.now();
+    const sc = e.target.closest('.pv-scroll');
+    if (PV.sheetY < H && sc && !(sc.scrollTop <= 0 && e.deltaY < 0)) { sc.scrollTop += e.deltaY; return; }
+    if (now < wheelLock) return;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 15) {
+      wheelLock = now + 350;
+      if (PV.sheetY < H) goTab(Math.round(PV.tabPos) + Math.sign(e.deltaX)); else goPage(Math.round(PV.pos) + Math.sign(e.deltaX));
+    } else if (Math.abs(e.deltaY) > 15) {
+      wheelLock = now + 400;
+      if (e.deltaY > 0 && PV.sheetY >= H) openSheet(true);
+      else if (e.deltaY < 0 && PV.sheetY < H) openSheet(false);
+    }
+  }, { passive:false });
+}
+
+document.addEventListener('keydown', e => {
+  if (typeof VIEW === 'undefined' || VIEW !== 'preview' || !scr) return;
+  if (e.target.closest && e.target.closest('input, select, textarea') && e.target.id !== 'pvSearch') return;
+  if (e.key === 'Escape') { goBack(); e.preventDefault(); }
+  else if (e.target.id === 'pvSearch') return;
+  else if (e.key === 'ArrowLeft') { PV.sheetY < H ? goTab(Math.round(PV.tabPos) - 1) : goPage(Math.round(PV.pos) - 1); }
+  else if (e.key === 'ArrowRight') { PV.sheetY < H ? goTab(Math.round(PV.tabPos) + 1) : goPage(Math.round(PV.pos) + 1); }
+  else if (e.key === 'ArrowUp') openSheet(true);
+  else if (e.key === 'ArrowDown') openSheet(false);
+});
+
+// ---------- Panelen bredvid ----------
+function rerender(){ renderAll(); }
+
+function setTry(k, v){ if (v === undefined) delete PV.tryUi[k]; else PV.tryUi[k] = v; PV.m.ui = Object.assign({}, PV.m.baseUi, PV.tryUi); renderAll(); renderPanel(); }
+
+function renderPanel(){
+  const el = document.getElementById('pvPanel'); if (!el || !PV.m) return;
+  const m = PV.m, ui = m.ui, tried = Object.keys(PV.tryUi).length;
+  const sel = (k, list, v) => `<select onchange="pvTry('${k}', this.value)">${list.map(([x, l]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const rng = (k, label, v, min, max, unit, dis) => `<label><span class="lbl">${label}</span><div class="slider"><input type="range" min="${min}" max="${max}" value="${v}" ${dis ? 'disabled' : ''} oninput="this.nextElementSibling.textContent=this.value+'${unit}';pvTry('${k}', Number(this.value), true)"><output>${v}${unit}</output></div></label>`;
+  const chk = (k, label, v) => `<label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${v ? 'checked' : ''} onchange="pvTry('${k}', this.checked)"> <span>${label}</span></label>`;
+  const num = (k, v, min, max) => `<input type="number" min="${min}" max="${max}" value="${v}" style="width:64px" onchange="pvTry('${k}', Math.max(${min}, Math.min(${max}, Number(this.value) || ${v})))">`;
+  const bk = m.id && PV.backups[m.id];
+  const bkText = !m.id ? 'Ingen telefon kopplad än. Exempelappar visas.' : bk && bk.loading ? 'Hämtar telefonens senaste säkerhetskopia…'
+    : m.hasBackup ? `Hemskärmar, docka och widgetar från kopian ${esc(when(bk.meta && bk.meta.created))}.` : 'Ingen säkerhetskopia från telefonen än, så hemskärmen visas tom. Tryck "Ta säkerhetskopia" under Enheter.';
+  const b = (DATA && DATA.build) || {};
+  el.innerHTML = `
+  <div class="card"><h2><span class="ic">▣</span>Telefon och data</h2>
+    <div class="setgrid">
+      <label class="full"><span class="lbl">Visa som</span><select onchange="pvPhone(this.value)">${PHONES.length ? '' : '<option value="">Delad layout</option>'}${PHONES.map(p => `<option value="${esc(p.id)}" ${p.id === m.id ? 'selected' : ''}>${esc(phoneName(p.id))}</option>`).join('')}</select></label>
+    </div>
+    <p class="pv-note">Lådan visar appar, flikar, grupper och mappar från admin-sidan, även osparade ändringar. ${bkText}</p>
+    <div class="row" style="margin-top:10px">${m.id ? `<button class="pill" onclick="pvReloadBackup()">Hämta kopian igen</button>` : ''}<button class="pill" onclick="pvReset()">Återställ previewn</button></div>
+  </div>
+  <div class="card"><h2><span class="ic">◐</span>Prova utseende</h2>
+    <div class="setgrid">
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button></div></label>
+      <label><span class="lbl">Bakgrund</span>${sel('background', ENUMS.background, ui.background)}</label>
+      <label class="full"><span class="lbl">Accentfärg</span><div class="swatches">${PV_ACCENTS.map(([c, l]) => `<button class="sw ${ui.accent === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="pvTry('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('accent', this.value.toUpperCase())"></div></label>
+      ${rng('transparency', 'Genomskinlighet', ui.transparency, 0, 100, ' %')}
+      ${rng('blurDp', 'Oskärpa', ui.blurDp, 0, 40, ' dp')}
+      <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
+      <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
+      <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
+      <label><span class="lbl">Ikonstorlek</span>${sel('iconScale', ICON_SCALES, ui.iconScale)}</label>
+      <label><span class="lbl">Hemskärm kol × rader</span><div class="row">${num('homeCols', ui.homeCols, 3, 6)} × ${num('homeRows', ui.homeRows, 3, 7)}</div></label>
+      <label><span class="lbl">Låda kol × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
+      <label>${chk('homeLabels', 'Namn på hemskärmen', ui.homeLabels)}</label>
+      <label>${chk('drawerLabels', 'Namn i lådan', ui.drawerLabels)}</label>
+    </div>
+  </div>
+  <div class="card"><h2><span class="ic">↹</span>Prova rörelse</h2>
+    <div class="setgrid">
+      <label><span class="lbl">Mellan hemskärmar</span>${sel('homeTransition', ENUMS.homeTransition, ui.homeTransition)}</label>
+      <label><span class="lbl">Lådan öppnas</span>${sel('swipeAnimation', ENUMS.swipeAnimation, ui.swipeAnimation)}</label>
+      <label><span class="lbl">App öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
+      <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
+      <label><span class="lbl">Hastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
+      <label><span class="lbl">Svep nedåt</span>${sel('swipeDown', ENUMS.swipeDown, ui.swipeDown)}</label>
+      <label class="full">${chk('blur', 'Oskärpa bakom lådan', ui.blur)}</label>
+    </div>
+    <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
+    <div class="row" style="margin-top:10px">
+      ${tried ? `<button class="pill" onclick="pvClearTry()">Ångra provade</button>` : ''}
+      ${tried ? `<button class="pill accent" onclick="pvApplyTheme()">Använd som tema${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ''}</button>` : ''}
+    </div>
+    ${tried ? `<p class="pv-note">"Använd som tema" lägger tema, färger, toningar, storlekar, rutnät och övergång i Utseende. Tryck sedan Spara. Rörelse för låda och appar ställs in på telefonen.</p>` : ''}
+  </div>
+  <div class="card"><h2><span class="ic">⬢</span>Bygg APK</h2>
+    <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
+    <p class="pv-note">När du är nöjd med previewn bygger knappen en ny APK av det senaste. Den hamnar i Drive och telefonen hittar uppdateringen själv.</p>
+  </div>`;
+}
+
+function buildText(b){
+  if (!b || b.hasToken === undefined) return 'Status hämtas…';
+  if (!b.hasToken) return 'GitHub-nyckel saknas. Lägg in den under Versioner.';
+  const r = b.run, rel = b.latestRelease;
+  if (r && r.status && r.status !== 'completed') return `Bygger nu (bygge ${r.number || ''})… startat ${esc(when(r.created))}`;
+  let s = rel ? `Senaste APK: ${esc(rel.name || rel.tag)}` : 'Ingen APK byggd än.';
+  if (r && r.conclusion && r.conclusion !== 'success') s += ` · senaste bygget misslyckades`;
+  s += b.ahead ? ` · ${b.ahead} ändring${b.ahead > 1 ? 'ar' : ''} väntar` : ' · inget nytt att bygga';
+  return s;
+}
+let buildPoll = null;
+async function refreshBuild(){
+  try {
+    const r = await api('adminOp', { op:'buildStatus' });
+    DATA.build = r.build; renderPanel();
+    clearTimeout(buildPoll);
+    if (r.build && r.build.run && r.build.run.status && r.build.run.status !== 'completed' && VIEW === 'preview') buildPoll = setTimeout(refreshBuild, 15000);
+  } catch (e) {
+    const st = document.getElementById('pvBuildSt'); if (st) st.textContent = /okänd|unknown|op/i.test(e.message) ? 'Bygg-knappen kopplas in i nästa version av admin-backend.' : e.message;
+  }
+}
+
+// Globala funktioner som panelens HTML anropar.
+window.pvTry = (k, v, live) => {
+  if (k === 'accent' && v === null) v = null;
+  else if (['textScale', 'iconScale', 'animationSpeed'].includes(k)) v = Number(v);
+  if (v === PV.m.baseUi[k]) { delete PV.tryUi[k]; } else PV.tryUi[k] = v;
+  PV.m.ui = Object.assign({}, PV.m.baseUi, PV.tryUi);
+  renderAll();
+  if (!live) renderPanel();
+  else { clearTimeout(window.pvTry._t); window.pvTry._t = setTimeout(renderPanel, 600); }
+};
+window.pvTheme = id => {
+  const d = themeDefaults(id);
+  ['transparency', 'blurDp', 'fadeTop', 'fadeBottom'].forEach(k => PV.tryUi[k] = d[k]);
+  window.pvTry('themeId', id);
+};
+window.pvClearTry = () => { PV.tryUi = {}; PV.m.ui = Object.assign({}, PV.m.baseUi); renderAll(); renderPanel(); };
+window.pvReset = () => { PV.tryUi = {}; PV.sig = ''; PV.pos = -1; PV.sheetY = H; PV.query = ''; PV.collapsed.clear(); window.pvRefresh(true); };
+window.pvPhone = id => { PV.phone = id; PV.pos = -1; window.pvRefresh(true); };
+window.pvReloadBackup = () => { const id = PV.m && PV.m.id; if (id) { delete PV.backups[id]; window.pvRefresh(true); } };
+window.pvApplyTheme = () => {
+  const u = PV.m.ui, id = PV.m.id;
+  const own = id && phonePref(id, 'theme');
+  const base = clone(own || SHARED.theme) || themeDefaults(u.themeId);
+  const t = Object.assign(base, { themeId:u.themeId, accent:u.accent || null, transparency:u.transparency, blurDp:u.blurDp, fadeTop:u.fadeTop, fadeTopStrength:u.fadeTopStrength,
+    fadeBottom:u.fadeBottom, fadeBottomStrength:u.fadeBottomStrength, textScale:u.textScale, iconScale:u.iconScale,
+    grid:{ homeCols:u.homeCols, homeRows:u.homeRows, drawerCols:u.drawerCols, drawerRows:u.drawerRows }, homeTransition:u.homeTransition.toLowerCase() });
+  const prevLook = LOOK;
+  LOOK = own ? id : '';
+  setLookTheme(t);
+  LOOK = prevLook;
+  ['themeId','accent','transparency','blurDp','fadeTop','fadeTopStrength','fadeBottom','fadeBottomStrength','textScale','iconScale','homeCols','homeRows','drawerCols','drawerRows','homeTransition'].forEach(k => delete PV.tryUi[k]);
+  render();
+  toast('Lagt i Utseende' + (own ? ' för ' + phoneName(id) : ' för alla telefoner') + '. Tryck Spara för att skicka till telefonen.');
+};
+window.pvBuild = async () => {
+  if (!window.confirm('Bygga en ny APK av det som finns i previewn nu?')) return;
+  const st = document.getElementById('pvBuildSt'); if (st) st.textContent = 'Startar bygget…';
+  try { const r = await api('adminOp', { op:'buildApk' }); DATA.build = r.build; renderPanel(); window.toast('Bygget har startat. Det tar några minuter.'); clearTimeout(buildPoll); buildPoll = setTimeout(refreshBuild, 15000); }
+  catch (e) { window.toast(e.message, true); refreshBuild(); }
+};
+const toastAdmin = window.toast;
+window.pvKey = k => { if (k === 'home') goHome(); else if (k === 'back') goBack(); else if (k === 'pinch') { if (PV.sheetY < H) openSheet(false); setTimeout(openOverview, PV.sheetY < H ? 330 : 0); } else if (k === 'drawer') openSheet(PV.sheetY >= H); };
+
+// ---------- Ingång ----------
+function fit(){
+  const clip = document.getElementById('pvClip'); if (!clip || !scr) return;
+  const availH = Math.max(420, window.innerHeight - 150), availW = Math.max(260, (clip.closest('.pv-stage') || document.body).clientWidth - 30);
+  const k = Math.min(1, availH / H, availW / W);
+  scr.style.transform = `scale(${k})`;
+  clip.style.width = W * k + 'px'; clip.style.height = H * k + 'px';
+}
+window.addEventListener('resize', fit);
+
+function ensureDom(){
+  const sec = document.querySelector('section[data-view="preview"]'); if (!sec) return false;
+  if (sec.dataset.built) return true;
+  sec.dataset.built = '1';
+  sec.innerHTML = `<div class="pagehead"><h1>Förhandsvisning</h1></div>
+    <div class="pv-wrap">
+      <div class="pv-panel" id="pvPanel"></div>
+      <div class="pv-stage">
+        <div class="pv-device"><div class="pv-clip" id="pvClip"><div class="pv-screen" id="pvScreen"></div></div></div>
+        <div class="pv-keys"><button onclick="pvKey('back')">◁ Bakåt</button><button onclick="pvKey('home')">○ Hem</button><button onclick="pvKey('drawer')">▴ Låda</button><button onclick="pvKey('pinch')">⤡ Nyp</button></div>
+        <div class="pv-hint"><b>Svep</b> åt sidan mellan skärmar, <b>upp</b> för lådan, <b>ner</b> för notiser. <b>Håll inne</b> på en app eller tom yta för menyn. <b>Nyp</b> med två fingrar (eller ctrl + scroll) för översikten. Med mus: scrollhjul och piltangenter, Esc = bakåt.<br>App-ikonerna är bokstäver i färg och widgetar visas som rutor: riktiga ikoner och widgetar finns bara på telefonen.</div>
+      </div>
+    </div>`;
+  if (!document.getElementById('pvFonts')) {
+    const l = document.createElement('link'); l.id = 'pvFonts'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400&family=Inter:wght@400;600;700&display=swap';
+    document.head.appendChild(l);
+  }
+  scr = document.getElementById('pvScreen');
+  attachGestures();
+  return true;
+}
+
+async function loadBackup(id){
+  if (!id || PV.backups[id]) return;
+  const list = ((DATA && DATA.backups) || []).filter(b => b.deviceId === id).sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  if (!list.length) { PV.backups[id] = { data:null }; return; }
+  PV.backups[id] = { loading:true, meta:list[0] };
+  try {
+    const r = await api('adminFile', undefined, { params:{ id:list[0].id } });
+    let d = r.data !== undefined ? r.data : r;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { try { d = JSON.parse(decodeURIComponent(escape(atob(d)))); } catch (__) { d = null; } } }
+    PV.backups[id] = { data:d, meta:list[0] };
+  } catch (e) { PV.backups[id] = { data:null, error:e.message, meta:list[0] }; }
+  if (VIEW === 'preview') window.pvRefresh(true);
+}
+
+/** Anropas av admin-sidan efter varje render() och när vyn öppnas. */
+window.pvRefresh = function (force) {
+  if (typeof VIEW === 'undefined' || VIEW !== 'preview' || !S) return;
+  if (!ensureDom()) return;
+  const id = currentPhone();
+  loadBackup(id);
+  const sig = JSON.stringify([id, LAYOUTS[id] || LAYOUTS[''], SHARED, EDITS[id], !!(PV.backups[id] && PV.backups[id].data), Object.keys(THUMBS).length]);
+  if (!force && sig === PV.sig && PV.m) return;
+  PV.sig = sig;
+  PV.m = buildModel();
+  T = theme();
+  if (PV.pos < 0 || PV.pos >= PV.m.pages) PV.pos = PV.m.homeIndex;
+  renderAll(); renderPanel(); fit();
+};
+window.pvShow = function () {
+  if (typeof loadThumbs === 'function') Promise.resolve(loadThumbs()).then(() => window.pvRefresh());
+  window.pvRefresh(true);
+  if (!DATA.build) refreshBuild(); else renderPanel();
+  setTimeout(fit, 0);
+};
+})();
