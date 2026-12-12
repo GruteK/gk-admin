@@ -341,7 +341,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.2';
+const PAGE_VERSION = '2026-12-12.3';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -920,7 +920,8 @@ function removePhone(i){
 function renderBackups(){
   const list = DATA.backups || [];
   if (!list.length) { $('backups').innerHTML = '<div class="empty">Inga kopior än. Telefonen laddar upp kopior när appen har stöd för det, eller när du trycker Ta säkerhetskopia under Enheter.</div>'; return; }
-  const sum = s => s ? Object.keys(s).map(k => ({ pages:'sidor', widgets:'widgetar', apps:'appar', folders:'mappar' }[k] ? s[k] + ' ' + { pages:'sidor', widgets:'widgetar', apps:'appar', folders:'mappar' }[k] : k + ': ' + s[k])).join(', ') : '';
+  const L = { pages:'sidor', widgets:'widgetar', apps:'appar', folders:'mappar', dock:'i dockan' };
+  const sum = s => s ? Object.keys(s).map(k => k === 'theme' ? 'tema ' + s[k] : L[k] ? s[k] + ' ' + L[k] : k + ': ' + s[k]).join(', ') : '';
   $('backups').innerHTML = `<table class="tbl"><tr><th>Namn</th><th>Telefon</th><th>Tagen</th><th class="hide-sm">Innehåll</th><th></th></tr>` + list.map((b, i) => `<tr>
     <td><input value="${esc(b.name)}" placeholder="Automatisk" onchange="op({op:'renameBackup', id:'${esc(b.id)}', name:this.value}, this.value ? 'Sparas för alltid' : 'Namn borttaget')" style="width:100%"></td>
     <td>${esc(phoneName(b.deviceId))}</td><td>${when(b.created)}</td><td class="hide-sm muted">${esc(sum(b.summary))} ${size(b.size)}</td>
