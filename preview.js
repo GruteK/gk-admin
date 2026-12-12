@@ -128,6 +128,8 @@ function buildModel(){
 
   // Utseende: webbens tema går före telefonens eget, provade värden går före allt.
   const web = effectiveTheme(id);
+  const rawWeb = (id && phonePref(id, 'theme')) || SHARED.theme || {};
+  const W_ = k => k.split('.').reduce((x, p) => x == null ? undefined : x[p], rawWeb);
   const themeId = (web && web.themeId) || P.theme || 'glas';
   const ad = themeDefaults(themeId);
   const pAcc = P.accent != null ? '#' + (Number(P.accent) >>> 0).toString(16).padStart(8, '0').slice(2).toUpperCase() : null;
@@ -144,11 +146,15 @@ function buildModel(){
     iconScale: web ? web.iconScale : (P.icon_scale ?? 1),
     homeCols: web ? web.grid.homeCols : (P.home_cols ?? 4), homeRows: web ? web.grid.homeRows : (P.home_rows ?? 5),
     drawerCols: web ? web.grid.drawerCols : (P.drawer_cols ?? 4), drawerRows: web ? web.grid.drawerRows : (P.drawer_rows ?? 6),
-    homeLabels: P.home_labels ?? false, drawerLabels: P.drawer_labels ?? true,
-    homeTransition: ((web && web.homeTransition) || P.home_transition || 'GLID').toUpperCase(),
-    swipeAnimation: P.swipe_anim || 'GLID', appOpenAnimation: P.app_open_anim || 'SKALA', returnAnimation: P.return_anim || 'ZOOMA',
-    animationSpeed: P.anim_speed ?? 1, swipeDown: P.swipe_down || 'NOTISER', blur: P.blur ?? true,
-    background: P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA'),
+    homeLabels: W_('grid.homeLabels') ?? P.home_labels ?? false, drawerLabels: W_('grid.drawerLabels') ?? P.drawer_labels ?? true,
+    homeTransition: (W_('homeTransition') || P.home_transition || 'GLID').toUpperCase(),
+    swipeAnimation: (W_('swipeAnimation') || P.swipe_anim || 'GLID').toUpperCase(),
+    appOpenAnimation: (W_('appOpenAnimation') || P.app_open_anim || 'SKALA').toUpperCase(),
+    returnAnimation: (W_('returnAnimation') || P.return_anim || 'ZOOMA').toUpperCase(),
+    animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'NOTISER').toUpperCase(),
+    blur: W_('blur') ?? P.blur ?? true,
+    drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
+    background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
 
@@ -197,7 +203,9 @@ function theme(){
   if (ui.accent) { T.accent = hexColor(ui.accent); T.tabSelectedBorder = T.accent; }
   const factor = (1 - ui.transparency / 100) / Math.max(0.05, 1 - b.defTr / 100);
   T.card = Object.assign({}, T.card, { a: Math.max(0, Math.min(1, T.card.a * factor)) });
-  T.sheet = Object.assign({}, T.sheet, { a: Math.max(0.1, Math.min(1, T.sheet.a * factor)) });
+  const dFactor = ui.drawerTransparency != null ? (1 - ui.drawerTransparency / 100) / Math.max(0.05, 1 - b.defTr / 100) : factor;
+  const dc = ui.drawerColor ? hexColor(ui.drawerColor) : T.sheet;
+  T.sheet = { r:dc.r, g:dc.g, b:dc.b, a: Math.max(0.1, Math.min(1, T.sheet.a * dFactor)) };
   T.blurOn = ui.blur && ui.blurDp > 0;
   T.ts = ui.textScale; T.is = ui.iconScale; T.speed = ui.animationSpeed || 1;
   return T;
@@ -932,8 +940,10 @@ function renderPanel(){
       <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button></div></label>
       <label><span class="lbl">Bakgrund</span>${sel('background', ENUMS.background, ui.background)}</label>
       <label class="full"><span class="lbl">Accentfärg</span><div class="swatches">${PV_ACCENTS.map(([c, l]) => `<button class="sw ${ui.accent === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="pvTry('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('accent', this.value.toUpperCase())"></div></label>
-      ${rng('transparency', 'Genomskinlighet', ui.transparency, 0, 100, ' %')}
-      ${rng('blurDp', 'Oskärpa', ui.blurDp, 0, 40, ' dp')}
+      ${rng('transparency', 'Genomskinlighet kort', ui.transparency, 0, 100, ' %')}
+      ${rng('blurDp', 'Oskärpa bakom lådan', ui.blurDp, 0, 40, ' dp')}
+      <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats'],['#0E1E24','Djup teal'],['#1C1F22','Grafit'],['#000000','Svart'],['#14213D','Marin'],['#2A1B3D','Plommon'],['#1E2A1E','Skog'],['#3A2A1A','Brons'],['#FFFFFF','Vit']].map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
+      <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
       <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
       <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
@@ -957,9 +967,9 @@ function renderPanel(){
     <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
     <div class="row" style="margin-top:10px">
       ${tried ? `<button class="pill" onclick="pvClearTry()">Ångra provade</button>` : ''}
-      ${tried ? `<button class="pill accent" onclick="pvApplyTheme()">Använd som tema${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ''}</button>` : ''}
+      ${tried ? `<button class="pill accent" onclick="pvApplyTheme()">Spara till telefonen${m.id && phonePref(m.id, 'theme') ? ' (' + esc(phoneName(m.id)) + ')' : ''}</button>` : ''}
     </div>
-    ${tried ? `<p class="pv-note">"Använd som tema" lägger tema, färger, toningar, storlekar, rutnät och övergång i Utseende. Tryck sedan Spara. Rörelse för låda och appar ställs in på telefonen.</p>` : ''}
+    ${tried ? `<p class="pv-note">"Spara till telefonen" lägger det du provat i Mobilinställningar${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ' för alla telefoner'}. Tryck sedan Spara uppe till höger, så hämtar telefonen det vid nästa synk.</p>` : ''}
   </div>
   <div class="card"><h2><span class="ic">⬢</span>Bygg APK</h2>
     <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
@@ -1009,19 +1019,29 @@ window.pvReset = () => { PV.tryUi = {}; PV.sig = ''; PV.pos = -1; PV.sheetY = H;
 window.pvPhone = id => { PV.phone = id; PV.pos = -1; window.pvRefresh(true); };
 window.pvReloadBackup = () => { const id = PV.m && PV.m.id; if (id) { delete PV.backups[id]; window.pvRefresh(true); } };
 window.pvApplyTheme = () => {
-  const u = PV.m.ui, id = PV.m.id;
+  const u = PV.m.ui, b = PV.m.baseUi, id = PV.m.id;
   const own = id && phonePref(id, 'theme');
-  const base = clone(own || SHARED.theme) || themeDefaults(u.themeId);
-  const t = Object.assign(base, { themeId:u.themeId, accent:u.accent || null, transparency:u.transparency, blurDp:u.blurDp, fadeTop:u.fadeTop, fadeTopStrength:u.fadeTopStrength,
-    fadeBottom:u.fadeBottom, fadeBottomStrength:u.fadeBottomStrength, textScale:u.textScale, iconScale:u.iconScale,
-    grid:{ homeCols:u.homeCols, homeRows:u.homeRows, drawerCols:u.drawerCols, drawerRows:u.drawerRows }, homeTransition:u.homeTransition.toLowerCase() });
+  // Utgå från det som gäller nu; finns inget webbtema, från det previewn visar (telefonens kopia).
+  const t = clone(own || SHARED.theme) || { themeId:b.themeId, accent:b.accent || null, transparency:b.transparency, blurDp:b.blurDp,
+    fadeTop:b.fadeTop, fadeTopStrength:b.fadeTopStrength, fadeBottom:b.fadeBottom, fadeBottomStrength:b.fadeBottomStrength,
+    textScale:b.textScale, iconScale:b.iconScale, grid:{ homeCols:b.homeCols, homeRows:b.homeRows, drawerCols:b.drawerCols, drawerRows:b.drawerRows } };
+  t.grid = Object.assign(themeDefaults().grid, t.grid || {});
+  const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
+  const LOWER = ['homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
+  Object.keys(PV.tryUi).forEach(k => {
+    let v = u[k]; if (LOWER.includes(k)) v = String(v).toLowerCase();
+    if (k === 'accent') v = v || null;
+    const path = (MAP[k] || k).split('.');
+    let x = t; for (let i = 0; i < path.length - 1; i++) x = x[path[i]] = x[path[i]] || {};
+    if (v == null && k !== 'accent') delete x[path[path.length - 1]]; else x[path[path.length - 1]] = v;
+  });
   const prevLook = LOOK;
   LOOK = own ? id : '';
   setLookTheme(t);
   LOOK = prevLook;
-  ['themeId','accent','transparency','blurDp','fadeTop','fadeTopStrength','fadeBottom','fadeBottomStrength','textScale','iconScale','homeCols','homeRows','drawerCols','drawerRows','homeTransition'].forEach(k => delete PV.tryUi[k]);
+  PV.tryUi = {};
   render();
-  toast('Lagt i Utseende' + (own ? ' för ' + phoneName(id) : ' för alla telefoner') + '. Tryck Spara för att skicka till telefonen.');
+  window.toast('Sparat i Mobilinställningar. Tryck Spara uppe till höger.');
 };
 window.pvBuild = async () => {
   if (!window.confirm('Bygga en ny APK av det som finns i previewn nu?')) return;
@@ -1035,7 +1055,7 @@ window.pvKey = k => { if (k === 'home') goHome(); else if (k === 'back') goBack(
 // ---------- Ingång ----------
 function fit(){
   const clip = document.getElementById('pvClip'); if (!clip || !scr) return;
-  const availH = Math.max(420, window.innerHeight - 150), availW = Math.max(260, (clip.closest('.pv-stage') || document.body).clientWidth - 30);
+  const availH = Math.max(420, window.innerHeight - 190), availW = Math.max(260, (clip.closest('.pv-stage') || document.body).clientWidth - 30);
   const k = Math.min(1, availH / H, availW / W);
   scr.style.transform = `scale(${k})`;
   clip.style.width = W * k + 'px'; clip.style.height = H * k + 'px';
@@ -1048,12 +1068,12 @@ function ensureDom(){
   sec.dataset.built = '1';
   sec.innerHTML = `<div class="pagehead"><h1>Förhandsvisning</h1></div>
     <div class="pv-wrap">
-      <div class="pv-panel" id="pvPanel"></div>
       <div class="pv-stage">
         <div class="pv-device"><div class="pv-clip" id="pvClip"><div class="pv-screen" id="pvScreen"></div></div></div>
         <div class="pv-keys"><button onclick="pvKey('back')">◁ Bakåt</button><button onclick="pvKey('home')">○ Hem</button><button onclick="pvKey('drawer')">▴ Låda</button><button onclick="pvKey('pinch')">⤡ Nyp</button></div>
         <div class="pv-hint"><b>Svep</b> åt sidan mellan skärmar, <b>upp</b> för lådan, <b>ner</b> för notiser. <b>Håll inne</b> på en app eller tom yta för menyn. <b>Nyp</b> med två fingrar (eller ctrl + scroll) för översikten. Med mus: scrollhjul och piltangenter, Esc = bakåt.<br>App-ikonerna är bokstäver i färg och widgetar visas som rutor: riktiga ikoner och widgetar finns bara på telefonen.</div>
       </div>
+      <div class="pv-panel" id="pvPanel"></div>
     </div>`;
   if (!document.getElementById('pvFonts')) {
     const l = document.createElement('link'); l.id = 'pvFonts'; l.rel = 'stylesheet';

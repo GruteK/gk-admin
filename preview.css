@@ -1,7 +1,7 @@
 /* Förhandsvisning: interaktiv kopia av launchern i telefonstorlek.
    Allt i telefonen mäts i dp (1 dp = 1 px innan skalning), samma mått som appen. */
 
-.pv-wrap { display:grid; grid-template-columns:minmax(320px,470px) 1fr; gap:22px; align-items:start; }
+.pv-wrap { display:grid; grid-template-columns:1fr minmax(320px,470px); gap:22px; align-items:start; }
 .pv-panel .card { margin-bottom:14px; padding:18px 20px; }
 .pv-panel .card h2 { margin-bottom:12px; }
 .pv-panel .setgrid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 14px; }
@@ -12,7 +12,7 @@
 .pv-panel select { width:100%; }
 .pv-panel .seg button { padding:6px 10px; }
 .pv-note { font-size:12px; color:var(--muted); margin:8px 0 0; }
-.pv-stage { position:sticky; top:84px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+.pv-stage { position:sticky; top:124px; display:flex; flex-direction:column; align-items:center; gap:12px; }
 .pv-hint { font-size:12px; color:var(--muted); text-align:center; max-width:460px; }
 .pv-hint b { color:var(--ink); font-weight:600; }
 .pv-keys { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
