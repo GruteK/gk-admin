@@ -109,6 +109,7 @@
     .bar { grid-template-columns:1fr 1fr 36px; }
   }
   @media (max-width:720px){ .approw { grid-template-columns:1fr 1fr; } .approw.head { display:none; } .approw .nmcell { grid-column:1 / -1; } .kpis { margin:0 10px; } main { padding:20px 12px; } .card { padding:18px; } }
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 </style>
 </head>
 <body>
@@ -117,9 +118,13 @@
   <div class="card">
     <div class="logo">GK <span>Launcher</span></div>
     <div class="sub">Admin</div>
-    <div class="lbl">Admin-lösenord</div>
-    <input id="pw" type="password" onkeydown="if(event.key==='Enter')login()">
-    <button class="primary pill" onclick="login()">Logga in</button>
+    <form id="loginForm" method="post" action="#" autocomplete="on">
+      <label class="lbl" for="user">Användarnamn</label>
+      <input id="user" name="username" type="text" autocomplete="username" value="admin">
+      <label class="lbl" for="pw">Admin-lösenord</label>
+      <input id="pw" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit" class="primary pill">Logga in</button>
+    </form>
     <p class="muted" style="text-align:center;margin:16px 0 0">Lösenordet finns i kalkylarket under GK Launcher → Visa nycklar.</p>
   </div>
 </div>
@@ -136,6 +141,7 @@
       <a data-v="koppling">Koppling</a>
     </nav>
     <span id="rev" class="muted"></span>
+    <button class="pill" onclick="logout()">Logga ut</button>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -202,6 +208,17 @@
         <div class="lbl" style="margin-top:14px">Senaste APK i Drive</div>
         <p id="apk" class="muted"></p>
       </div>
+      <div class="card">
+        <h2><span class="ic">🔒</span>Byt admin-lösenord</h2>
+        <form id="pwForm" method="post" action="#" class="setgrid" autocomplete="on">
+          <input type="text" name="username" autocomplete="username" value="admin" class="vh" tabindex="-1" aria-hidden="true">
+          <label><span class="lbl">Nuvarande lösenord</span><input id="pwOld" name="current-password" type="password" autocomplete="current-password" required></label>
+          <label><span class="lbl">Nytt lösenord (minst 10 tecken)</span><input id="pwNew" name="new-password" type="password" autocomplete="new-password" minlength="10" required></label>
+          <label><span class="lbl">Upprepa nytt lösenord</span><input id="pwNew2" name="new-password-repeat" type="password" autocomplete="new-password" minlength="10" required></label>
+          <div style="display:flex;align-items:end"><button type="submit" class="accent pill">Byt lösenord</button></div>
+        </form>
+        <p class="muted" style="margin-bottom:0">Har du glömt lösenordet? Välj GK Launcher → Skapa nya nycklar i kalkylarket. Då får du ett nytt slumpat lösenord och en ny app-nyckel.</p>
+      </div>
     </section>
   </main>
 </div>
@@ -237,18 +254,42 @@ function call(fn, key, data){
   return fn === 'adminSave' ? api('adminSave', data) : api('admin');
 }
 
+$('loginForm').addEventListener('submit', e => { e.preventDefault(); login(); });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cur = $('pwOld').value, next = $('pwNew').value;
+  if (next !== $('pwNew2').value) return toast('De nya lösenorden är inte likadana', true);
+  const keep = KEY;
+  try {
+    KEY = cur;
+    await api('adminPassword', { password: next });
+    KEY = next; store.set('gkAdminKey', KEY);
+    e.target.reset();
+    toast('Lösenordet är bytt. Spara det nya i lösenordshanteraren.');
+  } catch (err) { KEY = keep; toast(err.message, true); }
+});
+function logout(){
+  if (DIRTY && !confirmLeave()) return;
+  store.del('gkAdminKey'); KEY = ''; DIRTY = false;
+  $('pw').value = ''; $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+}
+function confirmLeave(){ return window.confirm('Du har osparade ändringar. Logga ut ändå?'); }
+
 function login(){
   KEY = $('pw').value.trim() || KEY;
-  load();
+  load(true);
 }
 
-async function load(){
+async function load(fromForm){
   if (!KEY) return;
   try {
     const r = await call('adminLoad', KEY);
     store.set('gkAdminKey', KEY);
     apply(r);
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    // Chrome erbjuder att spara lösenordet när formuläret försvinner och adressen ändras.
+    if (fromForm) { try { history.pushState({ inloggad: true }, '', location.pathname + '#oversikt'); } catch (_) {} }
   } catch (e) {
     store.del('gkAdminKey');
     $('login').classList.remove('hidden');
