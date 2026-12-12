@@ -1,0 +1,149 @@
+/* GK Launcher – Mobilinställningar.
+ * Telefonens inställningar (appens SettingsScreen.kt) som styrs från webben. Allt sparas i samma
+ * theme-objekt som Utseende använder (SHARED.theme eller telefonens prefs.theme) och skickas till
+ * telefonen i config.theme. Fält som saknas i objektet = telefonen bestämmer själv.
+ * Enum-värden skrivs med små bokstäver (som homeTransition).
+ */
+(function () {
+'use strict';
+
+// Alla inställningar. core = finns alltid när webben styr (Utseendes fält), annars valfria.
+const DRAWER_COLORS = [['#0E1E24','Djup teal'],['#1C1F22','Grafit'],['#000000','Svart'],['#14213D','Marin'],['#2A1B3D','Plommon'],['#1E2A1E','Skog'],['#3A2A1A','Brons'],['#FFFFFF','Vit']];
+const GROUPS = [
+  { id:'tema', title:'Tema', ic:'◐', items:[
+    { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit']] },
+    { k:'accent', label:'Accentfärg', type:'accent', core:true },
+    { k:'transparency', label:'Genomskinlighet på kort och widgetar', type:'range', core:true, min:0, max:100, step:5, unit:' %' },
+    { k:'textScale', label:'Textstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']] },
+    { k:'iconScale', label:'Ikonstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']] },
+  ]},
+  { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
+    { k:'background', label:'Bakgrund', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild']] },
+    { k:'fadeTop', label:'Tona mörkt i överkant', type:'bool', core:true, strength:'fadeTopStrength' },
+    { k:'fadeBottom', label:'Tona mörkt i nederkant', type:'bool', core:true, strength:'fadeBottomStrength' },
+  ], note:'Bilderna väljs under Utseende.' },
+  { id:'hem', title:'Hemskärm', ic:'⌂', items:[
+    { k:'grid.homeCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
+    { k:'grid.homeRows', label:'Rader', type:'num', core:true, min:3, max:7 },
+    { k:'grid.homeLabels', label:'Visa appnamn', type:'bool' },
+    { k:'homeTransition', label:'Övergång mellan skärmar', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
+    { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['notiser','Öppna notiser'],['ingen','Ingenting']] },
+  ], note:'Dockans appar väljs under Appar.' },
+  { id:'lada', title:'Låda', ic:'▤', items:[
+    { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
+    { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
+    { k:'blurDp', label:'Oskärpa bakom lådan', type:'range', core:true, min:0, max:40, step:2, unit:' dp' },
+    { k:'grid.drawerCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
+    { k:'grid.drawerRows', label:'Rader', type:'num', core:true, min:4, max:8 },
+    { k:'grid.drawerLabels', label:'Visa appnamn', type:'bool' },
+    { k:'swipeAnimation', label:'Animation när den öppnas', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['skala','Skala'],['djup','Djup'],['ingen','Ingen']] },
+  ]},
+  { id:'widgetar', title:'Widgetar', ic:'▣', items:[
+    { k:'allowOverlappingWidgets', label:'Tillåt överlappande widgetar', type:'bool' },
+    { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
+  ]},
+  { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
+    { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
+    { k:'returnAnimation', label:'Tillbaka till hemskärmen', type:'sel', opts:[['zooma','Zooma in'],['tona','Tona in'],['glid','Glid upp'],['ingen','Ingen']] },
+    { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
+  ]},
+  { id:'prestanda', title:'Prestanda', ic:'⚡', items:[
+    { k:'blur', label:'Oskärpa', type:'bool', hint:'Android 12+' },
+    { k:'highFrameRate', label:'Hög bildfrekvens', type:'bool', hint:'Skärmens högsta Hz' },
+    { k:'preloadIcons', label:'Förladda ikoner', type:'bool', hint:'Snabbare låda' },
+    { k:'autoBatterySaver', label:'Spara batteri automatiskt', type:'bool', hint:'Av med oskärpa och animationer i energisparläge' },
+  ]},
+];
+window.MOBILE_SETTINGS = GROUPS;
+const OPTIONAL_DEFAULTS = { drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
+  blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
+
+let MOB = '';   // '' = alla telefoner, annars telefonens id
+let OPEN = null;
+
+const getK = (o, k) => k.split('.').reduce((x, p) => x == null ? undefined : x[p], o);
+function setK(o, k, v){ const ps = k.split('.'); let x = o; for (let i = 0; i < ps.length - 1; i++) x = x[ps[i]] = x[ps[i]] || {}; if (v === undefined) delete x[ps[ps.length - 1]]; else x[ps[ps.length - 1]] = v; }
+
+function withScope(fn){ const prev = LOOK; LOOK = MOB; try { return fn(); } finally { LOOK = prev; } }
+function own(){ return withScope(() => lookTheme()); }
+function inherited(){ return MOB ? SHARED.theme : null; }
+function put(t){ withScope(() => setLookTheme(t)); render(); }
+
+window.mobSet = (k, v) => {
+  const t = clone(own()); if (!t) return;
+  if (k === 'themeId') { const d = themeDefaults(v); Object.assign(t, { themeId:v, transparency:d.transparency, blurDp:d.blurDp, fadeTop:d.fadeTop, fadeBottom:d.fadeBottom }); }
+  else setK(t, k, v);
+  put(t);
+};
+window.mobScope = v => { MOB = v; renderMobile(); };
+window.mobControl = on => {
+  if (on) put(clone(own()) || clone(inherited()) || themeDefaults('glas'));
+  else put(null);
+};
+
+function field(it, t){
+  const v = getK(t, it.k);
+  const has = v !== undefined;
+  const cur = has ? v : (it.core ? getK(themeDefaults(t.themeId), it.k) : OPTIONAL_DEFAULTS[it.k]);
+  const arg = x => typeof x === 'string' ? `'${x}'` : x;
+  const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
+  const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
+  let ctl;
+  switch (it.type) {
+    case 'seg': ctl = `<div class="seg">${it.opts.map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" onclick="mobSet('${it.k}', ${arg(x)})">${l}</button>`).join('')}</div>`; break;
+    case 'accent': ctl = `<div class="swatches">${ACCENTS.map(([c, l]) => `<button class="sw ${cur === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="mobSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${cur || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="mobSet('accent', this.value.toUpperCase())"></div>`; break;
+    case 'range': ctl = `<div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}'" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`; break;
+    case 'color': {
+      const sw = (c, l) => `<button class="sw ${String(cur||'').toUpperCase() === String(c||'').toUpperCase() && has === !!c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="mobSet('${it.k}', ${c ? `'${c}'` : 'undefined'})"></button>`;
+      ctl = `<div class="swatches">${sw(null, 'Temats färg')}${it.opts.map(([c, l]) => sw(c, l)).join('')}<input type="color" value="${cur || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="mobSet('${it.k}', this.value.toUpperCase())"></div>`;
+      break;
+    }
+    case 'orange': {
+      const fv = getK(t, it.follow), shown = has ? cur : fv;
+      ctl = `<span class="row" style="justify-content:flex-start;margin-bottom:6px"><input type="checkbox" ${has ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked ? ${fv} : undefined)"> Eget värde <span class="muted">(annars ${esc(it.followText.toLowerCase())})</span></span>
+        <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}'" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
+      break;
+    }
+    case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
+    case 'sel': ctl = `<select onchange="${onSel}">${phoneOpt}${it.opts.map(([x, l]) => `<option value="${x}" ${has && String(cur) === String(x) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
+    case 'bool':
+      if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
+      else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
+      if (it.strength) { const s = getK(t, it.strength) ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %'" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
+      break;
+  }
+  return `<label><span class="lbl">${esc(it.label)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;
+}
+
+function renderMobile(){
+  const sec = document.querySelector('section[data-view="mobil"]'); if (!sec || !SHARED) return;
+  if (MOB && !PHONES.some(p => p.id === MOB)) MOB = '';
+  const t0 = own();
+  const scope = `<div class="scopebar"><span class="lbl">Gäller</span><select onchange="mobScope(this.value)"><option value="">Alla telefoner</option>${PHONES.map(p => `<option value="${esc(p.id)}" ${p.id === MOB ? 'selected' : ''}>${esc(phoneName(p.id))}</option>`).join('')}</select>
+    <span class="muted">${MOB ? 'Gäller bara den här telefonen och går före det delade.' : 'Gäller alla telefoner som inte har egna inställningar.'}</span></div>`;
+  let head;
+  if (MOB) head = `<label class="row" style="margin-bottom:16px"><input type="checkbox" ${t0 ? 'checked' : ''} onchange="mobControl(this.checked)"> Egna inställningar för ${esc(phoneName(MOB))}</label>`;
+  else head = `<div class="row" style="margin-bottom:16px"><div class="seg"><button class="${t0 ? '' : 'on'}" onclick="mobControl(false)">Telefonen bestämmer</button><button class="${t0 ? 'on' : ''}" onclick="mobControl(true)">Styr från webben</button></div></div>`;
+  let body;
+  if (!t0) body = `<div class="card"><p class="muted" style="margin:0">${MOB ? `Följer ${SHARED.theme ? 'de delade inställningarna' : 'telefonens egna val'}.` : 'Inställningarna ändras bara på telefonen.'} Slå på ovan för att styra dem härifrån.</p></div>`;
+  else {
+    const t = Object.assign(themeDefaults(t0.themeId), t0, { grid: Object.assign(themeDefaults().grid, t0.grid || {}) });
+    // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
+    GROUPS.forEach(g => g.items.forEach(it => { if (!it.core) setK(t, it.k, getK(t0, it.k)); }));
+    body = `<div class="grid2">` + GROUPS.map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
+  }
+  sec.innerHTML = `<div class="pagehead"><h1>Mobilinställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
+    <p class="muted" style="margin:-4px 0 18px">Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>${body}`;
+}
+window.renderMobile = renderMobile;
+
+// Utseendes temakort pekar hit, så att temat bara redigeras på ett ställe.
+window.renderTheme = function () {
+  const el = document.getElementById('theme'); if (!el) return;
+  const t = LOOK ? phonePref(LOOK, 'theme') : SHARED && SHARED.theme;
+  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(t.themeId === 'grafit' ? 'Grafit' : 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Mobilinställningar.</p>
+    <button class="pill" onclick="mobScope(LOOK);go('mobil')">Öppna Mobilinställningar →</button>`;
+};
+if (typeof SHARED !== "undefined" && SHARED) { renderMobile(); window.renderTheme(); }
+})();
