@@ -85,7 +85,10 @@
   code { font-size:12px; background:#111113; border:1px solid var(--line); padding:6px 9px; border-radius:8px; word-break:break-all; display:inline-block; }
 
   /* inloggning */
-  #login { max-width:440px; margin:12vh auto; }
+  #login, #boot { max-width:440px; margin:12vh auto; }
+  #boot .card { padding:34px; }
+  #boot .logo { text-align:center; font-size:38px; }
+  #boot .sub { text-align:center; font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); font-weight:700; margin:4px 0 26px; }
   #login .card { padding:34px; }
   #login .logo { text-align:center; font-size:38px; }
   #login .sub { text-align:center; font-size:11px; letter-spacing:.3em; text-transform:uppercase; color:var(--muted); font-weight:700; margin:4px 0 26px; }
@@ -163,7 +166,8 @@
 </head>
 <body>
 
-<div id="login">
+<div id="boot" class="hidden"><div class="card"><div class="logo">GK <span>Launcher</span></div><div class="sub">Admin</div><p class="muted" id="bootMsg" style="text-align:center;margin:0">Hämtar inställningarna …</p><button type="button" class="pill hidden" id="bootRetry" style="width:100%;margin-top:18px" onclick="load(true)">Försök igen</button></div></div>
+<div id="login" class="hidden">
   <div class="card">
     <div class="logo">GK <span>Launcher</span></div>
     <div class="sub">Admin</div>
@@ -349,7 +353,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.6';
+const PAGE_VERSION = '2026-12-12.7';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -405,7 +409,8 @@ async function api(action, body, opts){
   Object.keys(opts.params || {}).forEach(k => url += '&' + k + '=' + encodeURIComponent(opts.params[k]));
   // text/plain gör att webbläsaren inte skickar någon preflight, som Apps Script inte klarar.
   const res = await fetch(url, body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
-  const r = await res.json();
+  let r;
+  try { r = await res.json(); } catch (_) { throw new Error('Servern svarade inte som väntat, försök igen'); }
   if (!r.ok) {
     const err = new Error(r.error || 'Okänt fel');
     if (/Inloggningen har gått ut|Fel admin-lösenord/.test(err.message) && key === KEY && KEY) err.loggedOut = true;
@@ -441,7 +446,7 @@ $('pwForm').addEventListener('submit', async e => {
 });
 function showLogin(){
   KEY = ''; store.del('gkAdminToken'); store.del('gkAdminExp');
-  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('app').classList.add('hidden'); $('boot').classList.add('hidden'); $('login').classList.remove('hidden');
 }
 async function logout(){
   if (isDirty() && !window.confirm('Du har osparade ändringar. Logga ut ändå?')) return;
@@ -454,15 +459,19 @@ async function logout(){
 async function load(fromForm){
   if (!KEY) return;
   if (!fromForm && isDirty() && !window.confirm('Du har osparade ändringar. Ladda om ändå?')) return;
+  // Visa inte inloggningen medan en sparad inloggning provas (det tar några sekunder).
+  if (!DATA) { $('login').classList.add('hidden'); $('boot').classList.remove('hidden'); $('bootMsg').textContent = 'Hämtar inställningarna …'; $('bootRetry').classList.add('hidden'); }
   try {
     const r = await api('admin');
     apply(r);
-    $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+    $('login').classList.add('hidden'); $('boot').classList.add('hidden'); $('app').classList.remove('hidden');
     // Chrome erbjuder att spara lösenordet när formuläret försvinner och adressen ändras.
     if (fromForm) { try { history.pushState({ inloggad: true }, '', location.pathname + '#oversikt'); } catch (_) {} }
   } catch (e) {
-    if (e.loggedOut || !DATA) showLogin();
-    toast(e.message || 'Kunde inte hämta', true);
+    if (e.loggedOut) { showLogin(); toast('Inloggningen har gått ut, logga in igen', true); return; }
+    // Andra fel (nätet, Google) loggar inte ut: visa felet och låt användaren försöka igen.
+    if (!DATA) { $('bootMsg').textContent = 'Kunde inte hämta: ' + (e.message || 'okänt fel'); $('bootRetry').classList.remove('hidden'); }
+    else toast(e.message || 'Kunde inte hämta', true);
   }
 }
 
@@ -1115,7 +1124,7 @@ async function save(){
   btn.disabled=false;
 }
 
-if (KEY) load(); else $('login').classList.remove('hidden');
+if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
