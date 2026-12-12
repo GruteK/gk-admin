@@ -31,12 +31,11 @@ const GROUPS = [
   ], note:'Dockans appar väljs under Appar.' },
   { id:'docka', title:'Docka', ic:'▭', items:[
     { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']] },
-    { k:'dockOpacity', label:'Kortets täckning', type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'dockBlurDp', label:'Oskärpa bakom lådan', type:'range', min:0, max:40, step:2, unit:' dp' },
-  ], note:'Med ett kort bakom dockan dras lådan upp ur kortet och får samma färg och täckning. Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
+  ], note:'Med ett kort bakom dockan dras lådan upp ur kortet. Kortet får lådans genomskinlighet (under Låda). Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
-    { k:'drawerTransparency', label:'Genomskinlighet', lockDock:'kortets täckning', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
+    { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
     { k:'blurDp', label:'Oskärpa bakom lådan', lockDock:'dockans oskärpa', type:'range', core:true, min:0, max:40, step:2, unit:' dp' },
     { k:'grid.drawerCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
     { k:'grid.drawerRows', label:'Rader', type:'num', core:true, min:4, max:8 },
