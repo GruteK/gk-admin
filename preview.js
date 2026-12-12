@@ -306,12 +306,20 @@ function renderAll(){
   if (m.dock.length) {
     const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px;padding-top:${T.dockCard ? 14 : 0}px;box-sizing:border-box`);
     m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; dock.appendChild(ic); });
+    dock.id = 'pvDockRow';
     home.appendChild(dock);
   }
   scr.appendChild(home);
 
   scr.appendChild(E('div', 'pv-dim')).id = 'pvDim';
   const sheet = renderSheet(); scr.appendChild(sheet);
+  // App 0.9.13: med dockkort följer en kopia av dockikonerna med lådkortet upp och tonar ut.
+  if (m.dock.length && T.dockCard) {
+    const ghost = E('div', 'pv-dock', `top:0;height:${L.dockH}px;padding-bottom:4px;padding-top:14px;box-sizing:border-box;z-index:6;pointer-events:none;display:none;transform-origin:50% 0`);
+    ghost.id = 'pvDockGhost';
+    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is); ic.style.padding = '0'; ghost.appendChild(ic); });
+    scr.appendChild(ghost);
+  }
 
   const st = E('div', 'pv-status', `color:${css(T.text)}`, `<span id="pvStTime"></span><span class="r">▾ ▴ <span>📶</span> <span>🔋 ${esc(batteryText())}</span></span>`);
   scr.appendChild(st);
@@ -547,7 +555,17 @@ function setSheet(y){
   if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
   else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
   else { sh.style.transform = `translateY(${OPEN_Y + (1 - p) * (closedY() - OPEN_Y)}px)`; sh.style.opacity = 1; }
-  if (T.dockCard) { const o = Math.min(1, p * 1.6); sh.querySelectorAll(':scope > *').forEach(c => c.style.opacity = o); }
+  if (T.dockCard) {
+    const o = Math.min(1, p * 1.6); sh.querySelectorAll(':scope > *').forEach(c => c.style.opacity = o);
+    const row = document.getElementById('pvDockRow'), gh = document.getElementById('pvDockGhost'), open = PV.sheetY < H;
+    if (row) row.style.visibility = open ? 'hidden' : '';
+    if (gh) {
+      gh.style.display = open && p < 0.46 ? '' : 'none';
+      const cy = closedY(), top = a === 'TONA' || a === 'SKALA' ? cy : OPEN_Y + (1 - p) * (cy - OPEN_Y);
+      gh.style.opacity = Math.max(0, Math.min(1, 1 - p * 2.2));
+      gh.style.transform = `translateY(${top - 24 * p}px) scale(${1 - 0.06 * p})`;
+    }
+  }
   const blur = T.blurOn ? `blur(${(p * T.blurPx).toFixed(1)}px)` : '';
   home.style.filter = blur;
   home.style.transform = a === 'DJUP' && p > 0 ? `scale(${1 - 0.08 * p})` : '';
