@@ -68,8 +68,8 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 .pv-dim { position:absolute; inset:0; background:#000; pointer-events:none; }
 
 .pv-sheet { position:absolute; left:0; right:0; top:0; display:flex; flex-direction:column; overflow:hidden; will-change:transform, opacity; }
-.pv-shead { padding:0 16px; display:flex; flex-direction:column; gap:14px; flex:none; cursor:grab; }
-.pv-handle { margin:10px auto 0; width:40px; height:4px; border-radius:2px; }
+.pv-shead { padding:0 16px; display:flex; flex-direction:column; gap:6px; flex:none; cursor:grab; }
+.pv-handle { margin:8px auto 0; width:40px; height:4px; border-radius:2px; }
 .pv-srow { display:flex; align-items:center; }
 .pv-search { flex:1; height:44px; padding:0 8px; background:transparent; border:0; outline:none; font:inherit; min-width:0; border-radius:0; }
 .pv-gear { margin-left:8px; width:44px; height:44px; border-radius:22px; display:grid; place-items:center; font-size:20px; cursor:pointer; flex:none; }
@@ -79,7 +79,7 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 .pv-tpage { position:absolute; top:0; bottom:0; width:100%; padding:0 8px; }
 .pv-scroll { position:absolute; inset:0 8px; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; }
 .pv-scroll::-webkit-scrollbar { display:none; }
-.pv-dgrid { display:grid; row-gap:20px; padding-bottom:8px; }
+.pv-dgrid { display:grid; row-gap:10px; padding-bottom:8px; }
 .pv-dcell { display:flex; align-items:center; justify-content:center; min-width:0; }
 .pv-ghead { grid-column:1 / -1; display:flex; align-items:center; padding:6px 8px; border-radius:10px; cursor:pointer; }
 .pv-ghead .a { display:inline-block; transition:transform .2s; font-size:18px; width:14px; text-align:center; }
