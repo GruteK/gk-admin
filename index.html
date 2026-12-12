@@ -110,6 +110,54 @@
   }
   @media (max-width:720px){ .approw { grid-template-columns:1fr 1fr; } .approw.head { display:none; } .approw .nmcell { grid-column:1 / -1; } .kpis { margin:0 10px; } main { padding:20px 12px; } .card { padding:18px; } }
 .vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
+
+  /* nya vyer */
+  .scopebar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:-6px 0 16px; }
+  .scopebar select { min-width:200px; }
+  .phone { border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; background:var(--card2); }
+  .phone .hd { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
+  .phone .hd input { font-weight:700; font-size:15px; background:transparent; border-color:transparent; padding:4px 6px; }
+  .phone .hd input:hover, .phone .hd input:focus { border-color:var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:12px 0; }
+  .stat { background:#131315; border:1px solid #232326; border-radius:10px; padding:9px 12px; }
+  .stat .v { font-weight:700; font-size:15px; }
+  .stat .k { font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); }
+  .dotst { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; background:var(--dim); }
+  .dotst.on { background:var(--ok); } .dotst.warn { background:var(--acc); } .dotst.bad { background:var(--bad); }
+  .tag { font-size:10px; letter-spacing:.1em; text-transform:uppercase; font-weight:700; border-radius:999px; padding:2px 8px; border:1px solid var(--line); color:var(--muted); white-space:nowrap; }
+  .tag.acc { color:var(--acc); border-color:#5a4127; } .tag.bad { color:#ff8a7a; border-color:#5a2a25; } .tag.ok { color:var(--ok); border-color:#264a31; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:12px; }
+  .thumb { position:relative; aspect-ratio:9/16; border-radius:12px; overflow:hidden; border:2px solid var(--line); background:#111 center/cover no-repeat; cursor:pointer; }
+  .thumb.sel { border-color:var(--acc); }
+  .thumb .nm { position:absolute; left:0; right:0; bottom:0; padding:18px 8px 6px; font-size:11px; background:linear-gradient(transparent,rgba(0,0,0,.8)); word-break:break-all; }
+  .thumb .x { position:absolute; top:6px; right:6px; width:26px; height:26px; padding:0; border-radius:50%; background:rgba(0,0,0,.6); font-size:13px; }
+  .slider { display:flex; gap:10px; align-items:center; } .slider input[type=range] { flex:1; accent-color:var(--acc); } .slider output { width:42px; text-align:right; font-weight:700; }
+  .swatches { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .sw { width:28px; height:28px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; }
+  .sw.on { border-color:#fff; }
+  .themewrap { display:grid; grid-template-columns:1fr 220px; gap:24px; align-items:start; }
+  .preview { width:200px; height:400px; border-radius:30px; border:6px solid #2a2a2d; position:relative; overflow:hidden; background:#202024 center/cover no-repeat; justify-self:center; }
+  .preview .clock { position:absolute; top:34px; left:0; right:0; text-align:center; font-size:38px; font-weight:300; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.5); }
+  .preview .fadeT, .preview .fadeB { position:absolute; left:0; right:0; pointer-events:none; }
+  .preview .fadeT { top:0; height:90px; } .preview .fadeB { bottom:0; height:140px; }
+  .preview .icons { position:absolute; left:14px; right:14px; top:120px; display:grid; gap:12px; }
+  .preview .ico { aspect-ratio:1; border-radius:30%; }
+  .preview .dock { position:absolute; left:10px; right:10px; bottom:14px; height:54px; border-radius:20px; display:flex; justify-content:space-around; align-items:center; padding:0 8px; }
+  .preview .dock i { width:30px; height:30px; border-radius:30%; display:block; }
+  .sched { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
+  .logrow { border-bottom:1px solid #222225; padding:9px 0; }
+  .logrow .hd { display:flex; gap:10px; align-items:center; flex-wrap:wrap; cursor:pointer; }
+  .logrow pre { white-space:pre-wrap; word-break:break-word; font-size:11.5px; background:#111113; border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0 0; max-height:320px; overflow:auto; }
+  .tbl { width:100%; border-collapse:collapse; }
+  .tbl th { text-align:left; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700; padding:0 8px 8px 0; }
+  .tbl td { border-top:1px solid #222225; padding:10px 8px 10px 0; vertical-align:top; }
+  .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
+  @media (max-width:900px){ .themewrap { grid-template-columns:1fr; } .tbl .hide-sm { display:none; } }
+  .verbox { display:inline-flex; align-items:center; gap:6px; }
+  .ver.new { color:#39ff6a; font-weight:800; text-shadow:0 0 6px #39ff6a, 0 0 14px rgba(57,255,106,.7); animation:glow 1.6s ease-in-out infinite alternate; }
+  .vercheck { width:30px; height:30px; padding:0; border-radius:50%; border:1px solid #39ff6a; color:#39ff6a; font-weight:900; background:rgba(57,255,106,.08); box-shadow:0 0 10px rgba(57,255,106,.6); }
+  .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
+  @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
 </head>
 <body>
@@ -123,9 +171,9 @@
       <input id="user" name="username" type="text" autocomplete="username" value="admin">
       <label class="lbl" for="pw">Admin-lösenord</label>
       <input id="pw" name="password" type="password" autocomplete="current-password" required>
-      <button type="submit" class="primary pill">Logga in</button>
+      <button type="submit" class="primary pill" id="loginBtn">Logga in</button>
     </form>
-    <p class="muted" style="text-align:center;margin:16px 0 0">Lösenordet finns i kalkylarket under GK Launcher → Visa nycklar.</p>
+    <p class="muted" style="text-align:center;margin:16px 0 0">Du förblir inloggad i 30 dagar på den här datorn.</p>
   </div>
 </div>
 
@@ -137,10 +185,15 @@
       <a data-v="oversikt" class="on">Översikt</a>
       <a data-v="appar">Appar</a>
       <a data-v="mappar">Mappar</a>
+      <a data-v="utseende">Utseende</a>
+      <a data-v="enheter">Enheter</a>
+      <a data-v="kopior">Kopior</a>
+      <a data-v="versioner">Versioner</a>
+      <a data-v="logg">Logg</a>
       <a data-v="installningar">Inställningar</a>
       <a data-v="koppling">Koppling</a>
     </nav>
-    <span id="rev" class="muted"></span>
+    <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
     <button class="pill" onclick="logout()">Logga ut</button>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
   </div>
@@ -152,17 +205,19 @@
       <div class="grid2">
         <div class="card"><h2><span class="ic">▦</span>Appar per flik</h2><div id="ovTabs"></div>
           <div style="margin-top:16px"><button class="pill" onclick="go('appar')">Öppna appar</button></div></div>
-        <div class="card"><h2><span class="ic">▣</span>Mappar</h2><div id="ovFolders"></div>
-          <div style="margin-top:16px"><button class="pill" onclick="go('mappar')">Hantera mappar</button></div></div>
+        <div class="card"><h2><span class="ic">📱</span>Telefoner</h2><div id="ovPhones"></div>
+          <div style="margin-top:16px"><button class="pill" onclick="go('enheter')">Öppna enheter</button></div></div>
       </div>
       <div class="grid2">
-        <div class="card"><h2><span class="ic">☰</span>Grupper</h2><div id="ovGroups"></div></div>
-        <div class="card"><h2><span class="ic">⟳</span>Telefonen</h2><div id="ovDevice"></div></div>
+        <div class="card"><h2><span class="ic">▣</span>Mappar</h2><div id="ovFolders"></div></div>
+        <div class="card"><h2><span class="ic">⚠</span>Senaste fel</h2><div id="ovLog"></div>
+          <div style="margin-top:16px"><button class="pill" onclick="go('logg')">Öppna loggen</button></div></div>
       </div>
     </section>
 
     <section data-view="appar" class="hidden">
       <div class="pagehead"><h1>Appar</h1><input id="q" placeholder="Sök app…" style="width:260px" oninput="renderApps()"></div>
+      <div class="scopebar"><span class="lbl">Layout</span><select class="scopeSel" onchange="setScope(this.value)"></select><span class="muted scopeHint"></span></div>
       <div class="card">
         <h2><span class="ic">▦</span>Favoriter och kategorier</h2>
         <p class="muted" style="margin-top:-8px">Tryck på en flik för att flytta appen dit, tryck igen för att låta telefonen bestämma. Grupp blir en ihopfällbar rubrik i fliken. Mapp lägger appen i en mapp i applådan.</p>
@@ -180,6 +235,7 @@
 
     <section data-view="mappar" class="hidden">
       <h1>Mappar</h1>
+      <div class="scopebar"><span class="lbl">Layout</span><select class="scopeSel" onchange="setScope(this.value)"></select><span class="muted scopeHint"></span></div>
       <div class="card">
         <h2><span class="ic">▣</span>Mappar i applådan</h2>
         <div id="folders"></div>
@@ -189,6 +245,64 @@
           <button class="accent pill" onclick="addFolder()">Skapa mapp</button>
         </div>
       </div>
+    </section>
+
+    <section data-view="utseende" class="hidden">
+      <h1>Utseende</h1>
+      <div class="scopebar"><span class="lbl">Gäller</span><select id="lookSel" onchange="LOOK=this.value;renderLook()"></select><span class="muted" id="lookHint"></span></div>
+      <div class="card">
+        <h2><span class="ic">◐</span>Tema</h2>
+        <div id="theme"></div>
+      </div>
+      <div class="card">
+        <h2><span class="ic">🖼</span>Bakgrundsbild</h2>
+        <div id="wallpaper"></div>
+      </div>
+      <div class="card">
+        <h2><span class="ic">▤</span>Bilder i Drive</h2>
+        <p class="muted" style="margin-top:-8px">Bilderna ligger i Drive-mappen Grutek Launcher / Bakgrundsbilder. Tryck på en bild för att använda den.</p>
+        <div class="row" style="margin-bottom:16px">
+          <label class="pill" style="border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700">Ladda upp bild<input type="file" accept="image/*" multiple class="hidden" onchange="uploadImages(this.files);this.value=''"></label>
+          <input id="driveLink" placeholder="…eller klistra in en Drive-länk till en bild" style="flex:1;min-width:220px">
+          <button class="pill" onclick="addFromDrive()">Hämta från Drive</button>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </section>
+
+    <section data-view="enheter" class="hidden">
+      <h1>Enheter</h1>
+      <div id="phones"></div>
+    </section>
+
+    <section data-view="kopior" class="hidden">
+      <h1>Säkerhetskopior</h1>
+      <div class="card">
+        <h2><span class="ic">⛁</span>Layout-kopior</h2>
+        <p class="muted" style="margin-top:-8px">En kopia innehåller hemskärmssidor, widgetar, mappar, flikar, grupper, docka, tema och rutnät. Ge en kopia ett namn så sparas den för alltid. Automatiska kopior: de 30 senaste per telefon sparas. Ta en ny kopia under Enheter.</p>
+        <div id="backups"></div>
+      </div>
+    </section>
+
+    <section data-view="versioner" class="hidden">
+      <h1>Versioner</h1>
+      <div class="card">
+        <h2><span class="ic">⇪</span>Uppdateringar till alla telefoner</h2>
+        <div class="setgrid" id="updatePolicy"></div>
+        <p class="muted" style="margin-bottom:0">Android kan inte installera en äldre version ovanpå en nyare. Att låsa versionen stoppar nya uppdateringar. Behöver du gå tillbaka bygger jag om den gamla versionen med ett nytt nummer.</p>
+      </div>
+      <div class="card">
+        <h2><span class="ic">☰</span>APK:er i Drive</h2>
+        <div id="versions"></div>
+      </div>
+    </section>
+
+    <section data-view="logg" class="hidden">
+      <div class="pagehead"><h1>Logg</h1>
+        <div class="row"><select id="logLevel" onchange="renderLog()"><option value="">Alla nivåer</option><option value="crash">Krascher</option><option value="error">Fel</option><option value="warn">Varningar</option><option value="info">Info</option></select>
+        <select id="logDev" onchange="renderLog()"></select>
+        <button class="pill" onclick="clearLog()">Töm loggen</button></div></div>
+      <div class="card"><div id="log"></div></div>
     </section>
 
     <section data-view="installningar" class="hidden">
@@ -217,7 +331,7 @@
           <label><span class="lbl">Upprepa nytt lösenord</span><input id="pwNew2" name="new-password-repeat" type="password" autocomplete="new-password" minlength="10" required></label>
           <div style="display:flex;align-items:end"><button type="submit" class="accent pill">Byt lösenord</button></div>
         </form>
-        <p class="muted" style="margin-bottom:0">Har du glömt lösenordet? Välj GK Launcher → Skapa nya nycklar i kalkylarket. Då får du ett nytt slumpat lösenord och en ny app-nyckel.</p>
+        <p class="muted" style="margin-bottom:0">När du byter lösenord loggas alla andra datorer ut. Har du glömt lösenordet? Välj GK Launcher → Skapa nya nycklar i kalkylarket. Då får du ett nytt slumpat lösenord och en ny app-nyckel.</p>
       </div>
     </section>
   </main>
@@ -226,85 +340,128 @@
 <div class="toast" id="toast"></div>
 
 <script>
+// Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
+const PAGE_VERSION = '2026-12-12.2';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
   del(k){ try { localStorage.removeItem(k); } catch (e) {} },
 };
-let KEY = store.get('gkAdminKey') || '';
-let S = null; // { tabs, apps, settings }
-let DEVICES = [];
-const PROFILE_LABEL = { any:'Båda', personal:'Privat', work:'Jobb' };
+store.del('gkAdminKey'); // gamla versionen sparade lösenordet, nu sparas bara en inloggning
+let KEY = '';
+(function(){ const exp = Number(store.get('gkAdminExp') || 0); if (exp > Date.now()) KEY = store.get('gkAdminToken') || ''; })();
+
+const TABS_DEFAULT = ['Favoriter','Jobb','Övriga'];
+const ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B69CFF','Lila'],['#FF9E7A','Korall'],['#E8C468','Guld'],['#8BD88B','Grön']];
+const TEXT_SCALES = [[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']];
+const ICON_SCALES = [[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']];
+const LEVEL = { crash:['Krasch','bad'], error:['Fel','bad'], warn:['Varning','acc'], info:['Info',''] };
+function themeDefaults(id){
+  return id === 'grafit'
+    ? { themeId:'grafit', accent:null, transparency:0, blurDp:0, fadeTop:false, fadeTopStrength:40, fadeBottom:false, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} }
+    : { themeId:'glas', accent:null, transparency:70, blurDp:20, fadeTop:true, fadeTopStrength:40, fadeBottom:true, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} };
+}
+
+let S = null;          // aktuell layout: { tabs, apps, folders, settingsRows }
+let LAYOUTS = {};      // '' = delad, annars telefonens id → { apps, folders }
+let SCOPE = '';
+let LOOK = '';         // '' = alla telefoner, annars telefonens id (Utseende-vyn)
+let DATA = null;       // senaste svaret från servern
+let SHARED = null;     // { theme, wallpaper, update } (redigeras)
+let EDITS = {};        // telefonens id → { name, layout, theme, wallpaper, update }
+let NOTES = {};        // versionCode → anteckning (ändrade)
+let DIRTY_PARTS = new Set();
+let DEVICES = [], PHONES = [], LATEST = null, VIEW = 'oversikt', FILTER = 'Alla', REV = 0, NEWER = null;
+const THUMBS = {};
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg, bad){ const t=$('toast'); t.textContent=msg; t.className='toast'+(bad?' bad':''); t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 3000); }
+function toast(msg, bad){ const t=$('toast'); t.textContent=msg; t.className='toast'+(bad?' bad':''); t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', 3500); }
+function clone(o){ return o == null ? o : JSON.parse(JSON.stringify(o)); }
+function when(iso){ if (!iso) return '–'; const d = new Date(iso); return isNaN(d) ? '–' : d.toLocaleString('sv-SE', { dateStyle:'short', timeStyle:'short' }); }
+function ago(iso){
+  if (!iso) return 'aldrig'; const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 2) return 'nyss'; if (m < 60) return m + ' min sedan'; const h = Math.round(m / 60);
+  if (h < 36) return h + ' tim sedan'; return Math.round(h / 24) + ' dagar sedan';
+}
+function size(b){ return b > 1048576 ? (b/1048576).toFixed(1).replace('.',',') + ' MB' : Math.max(1, Math.round(b/1024)) + ' kB'; }
+
 // Backend: Apps Script-webbappen kopplad till kalkylarket "GK Launcher".
 const API = 'https://script.google.com/macros/s/AKfycbwirmofIp7zDWxslJfYcFo9g14VpGRhHu2vuXNiz1NxuyBn7kJrT-x2tnasTIt99MwVpQ/exec';
 
-async function api(action, body){
-  const url = API + '?action=' + action + '&key=' + encodeURIComponent(KEY);
+async function api(action, body, opts){
+  opts = opts || {};
+  const key = opts.key !== undefined ? opts.key : KEY;
+  let url = API + '?action=' + action + '&key=' + encodeURIComponent(key);
+  Object.keys(opts.params || {}).forEach(k => url += '&' + k + '=' + encodeURIComponent(opts.params[k]));
   // text/plain gör att webbläsaren inte skickar någon preflight, som Apps Script inte klarar.
   const res = await fetch(url, body === undefined ? {} : { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
   const r = await res.json();
-  if (!r.ok) throw new Error(r.error || 'Okänt fel');
+  if (!r.ok) {
+    const err = new Error(r.error || 'Okänt fel');
+    if (/Inloggningen har gått ut|Fel admin-lösenord/.test(err.message) && key === KEY && KEY) err.loggedOut = true;
+    throw err;
+  }
   return r;
 }
-function call(fn, key, data){
-  return fn === 'adminSave' ? api('adminSave', data) : api('admin');
-}
 
-$('loginForm').addEventListener('submit', e => { e.preventDefault(); login(); });
+// ---------- Inloggning ----------
+
+function setSession(r){
+  KEY = r.token; store.set('gkAdminToken', r.token); store.set('gkAdminExp', String(new Date(r.expires).getTime()));
+}
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('loginBtn'); btn.disabled = true;
+  try {
+    setSession(await api('adminLogin', { password: $('pw').value.trim() }, { key:'' }));
+    await load(true);
+  } catch (err) { toast(err.message || 'Kunde inte logga in', true); }
+  btn.disabled = false;
+});
 $('pwForm').addEventListener('submit', async e => {
   e.preventDefault();
   const cur = $('pwOld').value, next = $('pwNew').value;
   if (next !== $('pwNew2').value) return toast('De nya lösenorden är inte likadana', true);
-  const keep = KEY;
   try {
-    KEY = cur;
-    await api('adminPassword', { password: next });
-    KEY = next; store.set('gkAdminKey', KEY);
+    await api('adminPassword', { password: next }, { key: cur });
+    setSession(await api('adminLogin', { password: next }, { key:'' }));
     e.target.reset();
     toast('Lösenordet är bytt. Spara det nya i lösenordshanteraren.');
-  } catch (err) { KEY = keep; toast(err.message, true); }
+  } catch (err) { toast(err.message, true); }
 });
-function logout(){
-  if (DIRTY && !confirmLeave()) return;
-  store.del('gkAdminKey'); KEY = ''; DIRTY = false;
-  $('pw').value = ''; $('app').classList.add('hidden'); $('login').classList.remove('hidden');
-  try { history.replaceState(null, '', location.pathname); } catch (_) {}
+function showLogin(){
+  KEY = ''; store.del('gkAdminToken'); store.del('gkAdminExp');
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
 }
-function confirmLeave(){ return window.confirm('Du har osparade ändringar. Logga ut ändå?'); }
-
-function login(){
-  KEY = $('pw').value.trim() || KEY;
-  load(true);
+async function logout(){
+  if (isDirty() && !window.confirm('Du har osparade ändringar. Logga ut ändå?')) return;
+  try { await api('adminLogout', {}); } catch (_) {}
+  DIRTY_PARTS.clear(); $('pw').value = '';
+  showLogin();
+  try { history.replaceState(null, '', location.pathname); } catch (_) {}
 }
 
 async function load(fromForm){
   if (!KEY) return;
+  if (!fromForm && isDirty() && !window.confirm('Du har osparade ändringar. Ladda om ändå?')) return;
   try {
-    const r = await call('adminLoad', KEY);
-    store.set('gkAdminKey', KEY);
+    const r = await api('admin');
     apply(r);
     $('login').classList.add('hidden'); $('app').classList.remove('hidden');
     // Chrome erbjuder att spara lösenordet när formuläret försvinner och adressen ändras.
     if (fromForm) { try { history.pushState({ inloggad: true }, '', location.pathname + '#oversikt'); } catch (_) {} }
   } catch (e) {
-    store.del('gkAdminKey');
-    $('login').classList.remove('hidden');
-    toast(e.message || 'Kunde inte logga in', true);
+    if (e.loggedOut || !DATA) showLogin();
+    toast(e.message || 'Kunde inte hämta', true);
   }
 }
 
-let FILTER = 'Alla';
+// ---------- Data ----------
 
-function apply(r){
-  const c = r.config;
-  // Slå ihop sparade val med appar som telefonen har rapporterat.
-  const apps = c.apps.map(a => Object.assign({}, a));
+function mergeReported(apps, devices){
   const have = new Set(apps.map(a => a.package + '|' + a.profile));
-  (r.devices || []).forEach(d => {
+  devices.forEach(d => {
     if (have.has(d.package + '|' + d.profile) || have.has(d.package + '|any')) {
       const a = apps.find(x => x.package === d.package && !x.name); if (a) a.name = d.name;
       return;
@@ -312,67 +469,147 @@ function apply(r){
     have.add(d.package + '|' + d.profile);
     apps.push({ package:d.package, profile:d.profile, name:d.name, tab:null, dock:null, hidden:false, group:null, folder:null });
   });
-  S = {
-    tabs: c.tabs.slice(),
-    folders: (c.folders || []).map(f => Object.assign({}, f)),
-    apps: apps,
-    settingsRows: r.settingsRows.filter(x => x.key !== 'tabs'),
-  };
+  return apps;
+}
+
+function apply(r){
+  DATA = r;
+  const c = r.config;
   DEVICES = r.devices || [];
-  $('rev').textContent = 'v' + c.revision;
-  LATEST = r.latestApk; DIRTY = false;
+  PHONES = r.phones || [];
+  LAYOUTS = { '': { apps: mergeReported(c.apps.map(a => Object.assign({}, a)), DEVICES), folders: (c.folders || []).map(f => Object.assign({}, f)) } };
+  (r.layouts || []).forEach(l => {
+    LAYOUTS[l.device] = { apps: mergeReported(l.apps.map(a => Object.assign({}, a)), DEVICES.filter(d => d.device === l.device)),
+      folders: l.folders.map(f => Object.assign({}, f)) };
+  });
+  if (!LAYOUTS[SCOPE]) SCOPE = '';
+  if (LOOK && !PHONES.some(p => p.id === LOOK)) LOOK = '';
+  S = { tabs: (c.tabs || TABS_DEFAULT).slice(), apps: LAYOUTS[SCOPE].apps, folders: LAYOUTS[SCOPE].folders,
+    settingsRows: r.settingsRows.filter(x => x.key !== 'tabs') };
+  SHARED = clone(r.shared || { theme:null, wallpaper:null, update:{ maxVersionCode:null, force:false } });
+  EDITS = {}; NOTES = {}; DIRTY_PARTS.clear();
+  REV = c.revision; NEWER = null; renderVersion();
+  LATEST = r.latestApk;
   $('url').textContent = r.url || '(deploya som webbapp först)';
   $('apk').textContent = r.latestApk ? r.latestApk.fileName : 'Ingen hittad';
+  $('dirtyDot').classList.add('hidden');
   render();
 }
 
-function dockSize(){
-  const row = S.settingsRows.find(x => x.key === 'dockSize');
-  return Math.max(1, Number(row && row.value) || 6);
+/** Uppdaterar listor efter en enskild åtgärd utan att kasta osparade ändringar. */
+function applyLists(r){
+  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; DATA.log = r.log; DATA.versions = r.versions;
+  const keepEdits = EDITS; PHONES = r.phones || []; DATA.phones = PHONES; EDITS = keepEdits;
+  render();
 }
 
-let LATEST = null, DIRTY = false, VIEW = 'oversikt';
-function render(){ renderFilters(); renderApps(); renderFolders(); renderSettings(); renderKpis(); renderOverview(); }
-function markDirty(){ DIRTY = true; $('dirtyDot').classList.remove('hidden'); }
+function phone(id){ return PHONES.find(p => p.id === id); }
+function phoneName(id){ const p = phone(id); return (EDITS[id] && EDITS[id].name) || (p ? p.name : id || 'okänd'); }
+function edit(id){ return EDITS[id] || (EDITS[id] = {}); }
+function phonePref(id, k){ const e = EDITS[id]; if (e && k in e) return e[k]; const p = phone(id); return p && p.prefs ? p.prefs[k] : undefined; }
+function isDirty(){ return DIRTY_PARTS.size > 0; }
+function markDirty(part){ DIRTY_PARTS.add(part || ('apps:' + SCOPE)); $('dirtyDot').classList.remove('hidden'); }
+
+function setScope(v){ SCOPE = v; S.apps = LAYOUTS[v].apps; S.folders = LAYOUTS[v].folders; FILTER = 'Alla'; render(); }
+
+// ---------- Ny version ----------
+
+function renderVersion(){
+  $('rev').textContent = 'v' + REV;
+  $('rev').classList.toggle('new', !!NEWER);
+  $('verBtn').classList.toggle('hidden', !NEWER);
+  $('rev').title = NEWER === 'page' ? 'Det finns en nyare version av admin-sidan' : NEWER === 'data' ? 'Något har ändrats sedan du laddade sidan' : 'Version av inställningarna';
+  $('verBtn').title = NEWER === 'page' ? 'Hämta nya admin-sidan' : 'Hämta de senaste inställningarna';
+}
+async function checkNewer(){
+  if (!KEY || document.hidden || $('app').classList.contains('hidden')) return;
+  try {
+    const html = await (await fetch(location.pathname + '?nocache=' + Date.now(), { cache:'no-store' })).text();
+    const m = /const PAGE_VERSION = '([^']+)'/.exec(html);
+    if (m && m[1] !== PAGE_VERSION) { NEWER = 'page'; return renderVersion(); }
+  } catch (_) {}
+  try {
+    const r = await api('adminRev');
+    if (r.revision > REV) { NEWER = 'data'; renderVersion(); }
+  } catch (e) { if (e.loggedOut) { toast('Inloggningen har gått ut', true); showLogin(); } }
+}
+async function fetchNewer(){
+  if (NEWER === 'page') {
+    if (isDirty() && !window.confirm('Du har osparade ändringar. Hämta nya sidan ändå?')) return;
+    DIRTY_PARTS.clear();
+    location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+  } else {
+    await load();
+  }
+}
+setInterval(checkNewer, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNewer(); });
+
+// ---------- Rendering ----------
+
+function render(){
+  renderScopes(); renderFilters(); renderApps(); renderFolders(); renderSettings(); renderKpis(); renderOverview();
+  renderLook(); renderPhones(); renderBackups(); renderVersions(); renderLog();
+}
 function go(v){
   VIEW = v;
   document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
   window.scrollTo(0, 0);
+  if (v === 'utseende') loadThumbs();
 }
 document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.v));
 
+function dockSize(){
+  const row = S.settingsRows.find(x => x.key === 'dockSize');
+  return Math.max(1, Number(row && row.value) || 6);
+}
 function kpi(ic, n, l, s){ return `<div class="kpi"><span class="ic">${ic}</span><span class="n">${esc(n)}</span><div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div></div>`; }
+function recentCrashes(){ return (DATA.log || []).filter(l => (l.level === 'crash' || l.level === 'error') && Date.now() - new Date(l.time) < 7 * 864e5).length; }
 function renderKpis(){
-  const set = S.apps.filter(a => a.tab || a.folder || a.group || a.dock || a.hidden).length;
-  const devs = [...new Set(DEVICES.map(d => d.device))];
+  const shared = LAYOUTS[''];
+  const online = PHONES.filter(p => p.seen && Date.now() - new Date(p.seen) < 864e5).length;
   $('kpis').innerHTML =
-    kpi('▦', S.apps.filter(a => a.tab === 'Favoriter').length, 'Favoriter', 'appar i fliken') +
-    kpi('▤', S.apps.filter(a => a.tab === 'Jobb').length, 'Jobb', 'appar i fliken') +
-    kpi('▣', S.folders.length, 'Mappar', 'i applådan') +
-    kpi('◫', S.apps.filter(a => a.dock).length + '/' + dockSize(), 'Docka', 'platser använda') +
-    kpi('✓', set, 'Valda', 'appar med inställning') +
+    kpi('▦', shared.apps.filter(a => a.tab === 'Favoriter').length, 'Favoriter', 'appar i fliken') +
+    kpi('▣', shared.folders.length, 'Mappar', 'i applådan') +
+    kpi('◫', shared.apps.filter(a => a.dock).length + '/' + dockSize(), 'Docka', 'platser använda') +
+    kpi('📱', PHONES.length, 'Telefoner', online + ' hörts av senaste dygnet') +
+    kpi('⚠', recentCrashes(), 'Fel', 'senaste 7 dagarna') +
     kpi('⟳', LATEST ? LATEST.versionName : '–', 'Senaste APK', LATEST ? 'build ' + LATEST.versionCode : 'ingen i Drive');
 }
 function bars(rows){
   const max = Math.max(1, ...rows.map(r => r[1]));
   return rows.map(([l, v]) => `<div class="bar"><div>${esc(l)}</div><div class="track"><div class="fill" style="width:${Math.round(v / max * 100)}%"></div></div><div class="v">${v}</div></div>`).join('');
 }
+function statusDot(p){
+  if (!p.seen) return '<span class="dotst"></span>';
+  const h = (Date.now() - new Date(p.seen)) / 36e5;
+  return `<span class="dotst ${h < 3 ? 'on' : h < 48 ? 'warn' : 'bad'}"></span>`;
+}
 function renderOverview(){
-  $('ovTabs').innerHTML = bars([...S.tabs.map(t => [t, S.apps.filter(a => a.tab === t).length]),
-    ['Utan flik', S.apps.filter(a => !a.tab).length], ['Dolda', S.apps.filter(a => a.hidden).length]]);
-  $('ovFolders').innerHTML = S.folders.length
-    ? bars(S.folders.map(f => [f.name + ' · ' + f.tab, S.apps.filter(a => a.folder === f.name).length]))
+  const shared = LAYOUTS[''];
+  $('ovTabs').innerHTML = bars([...S.tabs.map(t => [t, shared.apps.filter(a => a.tab === t).length]),
+    ['Utan flik', shared.apps.filter(a => !a.tab).length], ['Dolda', shared.apps.filter(a => a.hidden).length]]);
+  $('ovFolders').innerHTML = shared.folders.length
+    ? bars(shared.folders.map(f => [f.name + ' · ' + f.tab, shared.apps.filter(a => a.folder === f.name).length]))
     : '<div class="empty">Inga mappar ännu</div>';
-  const groups = [...new Set(S.apps.map(a => a.group).filter(Boolean))].sort();
-  $('ovGroups').innerHTML = groups.length
-    ? bars(groups.map(g => [g, S.apps.filter(a => a.group === g).length]))
-    : '<div class="empty">Inga grupper ännu</div>';
-  const devs = [...new Set(DEVICES.map(d => d.device))];
-  $('ovDevice').innerHTML = devs.length
-    ? bars(devs.map(d => [d, DEVICES.filter(x => x.device === d).length])) +
-      `<p class="muted" style="margin:14px 0 0">Senaste applista: ${new Date(DEVICES.map(d=>d.seen).sort().pop()).toLocaleString('sv-SE')}</p>`
-    : '<div class="empty">Telefonen har inte skickat sin applista än</div>';
+  $('ovPhones').innerHTML = PHONES.length ? PHONES.map(p => `<div class="bar" style="grid-template-columns:1fr auto">
+      <div>${statusDot(p)}${esc(phoneName(p.id))} <span class="muted">· ${esc(p.appVersion || '?')} · ${p.battery != null ? p.battery + ' %' : ''}</span></div>
+      <div class="muted">${ago(p.seen)}</div></div>`).join('')
+    : '<div class="empty">Ingen telefon har hört av sig än</div>';
+  const errs = (DATA.log || []).filter(l => l.level === 'crash' || l.level === 'error').slice(0, 5);
+  $('ovLog').innerHTML = errs.length ? errs.map(l => `<div class="bar" style="grid-template-columns:auto 1fr auto"><span class="tag ${LEVEL[l.level][1]}">${LEVEL[l.level][0]}</span>
+      <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.message)}</div><div class="muted">${ago(l.time)}</div></div>`).join('')
+    : '<div class="empty">Inga fel 🎉</div>';
+}
+
+function renderScopes(){
+  const own = PHONES.filter(p => LAYOUTS[p.id]);
+  const opts = `<option value="">Delad layout (alla telefoner)</option>` + own.map(p => `<option value="${esc(p.id)}" ${SCOPE===p.id?'selected':''}>${esc(phoneName(p.id))} (egen layout)</option>`).join('');
+  document.querySelectorAll('.scopeSel').forEach(s => { s.innerHTML = opts; s.value = SCOPE; s.closest('.scopebar').classList.toggle('hidden', !own.length); });
+  const shared = PHONES.filter(p => !LAYOUTS[p.id]).map(p => phoneName(p.id));
+  document.querySelectorAll('.scopeHint').forEach(h => h.textContent = SCOPE ? 'Ändringar här gäller bara ' + phoneName(SCOPE) + '.'
+    : shared.length ? 'Gäller ' + shared.join(', ') + '.' : '');
 }
 
 function renderFilters(){
@@ -380,6 +617,12 @@ function renderFilters(){
   $('filters').innerHTML = ['Alla', ...S.tabs, 'Utan flik', 'Dolda'].map(t =>
     `<button class="${FILTER===t?'on':''}" onclick="FILTER='${esc(t)}';render()">${esc(t)}<span class="c">${count(t)}</span></button>`).join('');
   $('newFolderTab').innerHTML = S.tabs.map(t => `<option>${esc(t)}</option>`).join('');
+}
+
+function isNewApp(pkg){
+  const own = DEVICES.filter(d => d.package === pkg && (!SCOPE || d.device === SCOPE));
+  return own.length && own.every(d => Date.now() - new Date(d.firstSeen) < 7 * 864e5) &&
+    DEVICES.some(d => Date.now() - new Date(d.firstSeen) > 864e5); // första rapporten räknas inte som ny
 }
 
 function renderApps(){
@@ -396,7 +639,7 @@ function renderApps(){
   $('apps').innerHTML = list.map(({a,i}) => {
     const folders = S.folders.filter(f => !a.tab || f.tab === a.tab);
     return `<div class="approw ${a.tab||a.folder||a.group||a.dock?'':'dim'}">
-      <div class="nmcell"><span class="nm">${esc(a.name || a.package)}</span>${a.profile==='work'?'<span class="badge">jobbprofil</span>':''}<div class="pkg">${esc(a.package)}</div></div>
+      <div class="nmcell"><span class="nm">${esc(a.name || a.package)}</span>${a.profile==='work'?'<span class="badge">jobbprofil</span>':''}${!a.tab && !a.folder && !a.hidden && isNewApp(a.package)?'<span class="badge" style="color:var(--ok)">ny</span>':''}<div class="pkg">${esc(a.package)}</div></div>
       <div class="seg">${S.tabs.map(t => `<button class="${a.tab===t?'on':''}" onclick="setTab(${i},'${esc(t)}')">${esc(t)}</button>`).join('')}</div>
       <input type="text" list="groupList" placeholder="Grupp" value="${esc(a.group)}" onchange="S.apps[${i}].group=this.value.trim()||null;markDirty();render()">
       <select onchange="setFolder(${i}, this.value)"><option value="">Ingen mapp</option>${folders.map(f => `<option ${a.folder===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}</select>
@@ -404,9 +647,9 @@ function renderApps(){
       <input type="checkbox" title="Dölj i applådan" ${a.hidden?'checked':''} onchange="S.apps[${i}].hidden=this.checked;markDirty();render()">
     </div>`;
   }).join('') || '<p class="muted">Inga appar här. När telefonen har skickat sin applista syns alla appar.</p>';
-  const devs = [...new Set(DEVICES.map(d => d.device))];
+  const devs = [...new Set(DEVICES.filter(d => !SCOPE || d.device === SCOPE).map(d => d.device))];
   $('deviceInfo').textContent = devs.length
-    ? 'Applista från: ' + devs.join(', ') + '. Senast: ' + new Date(DEVICES.map(d=>d.seen).sort().pop()).toLocaleString('sv-SE')
+    ? 'Applista från: ' + devs.map(phoneName).join(', ') + '. Senast: ' + when(DEVICES.map(d=>d.seen).sort().pop())
     : 'Telefonen har inte skickat sin applista än. Den dyker upp här när launchern är kopplad.';
 }
 
@@ -427,11 +670,320 @@ function renderSettings(){
   $('settings').innerHTML = S.settingsRows.map((r,i) => {
     const v = r.value;
     const input = typeof v === 'boolean'
-      ? `<select onchange="S.settingsRows[${i}].value=this.value==='true';markDirty();render()"><option value="true" ${v?'selected':''}>Ja</option><option value="false" ${!v?'selected':''}>Nej</option></select>`
-      : `<input type="${typeof v==='number'?'number':'text'}" value="${esc(v)}" onchange="S.settingsRows[${i}].value=${typeof v==='number'?'Number(this.value)':'this.value'};markDirty();render()">`;
+      ? `<select onchange="S.settingsRows[${i}].value=this.value==='true';markDirty('settings');render()"><option value="true" ${v?'selected':''}>Ja</option><option value="false" ${!v?'selected':''}>Nej</option></select>`
+      : `<input type="${typeof v==='number'?'number':'text'}" value="${esc(v)}" onchange="S.settingsRows[${i}].value=${typeof v==='number'?'Number(this.value)':'this.value'};markDirty('settings');render()">`;
     return `<label><span class="lbl">${esc(r.description || r.key)}</span>${input}<span class="pkg">${esc(r.key)}</span></label>`;
   }).join('');
 }
+
+// ---------- Utseende ----------
+
+/** Tema och bakgrund som gäller för vyn: delat eller telefonens eget (undefined = följer delat). */
+function lookTheme(){ return LOOK ? phonePref(LOOK, 'theme') : SHARED.theme; }
+function lookWall(){ return LOOK ? phonePref(LOOK, 'wallpaper') : SHARED.wallpaper; }
+function setLookTheme(t){ if (LOOK) { edit(LOOK).theme = t; markDirty('phones'); } else { SHARED.theme = t; markDirty('theme'); } }
+function setLookWall(w){ if (LOOK) { edit(LOOK).wallpaper = w; markDirty('phones'); } else { SHARED.wallpaper = w; markDirty('wallpaper'); } }
+function effTheme(){ const t = lookTheme(); return t || (LOOK ? SHARED.theme : null); }
+function effWall(){ const w = lookWall(); return w || (LOOK ? SHARED.wallpaper : null); }
+
+function renderLook(){
+  $('lookSel').innerHTML = `<option value="">Alla telefoner</option>` + PHONES.map(p => `<option value="${esc(p.id)}">${esc(phoneName(p.id))}</option>`).join('');
+  $('lookSel').value = LOOK;
+  $('lookSel').closest('.scopebar').classList.toggle('hidden', !PHONES.length);
+  $('lookHint').textContent = LOOK ? 'Det du väljer här gäller bara den här telefonen och går före det delade.' : 'Gäller alla telefoner som inte har eget val.';
+  renderTheme(); renderWallpaper(); renderThumbs();
+}
+
+function rng(id, label, v, min, max, unit, on){
+  return `<label><span class="lbl">${label}</span><div class="slider"><input type="range" min="${min}" max="${max}" value="${v}" ${on===false?'disabled':''}
+    oninput="this.nextElementSibling.textContent=this.value+'${unit}'" onchange="themeSet('${id}', Number(this.value))"><output>${v}${unit}</output></div></label>`;
+}
+function renderTheme(){
+  const own = lookTheme();
+  const t = own ? Object.assign(themeDefaults(own.themeId), own, { grid: Object.assign(themeDefaults().grid, own.grid || {}) }) : null;
+  let head;
+  if (LOOK) {
+    head = `<div class="row" style="margin-bottom:16px"><label class="row"><input type="checkbox" ${own?'checked':''} onchange="setLookTheme(this.checked ? clone(SHARED.theme || themeDefaults('glas')) : null);renderLook()"> Eget tema för ${esc(phoneName(LOOK))}</label></div>`;
+    if (!own) { $('theme').innerHTML = head + `<p class="muted">Följer ${SHARED.theme ? 'det delade temat' : 'telefonens egna val'}.</p>`; return; }
+  } else {
+    head = `<div class="row" style="margin-bottom:16px"><div class="seg"><button class="${own?'':'on'}" onclick="setLookTheme(null);renderLook()">Telefonen bestämmer</button><button class="${own?'on':''}" onclick="if(!SHARED.theme)setLookTheme(themeDefaults('glas'));renderLook()">Styr från webben</button></div></div>`;
+    if (!own) { $('theme').innerHTML = head + '<p class="muted">Temat ändras bara i telefonens inställningar.</p>'; return; }
+  }
+  const sel = (id, list, v) => `<select onchange="themeSet('${id}', Number(this.value))">${list.map(([x,l]) => `<option value="${x}" ${Math.abs(x-v)<.01?'selected':''}>${l}</option>`).join('')}</select>`;
+  const num = (k, v) => `<input type="number" min="2" max="10" value="${v}" style="width:70px" onchange="themeGrid('${k}', Number(this.value))">`;
+  $('theme').innerHTML = head + `<div class="themewrap"><div class="setgrid">
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button></div></label>
+      <label><span class="lbl">Accentfärg</span><div class="swatches">${ACCENTS.map(([c,l]) => `<button class="sw ${t.accent===c?'on':''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="themeSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}
+        <input type="color" title="Egen färg" value="${t.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="themeSet('accent', this.value.toUpperCase())"></div></label>
+      ${rng('transparency', 'Genomskinlighet', t.transparency, 0, 100, ' %')}
+      ${rng('blurDp', 'Oskärpa', t.blurDp, 0, 40, ' dp')}
+      <label><span class="lbl"><input type="checkbox" ${t.fadeTop?'checked':''} onchange="themeSet('fadeTop', this.checked)"> Tona överkant</span><div class="slider"><input type="range" min="0" max="100" value="${t.fadeTopStrength}" ${t.fadeTop?'':'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %'" onchange="themeSet('fadeTopStrength', Number(this.value))"><output>${t.fadeTopStrength} %</output></div></label>
+      <label><span class="lbl"><input type="checkbox" ${t.fadeBottom?'checked':''} onchange="themeSet('fadeBottom', this.checked)"> Tona nederkant</span><div class="slider"><input type="range" min="0" max="100" value="${t.fadeBottomStrength}" ${t.fadeBottom?'':'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %'" onchange="themeSet('fadeBottomStrength', Number(this.value))"><output>${t.fadeBottomStrength} %</output></div></label>
+      <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, t.textScale)}</label>
+      <label><span class="lbl">Ikonstorlek</span>${sel('iconScale', ICON_SCALES, t.iconScale)}</label>
+      <label><span class="lbl">Rutnät hemskärm (kolumner × rader)</span><div class="row">${num('homeCols', t.grid.homeCols)} × ${num('homeRows', t.grid.homeRows)}</div></label>
+      <label><span class="lbl">Rutnät applåda (kolumner × rader)</span><div class="row">${num('drawerCols', t.grid.drawerCols)} × ${num('drawerRows', t.grid.drawerRows)}</div></label>
+    </div>${preview(t)}</div>`;
+}
+function preview(t){
+  const acc = t.accent || (t.themeId === 'grafit' ? '#E9A15B' : '#5FD0C8');
+  const alpha = 1 - t.transparency / 100;
+  const glass = t.themeId === 'grafit' ? `rgba(30,30,32,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
+  const w = effWall(); const wid = w && (w.mode === 'fixed' ? w.fileId : (w.schedule || [])[0] && w.schedule[0].fileId);
+  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:#18181a' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
+  const cols = t.grid.homeCols, icons = Array.from({ length: cols * 2 }, (_, i) => `<i class="ico" style="background:${i % 3 ? glass : acc}"></i>`).join('');
+  return `<div class="preview" style="${bg}">
+    ${t.fadeTop ? `<div class="fadeT" style="background:linear-gradient(rgba(0,0,0,${t.fadeTopStrength/100}),transparent)"></div>` : ''}
+    <div class="clock" style="font-size:${38*t.textScale}px">12:34</div>
+    <div class="icons" style="grid-template-columns:repeat(${cols},1fr);transform:scale(${t.iconScale});transform-origin:top">${icons}</div>
+    ${t.fadeBottom ? `<div class="fadeB" style="background:linear-gradient(transparent,rgba(0,0,0,${t.fadeBottomStrength/100}))"></div>` : ''}
+    <div class="dock" style="background:${glass};backdrop-filter:blur(${t.blurDp/2}px);-webkit-backdrop-filter:blur(${t.blurDp/2}px)">${('<i style="background:' + acc + '"></i>').repeat(4)}</div>
+  </div>`;
+}
+function curTheme(){ const t = lookTheme(); return clone(t) || themeDefaults('glas'); }
+function themeSet(k, v){ const t = curTheme(); t[k] = v; setLookTheme(t); renderTheme(); }
+function themeGrid(k, v){ const t = curTheme(); t.grid = Object.assign(themeDefaults().grid, t.grid || {}); t.grid[k] = Math.max(2, Math.min(10, v || 4)); setLookTheme(t); renderTheme(); }
+function themePick(id){ const t = curTheme(); const d = themeDefaults(id); setLookTheme(Object.assign(t, { themeId:id, transparency:d.transparency, blurDp:d.blurDp, fadeTop:d.fadeTop, fadeBottom:d.fadeBottom })); renderTheme(); }
+
+function renderWallpaper(){
+  const own = lookWall();
+  const pics = DATA.wallpapers || [];
+  const opt = v => `<option value="">Välj bild…</option>` + pics.map(p => `<option value="${esc(p.id)}" ${v===p.id?'selected':''}>${esc(p.name)}</option>`).join('');
+  let head = '';
+  if (LOOK) {
+    head = `<div class="row" style="margin-bottom:16px"><label class="row"><input type="checkbox" ${own?'checked':''} onchange="setLookWall(this.checked ? (clone(SHARED.wallpaper) || {mode:'fixed',fileId:'',schedule:[],target:'both'}) : null);renderLook()"> Egen bakgrund för ${esc(phoneName(LOOK))}</label></div>`;
+    if (!own) { $('wallpaper').innerHTML = head + `<p class="muted">Följer ${SHARED.wallpaper ? 'den delade bakgrunden' : 'telefonens egna val'}.</p>`; return; }
+  }
+  const mode = own ? own.mode : 'none';
+  let body = `<div class="row" style="margin-bottom:16px"><div class="seg">
+    ${LOOK ? '' : `<button class="${mode==='none'?'on':''}" onclick="setLookWall(null);renderLook()">Telefonen bestämmer</button>`}
+    <button class="${mode==='fixed'?'on':''}" onclick="wallMode('fixed')">En bild</button>
+    <button class="${mode==='schedule'?'on':''}" onclick="wallMode('schedule')">Schema</button></div>
+    ${own ? `<select onchange="wallSet('target', this.value)">${[['both','Hem- och låsskärm'],['home','Bara hemskärm'],['lock','Bara låsskärm']].map(([v,l]) => `<option value="${v}" ${own.target===v?'selected':''}>${l}</option>`).join('')}</select>` : ''}</div>`;
+  if (mode === 'none') body += '<p class="muted">Bakgrunden ändras bara på telefonen.</p>';
+  if (mode === 'fixed') body += `<label class="row"><span class="lbl">Bild</span><select onchange="wallSet('fileId', this.value)">${opt(own.fileId)}</select></label><p class="muted">Eller tryck på en bild nedan.</p>`;
+  if (mode === 'schedule') {
+    body += (own.schedule || []).map((s, i) => `<div class="sched"><span class="lbl">Från</span><input type="time" value="${esc(s.from)}" onchange="schedSet(${i}, 'from', this.value)">
+      <select onchange="schedSet(${i}, 'fileId', this.value)">${opt(s.fileId)}</select>
+      <button class="iconbtn" style="width:32px;height:32px" onclick="schedDel(${i})">×</button></div>`).join('') +
+      `<button class="pill" onclick="schedAdd()">Lägg till tid</button><p class="muted">Telefonen byter bild vid varje tid, t.ex. en ljus bild från 07:00 och en mörk från 19:00.</p>`;
+  }
+  $('wallpaper').innerHTML = head + body;
+}
+function curWall(){ return clone(lookWall()) || { mode:'fixed', fileId:'', schedule:[], target:'both' }; }
+function wallMode(m){ const w = curWall(); w.mode = m;
+  if (m === 'schedule' && !(w.schedule || []).length) w.schedule = [{ from:'07:00', fileId:w.fileId || '' }, { from:'19:00', fileId:'' }];
+  setLookWall(w); renderLook(); }
+function wallSet(k, v){ const w = curWall(); w[k] = v; setLookWall(w); renderLook(); }
+function schedSet(i, k, v){ const w = curWall(); w.schedule[i][k] = v; setLookWall(w); renderLook(); }
+function schedAdd(){ const w = curWall(); w.schedule.push({ from:'12:00', fileId:'' }); setLookWall(w); renderLook(); }
+function schedDel(i){ const w = curWall(); w.schedule.splice(i, 1); setLookWall(w); renderLook(); }
+function pickImage(id){
+  const w = curWall();
+  if (w.mode === 'schedule') { const s = w.schedule.find(x => !x.fileId); if (s) s.fileId = id; else return toast('Välj bild i schemat ovan, eller lägg till en tid'); }
+  else { w.mode = 'fixed'; w.fileId = id; }
+  setLookWall(w); renderLook(); toast('Vald. Tryck Spara för att skicka till telefonen.');
+}
+
+function usedImages(){
+  const ids = new Set(); const add = w => { if (!w) return; if (w.fileId) ids.add(w.fileId); (w.schedule || []).forEach(s => s.fileId && ids.add(s.fileId)); };
+  add(SHARED.wallpaper); PHONES.forEach(p => add(phonePref(p.id, 'wallpaper'))); return ids;
+}
+function renderThumbs(){
+  const pics = DATA.wallpapers || []; const w = effWall(); const used = usedImages();
+  const sel = new Set(w ? [w.fileId, ...(w.schedule || []).map(s => s.fileId)].filter(Boolean) : []);
+  $('thumbs').innerHTML = pics.map(p => `<div class="thumb ${sel.has(p.id)?'sel':''}" style="${THUMBS[p.id] ? `background-image:url(${THUMBS[p.id]})` : ''}" onclick="pickImage('${esc(p.id)}')">
+      <button class="x" title="Ta bort bilden" onclick="event.stopPropagation();delImage('${esc(p.id)}', ${used.has(p.id)})">×</button>
+      <div class="nm">${esc(p.name)}<br><span class="muted">${size(p.size)}</span></div></div>`).join('')
+    || '<p class="muted">Inga bilder ännu. Ladda upp en, eller lägg bilder i Drive-mappen Bakgrundsbilder.</p>';
+}
+async function loadThumbs(){
+  for (const p of DATA && DATA.wallpapers || []) {
+    if (THUMBS[p.id]) continue;
+    try { const r = await api('adminFile', undefined, { params:{ id:p.id } }); if (r.data) THUMBS[p.id] = 'data:' + r.mime + ';base64,' + r.data; }
+    catch (_) { THUMBS[p.id] = ''; }
+    renderThumbs(); renderTheme();
+  }
+}
+function readImage(file){
+  return new Promise((ok, fail) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => {
+      // Krymp stora bilder så de håller sig under Apps Scripts gränser (längsta sida 3200 px).
+      const max = 3200, k = Math.min(1, max / Math.max(img.width, img.height));
+      if (k === 1 && file.size < 8e6 && /jpe?g|png|webp/.test(file.type)) { URL.revokeObjectURL(url); const fr = new FileReader(); fr.onload = () => ok({ mime:file.type, data:fr.result.split(',')[1] }); fr.onerror = fail; fr.readAsDataURL(file); return; }
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok({ mime:'image/jpeg', data:c.toDataURL('image/jpeg', 0.9).split(',')[1] });
+    };
+    img.onerror = () => fail(new Error('Kunde inte läsa bilden'));
+    img.src = url;
+  });
+}
+async function uploadImages(files){
+  for (const f of files) {
+    try {
+      toast('Laddar upp ' + f.name + '…');
+      const img = await readImage(f);
+      applyLists(await api('adminOp', { op:'uploadWallpaper', name:f.name.replace(/\.\w+$/, '') + (img.mime === 'image/jpeg' ? '.jpg' : f.name.match(/\.\w+$/)?.[0] || ''), mime:img.mime, data:img.data }));
+      toast(f.name + ' är uppladdad');
+    } catch (e) { toast(e.message, true); }
+  }
+  loadThumbs();
+}
+async function addFromDrive(){
+  const link = $('driveLink').value.trim(); if (!link) return;
+  try { applyLists(await api('adminOp', { op:'addWallpaperFromDrive', link })); $('driveLink').value = ''; toast('Bilden är kopierad till Bakgrundsbilder'); loadThumbs(); }
+  catch (e) { toast(e.message, true); }
+}
+async function delImage(id, used){
+  if (!window.confirm(used ? 'Bilden används som bakgrund. Ta bort den ändå? (Den hamnar i papperskorgen i Drive)' : 'Ta bort bilden? Den hamnar i papperskorgen i Drive.')) return;
+  try { applyLists(await api('adminOp', { op:'deleteWallpaper', id })); toast('Borttagen'); } catch (e) { toast(e.message, true); }
+}
+
+// ---------- Enheter ----------
+
+function versionOptions(v, inherit){
+  const vs = DATA.versions || [];
+  return (inherit ? '<option value="inherit">Som alla telefoner</option>' : '') +
+    `<option value="" >Senaste (ingen låsning)</option>` +
+    vs.map(x => `<option value="${x.versionCode}">Högst ${esc(x.versionName)} (b${x.versionCode})</option>`).join('');
+}
+function renderPhones(){
+  if (!PHONES.length) { $('phones').innerHTML = '<div class="card"><div class="empty">Ingen telefon har hört av sig än. När launchern är kopplad och har synkat syns den här.</div></div>'; return; }
+  $('phones').innerHTML = PHONES.map((p, i) => {
+    const layout = phonePref(p.id, 'layout') === 'own' ? 'own' : 'shared';
+    const upd = phonePref(p.id, 'update');
+    const behind = LATEST && p.versionCode && p.versionCode < LATEST.versionCode;
+    const pendingB = p.prefs && p.prefs.requestBackup, pendingR = p.prefs && p.prefs.restore;
+    const unsorted = DEVICES.filter(d => d.device === p.id);
+    const own = layout === 'own' && LAYOUTS[p.id] ? LAYOUTS[p.id].apps : LAYOUTS[''].apps;
+    const sorted = new Set(own.filter(a => a.tab || a.folder || a.hidden || a.dock).map(a => a.package));
+    const list = unsorted.filter(d => !sorted.has(d.package)).sort((a, b) => a.firstSeen < b.firstSeen ? 1 : -1);
+    const backups = (DATA.backups || []).filter(b => b.deviceId === p.id);
+    const updSel = upd == null ? 'inherit' : upd.maxVersionCode ? String(upd.maxVersionCode) : '';
+    return `<div class="phone">
+      <div class="hd"><div class="row">${statusDot(p)}<input value="${esc(phoneName(p.id))}" onchange="edit('${esc(p.id)}').name=this.value.trim();markDirty('phones');render()" title="Byt namn"></div>
+        <div class="row"><span class="muted">${p.seen ? 'Hördes av ' + ago(p.seen) : 'Aldrig hörts av'}</span>
+        <button class="pill" onclick="removePhone(${i})" title="Ta bort telefonen från listan">Ta bort</button></div></div>
+      <div class="stats">
+        <div class="stat"><div class="k">App-version</div><div class="v">${esc(p.appVersion || '–')} ${p.versionCode ? `<span class="muted">b${p.versionCode}</span>` : ''} ${behind ? '<span class="tag acc">äldre</span>' : p.versionCode ? '<span class="tag ok">senaste</span>' : ''}</div></div>
+        <div class="stat"><div class="k">Batteri</div><div class="v">${p.battery != null ? p.battery + ' %' : '–'} ${p.charging ? '⚡' : ''}</div></div>
+        <div class="stat"><div class="k">Android</div><div class="v">${esc(p.android || '–')}</div></div>
+        <div class="stat"><div class="k">Synkad</div><div class="v">${p.revision ? 'v' + p.revision : '–'} ${p.revision && p.revision >= REV ? '<span class="tag ok">aktuell</span>' : p.revision ? '<span class="tag acc">väntar</span>' : ''}</div></div>
+        <div class="stat"><div class="k">Osorterade</div><div class="v">${p.unsorted != null ? p.unsorted : '–'}</div></div>
+      </div>
+      ${list.length ? `<details><summary class="muted" style="cursor:pointer">Osorterade appar (${list.length}), nyaste först</summary><div style="margin:8px 0">${list.slice(0, 40).map(d =>
+        `<span class="tag" style="display:inline-block;margin:3px">${esc(d.name || d.package)}${Date.now() - new Date(d.firstSeen) < 7*864e5 ? ' · ny' : ''}</span>`).join('')}</div>
+        <button class="pill" onclick="SCOPE='${layout==='own'?esc(p.id):''}';setScope(SCOPE);FILTER='Utan flik';go('appar');render()">Sortera</button></details>` : ''}
+      <div class="setgrid" style="margin-top:14px">
+        <label><span class="lbl">Layout (flikar, mappar, docka)</span><select onchange="setLayout('${esc(p.id)}', this.value)">
+          <option value="shared" ${layout==='shared'?'selected':''}>Delad med alla telefoner</option><option value="own" ${layout==='own'?'selected':''}>Egen för den här telefonen</option></select></label>
+        <label><span class="lbl">Uppdateringar</span><select onchange="setPhoneUpdate('${esc(p.id)}', this.value)">${versionOptions(updSel, true)}</select></label>
+        <label><span class="lbl">Installera direkt</span><select ${upd==null?'disabled':''} onchange="setPhoneForce('${esc(p.id)}', this.value==='1')"><option value="0">Fråga först</option><option value="1" ${upd&&upd.force?'selected':''}>Tvinga uppdatering</option></select></label>
+        <label><span class="lbl">Utseende</span><div class="row"><span class="muted">${phonePref(p.id,'theme') ? 'Eget tema' : 'Delat tema'} · ${phonePref(p.id,'wallpaper') ? 'egen bakgrund' : 'delad bakgrund'}</span><button class="pill" onclick="LOOK='${esc(p.id)}';go('utseende');renderLook()">Ändra</button></div></label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="pill" onclick="requestBackup(${i})" ${pendingB?'disabled':''}>${pendingB ? 'Kopia beställd…' : 'Ta säkerhetskopia nu'}</button>
+        ${pendingR ? `<span class="tag acc">Återställer kopia vid nästa synk</span>` : ''}
+        ${pendingB || pendingR ? `<button class="pill" onclick="cancelPending(${i})">Avbryt</button>` : ''}
+        <span class="muted">${backups.length ? backups.length + ' kopior, senaste ' + ago(backups[0].created) : 'Inga kopior än'}</span>
+      </div>
+    </div>`;
+  }).join('');
+  // sätt valda värden i versionslistorna (enklare än att markera i strängen)
+  PHONES.forEach((p, i) => { const upd = phonePref(p.id, 'update'); const s = $('phones').querySelectorAll('.phone')[i].querySelectorAll('select')[1];
+    s.value = upd == null ? 'inherit' : upd.maxVersionCode ? String(upd.maxVersionCode) : ''; });
+}
+function setLayout(id, v){
+  edit(id).layout = v; markDirty('phones');
+  if (v === 'own' && !LAYOUTS[id]) toast('Telefonen får en kopia av den delade layouten när du sparar.');
+  render();
+}
+function setPhoneUpdate(id, v){
+  const cur = phonePref(id, 'update');
+  edit(id).update = v === 'inherit' ? null : { maxVersionCode: v ? Number(v) : null, force: !!(cur && cur.force) };
+  markDirty('phones'); render();
+}
+function setPhoneForce(id, f){ const cur = phonePref(id, 'update') || { maxVersionCode:null }; edit(id).update = Object.assign({}, cur, { force:f }); markDirty('phones'); render(); }
+async function op(body, msg){ try { applyLists(await api('adminOp', body)); if (msg) toast(msg); } catch (e) { toast(e.message, true); } }
+function requestBackup(i){ op({ op:'requestBackup', device:PHONES[i].id }, 'Beställd. Telefonen laddar upp en kopia vid nästa synk.'); }
+function cancelPending(i){ op({ op:'cancelPending', device:PHONES[i].id }, 'Avbrutet'); }
+function removePhone(i){
+  const p = PHONES[i];
+  if (!window.confirm('Ta bort ' + phoneName(p.id) + ' från listan? Den dyker upp igen om den synkar. Kopiorna ligger kvar.')) return;
+  op({ op:'removePhone', device:p.id }, 'Borttagen');
+}
+
+// ---------- Säkerhetskopior ----------
+
+function renderBackups(){
+  const list = DATA.backups || [];
+  if (!list.length) { $('backups').innerHTML = '<div class="empty">Inga kopior än. Telefonen laddar upp kopior när appen har stöd för det, eller när du trycker Ta säkerhetskopia under Enheter.</div>'; return; }
+  const sum = s => s ? Object.keys(s).map(k => ({ pages:'sidor', widgets:'widgetar', apps:'appar', folders:'mappar' }[k] ? s[k] + ' ' + { pages:'sidor', widgets:'widgetar', apps:'appar', folders:'mappar' }[k] : k + ': ' + s[k])).join(', ') : '';
+  $('backups').innerHTML = `<table class="tbl"><tr><th>Namn</th><th>Telefon</th><th>Tagen</th><th class="hide-sm">Innehåll</th><th></th></tr>` + list.map((b, i) => `<tr>
+    <td><input value="${esc(b.name)}" placeholder="Automatisk" onchange="op({op:'renameBackup', id:'${esc(b.id)}', name:this.value}, this.value ? 'Sparas för alltid' : 'Namn borttaget')" style="width:100%"></td>
+    <td>${esc(phoneName(b.deviceId))}</td><td>${when(b.created)}</td><td class="hide-sm muted">${esc(sum(b.summary))} ${size(b.size)}</td>
+    <td><div class="row" style="flex-wrap:nowrap">
+      <select onchange="if(this.value)restoreTo(${i}, this.value);this.value=''"><option value="">Återställ till…</option>${PHONES.map(p => `<option value="${esc(p.id)}">${esc(phoneName(p.id))}</option>`).join('')}</select>
+      <button class="iconbtn" style="width:34px;height:34px" title="Ladda ner" onclick="downloadBackup(${i})">⤓</button>
+      <button class="iconbtn" style="width:34px;height:34px" title="Ta bort" onclick="delBackup(${i})">×</button></div></td></tr>`).join('') + '</table>';
+}
+function restoreTo(i, id){
+  const b = DATA.backups[i];
+  if (!window.confirm('Ersätta layouten på ' + phoneName(id) + ' med kopian från ' + when(b.created) + '? Telefonen gör det vid nästa synk.')) return;
+  op({ op:'restoreBackup', id:b.id, device:id }, 'Återställningen är beställd');
+}
+async function downloadBackup(i){
+  const b = DATA.backups[i];
+  try {
+    const r = await api('adminFile', undefined, { params:{ id:b.id } });
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type:'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'gk-kopia-' + (b.name || b.created.slice(0, 10)) + '.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { toast(e.message, true); }
+}
+function delBackup(i){
+  if (!window.confirm('Ta bort kopian? Den hamnar i papperskorgen i Drive.')) return;
+  op({ op:'deleteBackup', id:DATA.backups[i].id }, 'Borttagen');
+}
+
+// ---------- Versioner ----------
+
+function renderVersions(){
+  const u = SHARED.update || { maxVersionCode:null, force:false };
+  $('updatePolicy').innerHTML = `<label><span class="lbl">Version</span><select id="sharedMax" onchange="SHARED.update=Object.assign({},SHARED.update,{maxVersionCode:this.value?Number(this.value):null});markDirty('update');render()">${versionOptions()}</select></label>
+    <label><span class="lbl">Installera</span><select onchange="SHARED.update=Object.assign({},SHARED.update,{force:this.value==='1'});markDirty('update');render()"><option value="0">Fråga på telefonen</option><option value="1" ${u.force?'selected':''}>Tvinga uppdatering direkt</option></select></label>`;
+  $('sharedMax').value = u.maxVersionCode ? String(u.maxVersionCode) : '';
+  const vs = DATA.versions || [];
+  $('versions').innerHTML = vs.length ? `<table class="tbl"><tr><th>Version</th><th class="hide-sm">Datum</th><th>Telefoner</th><th>Vad är nytt</th></tr>` + vs.map(v => {
+    const on = PHONES.filter(p => p.versionCode === v.versionCode).map(p => phoneName(p.id));
+    const locked = u.maxVersionCode && v.versionCode > u.maxVersionCode;
+    return `<tr><td><b>${esc(v.versionName)}</b> <span class="muted">b${v.versionCode}</span><br><span class="pkg">${size(v.size)}</span>
+      ${v === vs[0] ? ' <span class="tag ok">senaste</span>' : ''}${locked ? ' <span class="tag bad">spärrad</span>' : ''}</td>
+      <td class="hide-sm muted">${when(v.updated)}</td><td>${on.length ? esc(on.join(', ')) : '<span class="muted">–</span>'}</td>
+      <td><textarea placeholder="Release notes…" onchange="NOTES[${v.versionCode}]=this.value;markDirty('notes')">${esc(v.versionCode in NOTES ? NOTES[v.versionCode] : v.notes)}</textarea></td></tr>`;
+  }).join('') + '</table>' : '<div class="empty">Inga APK:er i Drive-mappen</div>';
+}
+
+// ---------- Logg ----------
+
+function renderLog(){
+  const devs = [...new Set((DATA.log || []).map(l => l.device))];
+  const cur = $('logDev').value;
+  $('logDev').innerHTML = '<option value="">Alla telefoner</option>' + devs.map(d => `<option value="${esc(d)}">${esc(phoneName(d))}</option>`).join('');
+  $('logDev').value = devs.includes(cur) ? cur : '';
+  const lv = $('logLevel').value, dv = $('logDev').value;
+  const list = (DATA.log || []).filter(l => (!lv || l.level === lv) && (!dv || l.device === dv));
+  $('log').innerHTML = list.length ? list.map(l => `<div class="logrow"><div class="hd" onclick="this.nextElementSibling&&this.nextElementSibling.classList.toggle('hidden')">
+      <span class="tag ${(LEVEL[l.level]||LEVEL.info)[1]}">${(LEVEL[l.level]||LEVEL.info)[0]}</span><span class="muted">${when(l.time)}</span>
+      <span class="muted">${esc(phoneName(l.device))}</span>${l.tag ? `<span class="tag">${esc(l.tag)}</span>` : ''}<span>${esc(l.message)}</span></div>
+      ${l.detail ? `<pre class="hidden">${esc(l.detail)}</pre>` : ''}</div>`).join('')
+    : '<div class="empty">Inget i loggen' + (lv || dv ? ' med det filtret' : '') + '</div>';
+}
+function clearLog(){ if (window.confirm('Tömma hela loggen?')) op({ op:'clearLog' }, 'Loggen är tömd'); }
+
+// ---------- Ändra appar och mappar ----------
 
 function setTab(i, t){ markDirty();
   const a = S.apps[i];
@@ -450,38 +1002,55 @@ function setDock(i, v){ markDirty();
   if (k) S.apps.forEach((a,j) => { if (j!==i && a.dock===k) a.dock=null; }); // en app per plats
   S.apps[i].dock = k; render();
 }
-function addFolder(){ markDirty();
+function addFolder(){
   const name = $('newFolder').value.trim(); if (!name) return;
   if (S.folders.some(f => f.name === name)) return toast('Det finns redan en mapp som heter så', true);
-  S.folders.push({ name, tab: $('newFolderTab').value || S.tabs[0] }); $('newFolder').value=''; render();
+  markDirty(); S.folders.push({ name, tab: $('newFolderTab').value || S.tabs[0] }); $('newFolder').value=''; render();
 }
-function renameFolder(i, v){ markDirty();
+function renameFolder(i, v){
   const name = v.trim(), old = S.folders[i].name;
   if (!name || S.folders.some((f,j) => j!==i && f.name===name)) { toast('Ogiltigt eller upptaget namn', true); return render(); }
-  S.folders[i].name = name; S.apps.forEach(a => { if (a.folder===old) a.folder=name; }); render();
+  markDirty(); S.folders[i].name = name; S.apps.forEach(a => { if (a.folder===old) a.folder=name; }); render();
 }
 function delFolder(i){ markDirty(); const name=S.folders[i].name; S.folders.splice(i,1); S.apps.forEach(a=>{ if(a.folder===name) a.folder=null; }); render(); }
-function moveFolder(i,d){ markDirty(); const j=i+d; if(j<0||j>=S.folders.length) return; [S.folders[i],S.folders[j]]=[S.folders[j],S.folders[i]]; render(); }
-function addManual(){ markDirty();
+function moveFolder(i,d){ const j=i+d; if(j<0||j>=S.folders.length) return; markDirty(); [S.folders[i],S.folders[j]]=[S.folders[j],S.folders[i]]; render(); }
+function addManual(){
   const pkg=$('manualPkg').value.trim(); if(!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/.test(pkg)) return toast('Ogiltigt paketnamn', true);
   if (S.apps.some(a => a.package===pkg)) return toast('Appen finns redan i listan', true);
-  S.apps.push({ package:pkg, profile:'any', name:'', tab:FILTER && S.tabs.includes(FILTER) ? FILTER : null, dock:null, hidden:false, group:null, folder:null });
+  markDirty(); S.apps.push({ package:pkg, profile:'any', name:'', tab:FILTER && S.tabs.includes(FILTER) ? FILTER : null, dock:null, hidden:false, group:null, folder:null });
   $('manualPkg').value=''; render();
 }
 
+// ---------- Spara ----------
+
 async function save(){
+  if (!isDirty()) return toast('Inget att spara');
   const btn=$('saveBtn'); btn.disabled=true;
-  const settings={}; S.settingsRows.forEach(r => settings[r.key]=r.value);
   try {
-    const r = await call('adminSave', KEY, { apps:S.apps, folders:S.folders, settings });
-    apply(r); $('dirtyDot').classList.add('hidden'); toast('Sparat. Telefonen hämtar ändringen vid nästa synk.');
-  } catch(e){ toast(e.message || 'Kunde inte spara', true); }
+    // Telefoner som får egen layout först, så att servern hinner kopiera den delade.
+    const main = {};
+    if (DIRTY_PARTS.has('phones')) main.phones = EDITS;
+    for (const part of DIRTY_PARTS) {
+      if (!part.startsWith('apps:') || part === 'apps:') continue;
+      const id = part.slice(5);
+      if (!LAYOUTS[id]) continue;
+      await api('adminSave', { scope:id, apps:LAYOUTS[id].apps, folders:LAYOUTS[id].folders });
+    }
+    if (DIRTY_PARTS.has('apps:')) { main.apps = LAYOUTS[''].apps; main.folders = LAYOUTS[''].folders; }
+    if (DIRTY_PARTS.has('settings')) { main.settings = {}; S.settingsRows.forEach(r => main.settings[r.key] = r.value); }
+    if (DIRTY_PARTS.has('theme')) main.theme = SHARED.theme;
+    if (DIRTY_PARTS.has('wallpaper')) main.wallpaper = SHARED.wallpaper;
+    if (DIRTY_PARTS.has('update')) main.update = SHARED.update;
+    if (DIRTY_PARTS.has('notes')) main.versionNotes = NOTES;
+    const r = await api('adminSave', main);
+    apply(r); toast('Sparat. Telefonerna hämtar ändringen vid nästa synk.');
+  } catch(e){ toast(e.message || 'Kunde inte spara', true); if (e.loggedOut) showLogin(); }
   btn.disabled=false;
 }
 
-if (KEY) load();
+if (KEY) load(); else $('login').classList.remove('hidden');
 
-window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
 </body>
 </html>
