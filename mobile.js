@@ -36,8 +36,8 @@ const GROUPS = [
   ], note:'Med ett kort bakom dockan dras lådan upp ur kortet och får samma färg och täckning. Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
-    { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
-    { k:'blurDp', label:'Oskärpa bakom lådan', type:'range', core:true, min:0, max:40, step:2, unit:' dp' },
+    { k:'drawerTransparency', label:'Genomskinlighet', lockDock:'kortets täckning', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
+    { k:'blurDp', label:'Oskärpa bakom lådan', lockDock:'dockans oskärpa', type:'range', core:true, min:0, max:40, step:2, unit:' dp' },
     { k:'grid.drawerCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
     { k:'grid.drawerRows', label:'Rader', type:'num', core:true, min:4, max:8 },
     { k:'grid.drawerLabels', label:'Visa appnamn', type:'bool' },
@@ -107,6 +107,7 @@ function field(it, t){
   const arg = x => typeof x === 'string' ? `'${x}'` : x;
   const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
   const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
+  if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen') return `<label><span class="lbl">${esc(it.label)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
   let ctl;
   switch (it.type) {
     case 'seg': ctl = `<div class="seg">${it.opts.map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" onclick="mobSet('${it.k}', ${arg(x)})">${l}</button>`).join('')}</div>`; break;
