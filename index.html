@@ -287,6 +287,10 @@
     <section data-view="versioner" class="hidden">
       <h1>Versioner</h1>
       <div class="card">
+        <h2><span class="ic">⚒</span>Bygg APK</h2>
+        <div id="build"></div>
+      </div>
+      <div class="card">
         <h2><span class="ic">⇪</span>Uppdateringar till alla telefoner</h2>
         <div class="setgrid" id="updatePolicy"></div>
         <p class="muted" style="margin-bottom:0">Android kan inte installera en äldre version ovanpå en nyare. Att låsa versionen stoppar nya uppdateringar. Behöver du gå tillbaka bygger jag om den gamla versionen med ett nytt nummer.</p>
@@ -341,7 +345,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.4';
+const PAGE_VERSION = '2026-12-12.5';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -499,7 +503,7 @@ function apply(r){
 
 /** Uppdaterar listor efter en enskild åtgärd utan att kasta osparade ändringar. */
 function applyLists(r){
-  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; DATA.log = r.log; DATA.versions = r.versions;
+  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions;
   const keepEdits = EDITS; PHONES = r.phones || []; DATA.phones = PHONES; EDITS = keepEdits;
   render();
 }
@@ -550,7 +554,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 
 function render(){
   renderScopes(); renderFilters(); renderApps(); renderFolders(); renderSettings(); renderKpis(); renderOverview();
-  renderLook(); renderPhones(); renderBackups(); renderVersions(); renderLog();
+  renderLook(); renderPhones(); renderBackups(); renderVersions(); renderBuild(); renderLog();
 }
 function go(v){
   VIEW = v;
@@ -558,6 +562,7 @@ function go(v){
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
   window.scrollTo(0, 0);
   if (v === 'utseende') loadThumbs();
+  if (v === 'versioner') refreshBuild();
 }
 document.querySelectorAll('#nav a').forEach(a => a.onclick = () => go(a.dataset.v));
 
@@ -967,6 +972,59 @@ function renderVersions(){
       <td class="hide-sm muted">${when(v.updated)}</td><td>${on.length ? esc(on.join(', ')) : '<span class="muted">–</span>'}</td>
       <td><textarea placeholder="Release notes…" onchange="NOTES[${v.versionCode}]=this.value;markDirty('notes')">${esc(v.versionCode in NOTES ? NOTES[v.versionCode] : v.notes)}</textarea></td></tr>`;
   }).join('') + '</table>' : '<div class="empty">Inga APK:er i Drive-mappen</div>';
+}
+
+// ---------- Bygg APK ----------
+
+let BUILD = null, BUILD_TIMER = null;
+function renderBuild(){
+  const has = DATA.build && DATA.build.hasToken;
+  if (!has) {
+    $('build').innerHTML = `<p class="muted" style="margin-top:-8px">Knappen startar ett nytt bygge på GitHub av det senaste i appen (cirka 4 minuter). Den färdiga APK:n kopieras till Drive-mappen så att telefonerna hittar den.</p>
+      <p class="muted">Skapa först en <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="color:var(--acc)">fine-grained token</a> på GitHub: bara repot <b>GruteK/gk-launcher</b>, behörigheterna <b>Contents: Read and write</b> och <b>Actions: Read</b>. Klistra in den här.</p>
+      <div class="row"><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:220px"><button class="accent pill" onclick="saveToken()">Spara token</button></div>`;
+    return;
+  }
+  const b = BUILD, run = b && b.run;
+  const running = run && run.status !== 'completed';
+  const state = !b ? '<span class="muted">Hämtar status…</span>'
+    : !run ? '<span class="muted">Inga byggen än</span>'
+    : running ? `<span class="tag acc">Bygger b${run.number}…</span> <span class="muted">startade ${ago(run.created)}</span>`
+    : run.conclusion === 'success' ? `<span class="tag ok">b${run.number} klar</span> <span class="muted">${ago(run.updated)}</span>`
+    : `<span class="tag bad">b${run.number} misslyckades</span> <span class="muted">${ago(run.updated)}</span>`;
+  const ahead = b && b.ahead != null ? (b.ahead ? `${b.ahead} ${b.ahead === 1 ? 'ändring' : 'ändringar'} sedan senaste bygget` : 'Inget nytt sedan senaste bygget') : '';
+  const rel = b && b.latestRelease;
+  $('build').innerHTML = `<div class="row" style="margin-bottom:12px">
+      <button class="accent pill" id="buildBtn" onclick="buildApk()" ${running || (b && b.ahead === 0) ? 'disabled' : ''}>${running ? 'Bygger…' : 'Bygg APK'}</button>
+      ${state} ${run ? `<a href="${esc(run.url)}" target="_blank" rel="noopener" class="muted">Visa på GitHub</a>` : ''}</div>
+    <p class="muted" style="margin:0">${esc(ahead)}${rel ? ` · Senaste release: ${esc(rel.apk || rel.tag)}` : ''}${b && b.synced && !b.synced.already ? ' · kopierad till Drive nu' : ''}${b && b.syncError ? ' · kunde inte kopiera till Drive: ' + esc(b.syncError) : ''}</p>
+    <p style="margin:10px 0 0"><button class="pill" onclick="if(confirm('Ta bort GitHub-token?'))saveToken('')">Byt token</button></p>`;
+}
+async function refreshBuild(){
+  if (!DATA || !DATA.build || !DATA.build.hasToken) return;
+  try {
+    const before = BUILD && BUILD.run && BUILD.run.status;
+    BUILD = (await api('adminOp', { op:'buildStatus' })).build;
+    if (BUILD.synced && !BUILD.synced.already) { toast(BUILD.synced.name + ' finns nu i Drive'); const r = await api('adminOp', { op:'syncRelease' }); applyLists(r); }
+    else if (before && before !== 'completed' && BUILD.run && BUILD.run.status === 'completed') toast(BUILD.run.conclusion === 'success' ? 'Bygget är klart' : 'Bygget misslyckades', BUILD.run.conclusion !== 'success');
+  } catch (e) { BUILD = { run:null, ahead:null }; toast(e.message, true); }
+  renderBuild();
+  clearTimeout(BUILD_TIMER);
+  if (BUILD && BUILD.run && BUILD.run.status !== 'completed') BUILD_TIMER = setTimeout(refreshBuild, 15000);
+}
+async function buildApk(){
+  if (!window.confirm('Bygga en ny APK av det senaste i appen?')) return;
+  const btn = $('buildBtn'); if (btn) btn.disabled = true;
+  try { BUILD = (await api('adminOp', { op:'buildApk' })).build; toast('Bygget har startat, det tar cirka 4 minuter'); }
+  catch (e) { toast(e.message, true); }
+  renderBuild();
+  clearTimeout(BUILD_TIMER); BUILD_TIMER = setTimeout(refreshBuild, 15000);
+}
+async function saveToken(v){
+  const token = v !== undefined ? v : ($('ghToken').value || '').trim();
+  if (v === undefined && !token) return toast('Klistra in en token först', true);
+  try { applyLists(await api('adminOp', { op:'setGithubToken', token })); toast(token ? 'Token sparad' : 'Token borttagen'); BUILD = null; refreshBuild(); }
+  catch (e) { toast(e.message, true); }
 }
 
 // ---------- Logg ----------
