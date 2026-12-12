@@ -8,7 +8,7 @@
 'use strict';
 
 // Alla inställningar. core = finns alltid när webben styr (Utseendes fält), annars valfria.
-const DRAWER_COLORS = [['#0E1E24','Djup teal'],['#1C1F22','Grafit'],['#000000','Svart'],['#14213D','Marin'],['#2A1B3D','Plommon'],['#1E2A1E','Skog'],['#3A2A1A','Brons'],['#FFFFFF','Vit']];
+const DRAWER_COLORS = [['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']];
 const GROUPS = [
   { id:'tema', title:'Tema', ic:'◐', items:[
     { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit']] },
