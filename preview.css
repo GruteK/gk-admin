@@ -158,3 +158,4 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 #pvPanel .card { display:block; }
 .pv-wrap.live .grid2 { grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); align-items:start; }
 @media (max-width:980px){ .pv-wrap, .pv-wrap.live { grid-template-columns:1fr; } }
+.pv-dockcard { position:absolute; left:0; right:0; bottom:0; pointer-events:none; }
