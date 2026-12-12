@@ -175,7 +175,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.17">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.18">
 </head>
 <body>
 
@@ -380,7 +380,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.17';
+const PAGE_VERSION = '2026-12-12.18';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1230,7 +1230,7 @@ if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="mobile.js?v=2026-12-12.17"></script>
-<script src="preview.js?v=2026-12-12.17"></script>
+<script src="mobile.js?v=2026-12-12.18"></script>
+<script src="preview.js?v=2026-12-12.18"></script>
 </body>
 </html>
