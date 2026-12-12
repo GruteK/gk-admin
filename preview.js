@@ -156,6 +156,8 @@ function buildModel(){
     returnAnimation: (W_('returnAnimation') || P.return_anim || 'ZOOMA').toUpperCase(),
     animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'NOTISER').toUpperCase(),
     blur: W_('blur') ?? P.blur ?? true,
+    // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
+    dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockOpacity: W_('dockOpacity') ?? P.dock_opacity ?? 95, dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
     folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
     folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null,
@@ -215,7 +217,14 @@ function theme(){
   const fFactor = ui.folderTransparency != null ? (1 - ui.folderTransparency / 100) / Math.max(0.05, 1 - b.defTr / 100) : factor;
   const fc = ui.folderColor ? hexColor(ui.folderColor) : argb(b.card);
   T.folder = { r:fc.r, g:fc.g, b:fc.b, a: Math.max(0, Math.min(1, argb(b.card).a * fFactor)) };
-  T.blurOn = ui.blur && ui.blurDp > 0;
+  T.dockCard = ui.dockStyle === 'webb' || ui.dockStyle === 'lada';
+  if (T.dockCard) {
+    const da = Math.max(0, Math.min(1, ui.dockOpacity / 100));
+    T.sheet = ui.dockStyle === 'webb' ? { r:0x16, g:0x16, b:0x17, a:da } : Object.assign({}, T.sheet, { a:da });
+    if (ui.dockStyle === 'webb') T.sheetBorder = { r:0x2A, g:0x2A, b:0x2D, a:1 };
+  }
+  T.blurPx = T.dockCard ? ui.dockBlurDp : ui.blurDp;
+  T.blurOn = ui.blur && T.blurPx > 0;
   T.ts = ui.textScale; T.is = ui.iconScale; T.speed = ui.animationSpeed || 1;
   return T;
 }
@@ -250,6 +259,8 @@ function homeLayout(){
   const cell = (W - 24) / ui.homeCols;
   return { dockH, dotsH, bottom, pagerTop, pagerH, cell };
 }
+// Där lådan börjar när den dras upp: dockans överkant om dockan har kort, annars skärmens nederkant.
+function closedY(){ return T && T.dockCard && PV.m && PV.m.dock.length ? H - homeLayout().bottom - 8 : H; }
 
 function renderAll(){
   if (!scr) return;
@@ -288,6 +299,9 @@ function renderAll(){
     const dots = E('div', 'pv-dots', `top:${L.pagerTop + L.pagerH}px`); dots.id = 'pvDots';
     for (let i = 0; i < m.pages; i++) dots.appendChild(E('i'));
     home.appendChild(dots);
+  }
+  if (m.dock.length && T.dockCard) {
+    home.appendChild(E('div', 'pv-dockcard', `top:${H - L.bottom - 8}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0`));
   }
   if (m.dock.length) {
     const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px`);
@@ -531,8 +545,9 @@ function setSheet(y){
   const a = ui.swipeAnimation;
   if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
   else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
-  else { sh.style.transform = `translateY(${PV.sheetY}px)`; sh.style.opacity = 1; }
-  const blur = T.blurOn ? `blur(${(p * ui.blurDp).toFixed(1)}px)` : '';
+  else { sh.style.transform = `translateY(${OPEN_Y + (1 - p) * (closedY() - OPEN_Y)}px)`; sh.style.opacity = 1; }
+  if (T.dockCard) { const o = Math.min(1, p * 1.6); sh.querySelectorAll(':scope > *').forEach(c => c.style.opacity = o); }
+  const blur = T.blurOn ? `blur(${(p * T.blurPx).toFixed(1)}px)` : '';
   home.style.filter = blur;
   home.style.transform = a === 'DJUP' && p > 0 ? `scale(${1 - 0.08 * p})` : '';
   if (PV.sheetY >= H && document.activeElement && document.activeElement.id === 'pvSearch') document.activeElement.blur();
@@ -995,11 +1010,13 @@ function renderPanel(){
       <label><span class="lbl">Bakgrund</span>${sel('background', ENUMS.background, ui.background)}</label>
       <label class="full"><span class="lbl">Accentfärg</span><div class="swatches">${PV_ACCENTS.map(([c, l]) => `<button class="sw ${ui.accent === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="pvTry('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('accent', this.value.toUpperCase())"></div></label>
       ${rng('transparency', 'Genomskinlighet kort', ui.transparency, 0, 100, ' %')}
-      ${rng('blurDp', 'Oskärpa bakom lådan', ui.blurDp, 0, 40, ' dp')}
+      ${rng(ui.dockStyle !== 'ingen' ? 'dockBlurDp' : 'blurDp', 'Oskärpa bakom lådan', ui.dockStyle !== 'ingen' ? ui.dockBlurDp : ui.blurDp, 0, 40, ' dp')}
       <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
       <label><span class="lbl">Mappens form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
       <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
       <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
+      <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
+      ${rng('dockOpacity', 'Dockkortets täckning', ui.dockOpacity, 0, 100, ' %', ui.dockStyle === 'ingen')}
       <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
       <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
