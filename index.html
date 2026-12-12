@@ -163,12 +163,19 @@
   .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
   @media (max-width:900px){ .themewrap { grid-template-columns:1fr; } .tbl .hide-sm { display:none; } }
   .verbox { display:inline-flex; align-items:center; gap:6px; }
+  .vipbox { display:inline-flex; align-items:center; gap:10px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--muted); cursor:pointer; white-space:nowrap; }
+  .vipbox b { color:var(--ink); font-weight:700; }
+  .vipbox .star { color:#E8C468; }
+  .vipbox .old { color:#FF9E7A; }
+  .vipbox .ok { color:var(--ok); }
+  .vipbtn.on { color:#E8C468; border-color:#E8C468; }
+  @media (max-width:720px){ .vipbox { order:4; font-size:11px; padding:5px 10px; } .vipbox .nm { display:none; } }
   .ver.new { color:#39ff6a; font-weight:800; text-shadow:0 0 6px #39ff6a, 0 0 14px rgba(57,255,106,.7); animation:glow 1.6s ease-in-out infinite alternate; }
   .vercheck { width:30px; height:30px; padding:0; border-radius:50%; border:1px solid #39ff6a; color:#39ff6a; font-weight:900; background:rgba(57,255,106,.08); box-shadow:0 0 10px rgba(57,255,106,.6); }
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.12">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.13">
 </head>
 <body>
 
@@ -216,6 +223,7 @@
       <a data-v="logg">Logg</a>
       <a data-v="koppling">Koppling</a>
     </div>
+    <span id="vipBox" class="vipbox hidden" onclick="go('enheter')" title="Min telefon"></span>
     <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
     <button class="pill" onclick="logout()">Logga ut</button>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
@@ -373,7 +381,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.12';
+const PAGE_VERSION = '2026-12-12.13';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -552,6 +560,31 @@ function setScope(v){ SCOPE = v; S.apps = LAYOUTS[v].apps; S.folders = LAYOUTS[v
 
 // ---------- Ny version ----------
 
+// Min telefon (VIP): batteri, appversion och senaste version i toppraden.
+function vipPhone(){ return PHONES.find(p => p.prefs && p.prefs.vip); }
+function renderVip(){
+  const p = vipPhone(), box = $('vipBox');
+  if (!p) { box.classList.add('hidden'); return; }
+  const bat = p.battery == null ? '–' : p.battery + ' %' + (p.charging ? ' ⚡' : '');
+  const ver = p.appVersion ? p.appVersion + (p.versionCode ? ' b' + p.versionCode : '') : '–';
+  const behind = LATEST && p.versionCode && p.versionCode < LATEST.versionCode;
+  const latest = LATEST ? LATEST.versionName + ' b' + LATEST.versionCode : '–';
+  box.innerHTML = `<span class="star">★</span><span class="nm">${esc(phoneName(p.id))}</span>${statusDot(p)}<span>🔋 <b>${esc(bat)}</b></span>`
+    + `<span>App <b class="${behind ? 'old' : 'ok'}">${esc(ver)}</b></span>`
+    + (behind ? `<span>Nyaste <b>${esc(latest)}</b></span>` : `<span class="ok" title="Senaste versionen">✓</span>`);
+  box.title = 'Min telefon: ' + phoneName(p.id) + (p.seen ? ', hördes av ' + ago(p.seen) : '') + (behind ? '. Nyaste version: ' + latest : '. Har senaste versionen');
+  box.classList.remove('hidden');
+}
+function setVip(i){
+  const p = PHONES[i], on = !(p.prefs && p.prefs.vip);
+  op({ op:'setVip', device:p.id, vip:on }, on ? phoneName(p.id) + ' är din telefon nu' : 'Inte längre din telefon');
+}
+let VIP_AUTO = false;
+function autoVip(){
+  // Bara en telefon och ingen vald: det är ägarens egen.
+  if (VIP_AUTO || vipPhone() || PHONES.length !== 1) return;
+  VIP_AUTO = true; op({ op:'setVip', device:PHONES[0].id, vip:true });
+}
 function renderVersion(){
   $('rev').textContent = 'v' + REV;
   $('rev').classList.toggle('new', !!NEWER);
@@ -588,6 +621,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 function render(){
   renderScopes(); renderFilters(); renderApps(); renderFolders(); renderSettings(); renderKpis(); renderOverview();
   renderLook(); renderPhones(); renderBackups(); renderVersions(); renderBuild(); renderLog();
+  renderVip(); autoVip();
   if (window.renderMobile) renderMobile();
   if (window.pvRefresh) pvRefresh();
 }
@@ -929,6 +963,7 @@ function renderPhones(){
     return `<div class="phone">
       <div class="hd"><div class="row">${statusDot(p)}<input value="${esc(phoneName(p.id))}" onchange="edit('${esc(p.id)}').name=this.value.trim();markDirty('phones');render()" title="Byt namn"></div>
         <div class="row"><span class="muted">${p.seen ? 'Hördes av ' + ago(p.seen) : 'Aldrig hörts av'}</span>
+        <button class="pill vipbtn ${p.prefs && p.prefs.vip ? 'on' : ''}" onclick="setVip(${i})" title="Visa telefonen i toppraden">★ ${p.prefs && p.prefs.vip ? 'Min telefon' : 'Gör till min'}</button>
         <button class="pill" onclick="removePhone(${i})" title="Ta bort telefonen från listan">Ta bort</button></div></div>
       <div class="stats">
         <div class="stat"><div class="k">App-version</div><div class="v">${esc(p.appVersion || '–')} ${p.versionCode ? `<span class="muted">b${p.versionCode}</span>` : ''} ${behind ? '<span class="tag acc">äldre</span>' : p.versionCode ? '<span class="tag ok">senaste</span>' : ''}</div></div>
@@ -1195,7 +1230,7 @@ if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="mobile.js?v=2026-12-12.12"></script>
-<script src="preview.js?v=2026-12-12.12"></script>
+<script src="mobile.js?v=2026-12-12.13"></script>
+<script src="preview.js?v=2026-12-12.13"></script>
 </body>
 </html>
