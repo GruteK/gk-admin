@@ -175,7 +175,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-12.15">
+<link rel="stylesheet" href="preview.css?v=2026-12-12.16">
 </head>
 <body>
 
@@ -380,7 +380,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-12.15';
+const PAGE_VERSION = '2026-12-12.16';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -569,6 +569,7 @@ function renderVip(){
   const behind = LATEST && p.versionCode && p.versionCode < LATEST.versionCode;
   const latest = LATEST ? LATEST.versionName + ' b' + LATEST.versionCode : '–';
   box.innerHTML = `<span class="star">★</span><span class="nm">${esc(phoneName(p.id))}</span>${statusDot(p)}<span>🔋 <b>${esc(bat)}</b></span>`
+    + (p.android ? `<span>Android <b>${esc(String(p.android).replace(/\s*\(SDK.*\)/, ''))}</b></span>` : '')
     + `<span>App <b class="${behind ? 'old' : 'ok'}">${esc(ver)}</b></span>`
     + (behind ? `<span>Nyaste <b>${esc(latest)}</b></span>` : `<span class="ok" title="Senaste versionen">✓</span>`);
   box.title = 'Min telefon: ' + phoneName(p.id) + (p.seen ? ', hördes av ' + ago(p.seen) : '') + (behind ? '. Nyaste version: ' + latest : '. Har senaste versionen');
@@ -1229,7 +1230,7 @@ if (KEY) load(); else showLogin();
 
 window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 </script>
-<script src="mobile.js?v=2026-12-12.15"></script>
-<script src="preview.js?v=2026-12-12.15"></script>
+<script src="mobile.js?v=2026-12-12.16"></script>
+<script src="preview.js?v=2026-12-12.16"></script>
 </body>
 </html>
