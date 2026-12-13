@@ -160,7 +160,7 @@ function buildModel(){
     dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockOpacity: W_('dockOpacity') ?? P.dock_opacity ?? 95, dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
     folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
-    folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null,
+    folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null, folderBlurDp: W_('folderBlurDp') ?? P.folder_blur_dp ?? 0,
     background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
@@ -619,6 +619,8 @@ function openOverlay(kind, el, opts){
   const l = layer(); l.innerHTML = ''; l.style.pointerEvents = 'auto'; PV.overlay = kind;
   const scrim = E('div', 'pv-abs', opts && opts.dim ? `background:rgba(0,0,0,${opts.dim})` : '');
   scrim.addEventListener('pointerdown', e => { if (e.target === scrim) { e.stopPropagation(); closeOverlay(); } });
+  // Oskärpa bakom (app 0.9.16 folderBlurDp): tonas in med scrimmen på 220 ms och ut på 150 ms.
+  if (opts && opts.blur) { scrim.style.backdropFilter = `blur(${opts.blur}px)`; scrim.style.webkitBackdropFilter = `blur(${opts.blur}px)`; }
   scrim.appendChild(el); l.appendChild(scrim);
   const ms = 220 / T.speed;
   el.animate([{ opacity:0, transform:`scale(${(opts && opts.from) || 0.85})` }, { opacity:1, transform:'scale(1)' }], { duration: ms, easing:'cubic-bezier(.4,0,.2,1)' });
@@ -773,7 +775,7 @@ function openFolder(name){
     list.appendChild(row);
   }
   box.appendChild(list);
-  openOverlay('folder', box, { dim:0.45 });
+  openOverlay('folder', box, { dim:0.45, blur: PV.m.ui.blur && PV.m.ui.folderBlurDp > 0 ? PV.m.ui.folderBlurDp : 0 });
   box.style.top = Math.max(60, (H - box.offsetHeight) / 2) + 'px';
 }
 
@@ -1046,6 +1048,7 @@ function renderPanel(){
       <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
       <label><span class="lbl">Mappens form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
       <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
+      ${rng('folderBlurDp', 'Oskärpa bakom öppen mapp', ui.folderBlurDp, 0, 40, ' dp')}
       <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
       <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
       <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
