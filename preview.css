@@ -177,3 +177,7 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-weather { display:flex; flex-direction:column; justify-content:center; padding:10px 16px; gap:2px; }
 .pv-weather .wx { display:flex; align-items:center; gap:10px; }
 .pv-weather .t { font-weight:600; }
+.pv-stack { position:absolute; overflow:hidden; }
+.pv-stack > .pv-widget { position:absolute; width:100% !important; height:100% !important; }
+.pv-stdots { position:absolute; left:0; right:0; bottom:5px; display:flex; justify-content:center; gap:4px; pointer-events:none; z-index:2; }
+.pv-stdots i { width:5px; height:5px; border-radius:50%; }
