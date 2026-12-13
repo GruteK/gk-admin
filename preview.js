@@ -194,15 +194,20 @@ function buildModel(){
   const fromKeys = list => lines(list).map(k => byPkg[pkgOfKey(k)]).filter(Boolean);
 
   // Dockan: admin-sidans dockplatser, annars telefonens egen.
-  let dock = apps.filter(a => a.dock).sort((a, b) => a.dock - b.dock);
-  if (!dock.length && typeof phoneDockFor === 'function') { const pd = phoneDockFor(id); if (pd) dock = pd.dock.map(d => byPkg[d.package]).filter(Boolean); }
-  if (!dock.length) dock = fromKeys(P.dock);
-  if (!dock.length && !hasP) dock = apps.slice(0, 5);
+  // App 0.9.23: fasta platser (theme.dockSlots 3–7). Admin-sidans dock-nummer = plats 1..n, tomma platser blir luft.
+  const nSlots = Math.max(3, Math.min(7, W_('dockSlots') ?? P.dock_slots ?? 5));
+  const dock = Array(nSlots).fill(null);
+  const fill = list => list.forEach((a, i) => { const at = a && a.slot != null ? a.slot : i; if (a && at < nSlots && !dock[at]) dock[at] = a; });
+  const fromAdmin = apps.filter(a => a.dock);
+  if (fromAdmin.length) fromAdmin.forEach(a => { const at = a.dock - 1; if (at >= 0 && at < nSlots && !dock[at]) dock[at] = a; });
+  else if (typeof phoneDockFor === 'function' && phoneDockFor(id)) fill(phoneDockFor(id).dock.map(d => byPkg[d.package] && Object.assign(byPkg[d.package], { slot: d.slot != null ? d.slot : null })));
+  if (!dock.some(Boolean)) fill(fromKeys(P.dock));
+  if (!dock.some(Boolean) && !hasP) fill(apps.slice(0, Math.min(5, nSlots)));
   // App 0.9.17: svep upp på en dockikon öppnar en annan app. Från telefonens rapport, ändras bara i previewn.
   const pdk = typeof phoneDockFor === 'function' && phoneDockFor(id);
   const sw = PV.dockSwipe[id || ''] = PV.dockSwipe[id || ''] || {};
   if (pdk && !sw.__seeded) { pdk.dock.forEach(d => { if (d.swipe && d.swipe.package && !(d.package in sw)) sw[d.package] = d.swipe.package; }); sw.__seeded = true; }
-  dock.forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
+  dock.filter(Boolean).forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
@@ -317,7 +322,8 @@ function renderAll(){
   }
   if (m.dock.length) {
     const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px;padding-top:${T.dockCard ? 14 : 0}px;box-sizing:border-box`);
-    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; ic.style.position = 'relative';
+    m.dock.forEach(a => { if (!a) { dock.appendChild(E('div', 'pv-dockgap', `width:${54 * T.is}px;height:${54 * T.is}px`)); return; }
+      const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; ic.style.position = 'relative';
       if (a.swipe) ic.appendChild(E('i', 'pv-swdot', `background:${css(T.accent)};top:-8px`));
       dock.appendChild(ic); });
     dock.id = 'pvDockRow';
@@ -331,7 +337,7 @@ function renderAll(){
   if (m.dock.length && T.dockCard) {
     const ghost = E('div', 'pv-dock', `top:0;height:${L.dockH}px;padding-bottom:4px;padding-top:14px;box-sizing:border-box;z-index:6;pointer-events:none;display:none;transform-origin:50% 0`);
     ghost.id = 'pvDockGhost';
-    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is); ic.style.padding = '0'; ghost.appendChild(ic); });
+    m.dock.forEach(a => { if (!a) { ghost.appendChild(E('div', 'pv-dockgap', `width:${54 * T.is}px;height:${54 * T.is}px`)); return; } const ic = appIcon(a, 54 * T.is); ic.style.padding = '0'; ghost.appendChild(ic); });
     scr.appendChild(ghost);
   }
 
@@ -742,7 +748,11 @@ function appMenu(app, anchor, where){
       const scs = (SHORTCUTS[app.pkg] || []).slice(0, 4);
       if (scs.length) { scs.forEach(t => box.appendChild(mi('↗ ' + t, done(() => {}, t + ' öppnas på telefonen')))); box.appendChild(E('div', 'pv-mdiv', `background:${css(T.cardBorder)}`)); }
       if (where === 'drawer') box.appendChild(mi(app.tab === 'FAVORITER' ? 'Ta bort från favoriter' : 'Lägg till som favorit', done(() => app.tab = app.tab === 'FAVORITER' ? (app.profile === 'work' ? 'JOBB' : 'OVRIGA') : 'FAVORITER')));
-      box.appendChild(mi(inDock ? 'Ta bort från dockan' : 'Lägg i dockan', done(() => { if (inDock) m.dock.splice(m.dock.indexOf(app), 1); else m.dock.push(app); })));
+      box.appendChild(mi(inDock ? 'Ta bort från dockan' : 'Lägg i dockan', () => {
+        const free = m.dock.indexOf(null);
+        if (!inDock && free < 0) { closeOverlay(); toast('Dockan är full'); return; }   // som appen: inget händer
+        done(() => { if (inDock) m.dock[m.dock.indexOf(app)] = null; else m.dock[free] = app; })();
+      }));
       box.appendChild(mi(inHome ? 'Ta bort från hemskärmen' : 'Lägg på hemskärmen', done(() => { if (inHome) m.home.splice(m.home.indexOf(app), 1); else m.home.push(app); })));
       if (where === 'dock') box.appendChild(mi('Svep upp öppnar', () => render('swipe'), { trailing: (app.swipe ? app.swipe.label : 'Ingen') + ' ›' }));
       if (where === 'drawer') {
