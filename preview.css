@@ -159,7 +159,7 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-wrap.live .grid2 { grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); align-items:start; }
 @media (max-width:980px){ .pv-wrap, .pv-wrap.live { grid-template-columns:1fr; } }
 .pv-dockcard { position:absolute; left:0; right:0; bottom:0; pointer-events:none; }
-.pv-settings { position:absolute; inset:0; z-index:60; overflow-y:auto; padding:40px 14px 30px; scrollbar-width:none; }
+.pv-settings { position:absolute; left:0; right:0; top:36px; bottom:0; z-index:60; overflow-y:auto; padding:14px 14px 30px; scrollbar-width:none; box-sizing:border-box; }
 .pv-settings::-webkit-scrollbar { display:none; }
 .pv-set-top { font-weight:600; margin:4px 4px 12px; }
 .pv-set-search { border-radius:22px; padding:10px 16px; margin-bottom:8px; }
