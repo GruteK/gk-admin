@@ -19,7 +19,9 @@ const GROUPS = [
     { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
-    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild']] },
+    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande blå']] },
+    { k:'liveBgStrength', label:'Levande: färgskiftning', type:'range', min:0, max:60, step:2, unit:'°' },
+    { k:'liveBgSpeed', label:'Levande: hastighet', type:'range', min:1, max:10, step:1, unit:'' },
     { k:'fadeTop', label:'Tona mörkt i överkant', type:'bool', core:true, strength:'fadeTopStrength' },
     { k:'fadeBottom', label:'Tona mörkt i nederkant', type:'bool', core:true, strength:'fadeBottomStrength' },
   ], note:'Vilken bild telefonen har väljs i Bakgrundsbild längre ner.' },
@@ -71,7 +73,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 

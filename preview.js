@@ -33,7 +33,7 @@ const ENUMS = {
   appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
-  background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild']],
+  background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande blå']],
 };
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
 const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B69CFF','Lila'],['#FF9E7A','Korall'],['#E8C468','Guld'],['#8BD88B','Grön']];
@@ -165,6 +165,7 @@ function buildModel(){
     folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null, folderBlurDp: W_('folderBlurDp') ?? P.folder_blur_dp ?? 0,
     notificationDots: W_('notificationDots') ?? P.notification_dots ?? true,
     weatherPlace: W_('weatherPlace') || P.weather_place || 'Väddö', weatherLat: W_('weatherLat') ?? P.weather_lat ?? 59.98, weatherLon: W_('weatherLon') ?? P.weather_lon ?? 18.85,
+    liveBgStrength: W_('liveBgStrength') ?? P.live_bg_strength ?? 18, liveBgSpeed: W_('liveBgSpeed') ?? P.live_bg_speed ?? 3,
     background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
@@ -331,6 +332,12 @@ function renderAll(){
   }
   if (ui.background === 'BAKGRUNDSBILD' && wid && THUMBS[wid]) bg.style.backgroundImage = `url(${THUMBS[wid]})`;
   else if (ui.background === 'BAKGRUNDSBILD') bg.style.background = '#101418';
+  else if (ui.background === 'LEVANDE') {
+    // App 0.9.28 "Levande blå": gradient + radiell glöd, färgtonen vrids ±strength° med perioden 240 s / speed.
+    bg.style.background = `radial-gradient(circle ${W * 0.75}px at 95% 12%, rgba(14,84,112,.55), rgba(14,84,112,0)), linear-gradient(#083042 0%, #0A3E53 12%, #072D3D 30%, #051C26 45%, #030F16 60%, #020A0E 100%)`;
+    bg.style.setProperty('--hue', (ui.liveBgStrength || 0) + 'deg');
+    bg.style.animation = `pvLiveHue ${240 / Math.max(1, ui.liveBgSpeed) / 2}s ease-in-out infinite alternate`;
+  }
   else bg.style.background = T.bg;
   scr.appendChild(bg);
   if (ui.fadeTop) scr.appendChild(E('div', 'pv-fadeT', `background:linear-gradient(rgba(0,0,0,${ui.fadeTopStrength / 100}),transparent)`));
