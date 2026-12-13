@@ -33,7 +33,7 @@ const ENUMS = {
   appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
-  background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande blå']],
+  background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
 };
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
 const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B69CFF','Lila'],['#FF9E7A','Korall'],['#E8C468','Guld'],['#8BD88B','Grön']];
@@ -165,7 +165,7 @@ function buildModel(){
     folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null, folderBlurDp: W_('folderBlurDp') ?? P.folder_blur_dp ?? 0,
     notificationDots: W_('notificationDots') ?? P.notification_dots ?? true,
     weatherPlace: W_('weatherPlace') || P.weather_place || 'Väddö', weatherLat: W_('weatherLat') ?? P.weather_lat ?? 59.98, weatherLon: W_('weatherLon') ?? P.weather_lon ?? 18.85,
-    liveBgStrength: W_('liveBgStrength') ?? P.live_bg_strength ?? 18, liveBgSpeed: W_('liveBgSpeed') ?? P.live_bg_speed ?? 3,
+    liveBgStrength: W_('liveBgStrength') ?? P.live_bg_strength ?? 18, liveBgHue: W_('liveBgHue') ?? P.live_bg_hue ?? 0, liveBgSpeed: W_('liveBgSpeed') ?? P.live_bg_speed ?? 3,
     background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
@@ -336,6 +336,7 @@ function renderAll(){
     // App 0.9.28 "Levande blå": gradient + radiell glöd, färgtonen vrids ±strength° med perioden 240 s / speed.
     bg.style.background = `radial-gradient(circle ${W * 0.75}px at 95% 12%, rgba(14,84,112,.55), rgba(14,84,112,0)), linear-gradient(#083042 0%, #0A3E53 12%, #072D3D 30%, #051C26 45%, #030F16 60%, #020A0E 100%)`;
     bg.style.setProperty('--hue', (ui.liveBgStrength || 0) + 'deg');
+    bg.style.setProperty('--base', (ui.liveBgHue || 0) + 'deg');   // app 0.9.29: färgförskjutning från blått
     bg.style.animation = `pvLiveHue ${240 / Math.max(1, ui.liveBgSpeed) / 2}s ease-in-out infinite alternate`;
   }
   else bg.style.background = T.bg;
@@ -386,6 +387,7 @@ function renderAll(){
 
 function batteryText(){ const p = PV.m.id && phone(PV.m.id); const b = p && p.status && p.status.battery; return b != null ? b + ' %' : '82 %'; }
 
+const LIVE_HUES = [[0,'Blå'],[-25,'Turkos'],[-60,'Grön'],[60,'Indigo'],[80,'Lila'],[130,'Rosa'],[165,'Röd'],[-165,'Orange']];
 // ---------- Väder (app 0.9.19, Open-Meteo) ----------
 const WMO = c => c === 0 ? ['☀️','Klart'] : c <= 2 ? ['🌤️','Lätt molnighet'] : c === 3 ? ['☁️','Mulet'] : c <= 48 ? ['🌫️','Dimma'] : c <= 57 ? ['🌦️','Duggregn'] : c <= 67 ? ['🌧️','Regn'] : c <= 77 ? ['🌨️','Snö'] : c <= 82 ? ['🌧️','Regnskurar'] : c <= 86 ? ['🌨️','Snöbyar'] : ['⛈️','Åska'];
 function weatherHtml(){
@@ -438,9 +440,15 @@ function makeWidget(w, L){
 function layoutStack(box, off, anim){
   const n = +box.dataset.n, idx = PV.stackIdx[box.dataset.stack] || 0, bw = box.clientWidth || parseFloat(box.style.width);
   const pos = idx - off / bw;
+  // App 0.9.30: staplar bläddrar med samma animation som skärmbytet (homeTransition).
+  const bh = box.clientHeight || parseFloat(box.style.height), t = PV.m.ui.homeTransition;
   box.querySelectorAll('.pv-widget').forEach(el => {
-    const i = +el.dataset.si; el.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s' : 'none';
-    el.style.transform = `translateX(${(i - pos) * bw}px)`; el.style.opacity = 1 - 0.5 * Math.min(1, Math.abs(i - pos));
+    const i = +el.dataset.si, f = i - pos, fx = pageFx(t, f), k = bw / W;
+    el.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s' : 'none';
+    el.style.transformOrigin = `${fx.px * k}px ${t === 'ROTERA' ? bh * 1.3 : bh / 2}px`;
+    el.style.transform = `translateX(${f * bw + fx.tx * k}px) scale(${fx.scale}) rotateY(${fx.rotY}deg) rotate(${fx.rotZ}deg)`;
+    el.style.opacity = Math.abs(f) >= 0.999 ? 0 : Math.max(0, Math.min(1, fx.alpha));
+    el.style.zIndex = t === 'STAPEL' ? (f > 0 ? 1 : 2) : 1;
   });
   box.querySelectorAll('.pv-stdots i').forEach((d, i) => d.style.opacity = i === Math.round(Math.max(0, Math.min(n - 1, pos))) ? 0.9 : 0.35);
 }
@@ -1250,6 +1258,7 @@ function renderPanel(){
     <div class="setgrid">
       <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button></div></label>
       <label><span class="lbl">Bakgrund</span>${sel('background', ENUMS.background, ui.background)}</label>
+      ${ui.background === 'LEVANDE' ? `<label class="full"><span class="lbl">Levande: färg</span><div class="swatches">${LIVE_HUES.map(([h, l]) => `<button class="sw ${ui.liveBgHue === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#083042,#051C26);filter:hue-rotate(${h}deg)" onclick="pvTry('liveBgHue', ${h})"></button>`).join('')}</div></label>${rng('liveBgHue', 'Färgton', ui.liveBgHue, -180, 180, '°')}${rng('liveBgStrength', 'Färgskiftning', ui.liveBgStrength, 0, 60, '°')}${rng('liveBgSpeed', 'Hastighet', ui.liveBgSpeed, 1, 10, '')}` : ''}
       <label class="full"><span class="lbl">Accentfärg</span><div class="swatches">${PV_ACCENTS.map(([c, l]) => `<button class="sw ${ui.accent === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="pvTry('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('accent', this.value.toUpperCase())"></div></label>
       ${rng('transparency', 'Genomskinlighet kort', ui.transparency, 0, 100, ' %')}
       ${rng(ui.dockStyle !== 'ingen' ? 'dockBlurDp' : 'blurDp', 'Oskärpa bakom lådan', ui.dockStyle !== 'ingen' ? ui.dockBlurDp : ui.blurDp, 0, 40, ' dp')}

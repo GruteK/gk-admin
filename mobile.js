@@ -19,7 +19,8 @@ const GROUPS = [
     { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
-    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande blå']] },
+    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande bakgrund']] },
+    { k:'liveBgHue', label:'Levande: färg', type:'hue', min:-180, max:180, step:5, unit:'°' },
     { k:'liveBgStrength', label:'Levande: färgskiftning', type:'range', min:0, max:60, step:2, unit:'°' },
     { k:'liveBgSpeed', label:'Levande: hastighet', type:'range', min:1, max:10, step:1, unit:'' },
     { k:'fadeTop', label:'Tona mörkt i överkant', type:'bool', core:true, strength:'fadeTopStrength' },
@@ -73,7 +74,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
@@ -147,6 +148,12 @@ function field(it, t){
       break;
     }
     case 'text': ctl = `<div class="row" style="justify-content:flex-start;gap:6px"><input value="${has ? esc(cur) : ''}" placeholder="${esc(it.placeholder || '')}" style="flex:1;min-width:0" onchange="mobSet('${it.k}', this.value.trim() || undefined)"></div>`; break;
+    case 'hue': {
+      const P = [[0,'Blå'],[-25,'Turkos'],[-60,'Grön'],[60,'Indigo'],[80,'Lila'],[130,'Rosa'],[165,'Röd'],[-165,'Orange']];
+      ctl = `<div class="swatches">${P.map(([h, l]) => `<button class="sw ${has && cur === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#0A3E53,#051C26);filter:hue-rotate(${h}deg)" onclick="mobSet('${it.k}', ${h})"></button>`).join('')}</div>
+        <div class="slider" style="margin-top:6px"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`;
+      break;
+    }
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
     case 'sel': ctl = `<select onchange="${onSel}">${phoneOpt}${it.opts.map(([x, l]) => `<option value="${x}" ${has && String(cur) === String(x) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
     case 'bool':
