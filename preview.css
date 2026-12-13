@@ -229,3 +229,8 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-bigfoot { margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
 .pv-bigbuild { margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,.08); }
 .pv-ptbody label > .pill { align-self:flex-start; }
+
+/* Utseende (Mobilinställningar): samma stora ruta med flikar */
+.mob-big .pv-ptabs { margin-top:0; }
+.mob-big .pv-ptbody { grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); min-height:160px; align-content:start; }
+#mobWall { margin-top:14px; }
