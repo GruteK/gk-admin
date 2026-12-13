@@ -108,8 +108,9 @@ const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockS
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
-let TAB = 'utseende';
-window.mobTab = t => { TAB = t; renderMobile(); };
+// Niklas 2026-12-13: en stor ruta med en flik per kategori (samma som appens inställningar och Förhandsvisningen).
+let TAB = 'tema';
+window.mobTab = t => { const old = TABS.find(x => x[0] === t); TAB = old ? old[2][0] : (GROUPS.some(g => g.id === t) ? t : 'tema'); renderMobile(); };
 let MOB = '';   // '' = alla telefoner, annars telefonens id
 let OPEN = null;
 
@@ -210,20 +211,21 @@ function renderMobile(){
     const t = Object.assign(themeDefaults(t0.themeId), t0, { grid: Object.assign(themeDefaults().grid, t0.grid || {}) });
     // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
     GROUPS.forEach(g => g.items.forEach(it => { if (it.k && !it.core) setK(t, it.k, getK(t0, it.k)); }));
-    const ids = (TABS.find(x => x[0] === TAB) || TABS[0])[2];
-    body = `<div class="grid2">` + GROUPS.filter(g => ids.includes(g.id)).map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => it.sub ? `<div class="full mob-sub">${esc(it.sub)}</div>` : field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
+    const order = TABS.flatMap(x => x[2]), groups = order.map(id => GROUPS.find(g => g.id === id)).filter(Boolean);
+    const g = groups.find(x => x.id === TAB) || groups[0]; TAB = g.id;
+    body = `<div class="card pv-big mob-big"><div class="pv-ptabs">${groups.map(x => `<button class="${x.id === g.id ? 'on' : ''}" onclick="mobTab('${x.id}')">${x.title}</button>`).join('')}</div>
+      <div class="setgrid pv-ptbody">${g.items.map(it => it.sub ? `<div class="full mob-sub">${esc(it.sub)}</div>` : field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`;
   }
   if (!sec.querySelector('#mobBody')) {
     sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right"><div id="mobBody"></div><div id="mobWall" class="grid2"></div></div></div>`;
     // Bakgrundsbild och bilderna i Drive (från den gamla Utseende-sidan) hamnar här, så allt finns på ett ställe.
     ['wallpaper', 'thumbs'].forEach(id => { const el = document.getElementById(id); const card = el && el.closest('.card'); if (card) document.getElementById('mobWall').appendChild(card); });
   }
-  const tabs = `<div class="seg mobtabs">${TABS.map(([id, l]) => `<button class="${TAB === id ? 'on' : ''}" onclick="mobTab('${id}')">${l}</button>`).join('')}</div>`;
   const top = `<div class="pagehead"><h1>Utseende och inställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
-    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns längst ner. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
+    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns under fliken Bakgrund. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
   document.getElementById('mobTop').innerHTML = top;
-  document.getElementById('mobBody').innerHTML = (t0 ? tabs : '') + body;
-  document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'utseende');
+  document.getElementById('mobBody').innerHTML = body;
+  document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'bakgrund');
   if (window.pvRefresh) window.pvRefresh();
 }
 window.renderMobile = renderMobile;

@@ -988,6 +988,7 @@ const SETTINGS_MENU = [
   ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, laddningsglöd']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
+const SET_GROUP = { 'Tema':'tema', 'Bakgrund och toningar':'bakgrund', 'Hemskärm':'hem', 'Docka':'docka', 'Mitt Flöde':'flode', 'Låda':'lada', 'Mappar':'mappar', 'Widgetar':'widgetar', 'Appar och rörelse':'rorelse', 'Prestanda':'prestanda' };
 const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Mitt Flöde':'✦', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
 function settingsInfo(){
   // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
@@ -1001,7 +1002,7 @@ function settingsInfo(){
   SETTINGS_MENU.forEach(([head, tab, rows]) => {
     html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="border-bottom:1px solid ${css(T.cardBorder)}">`;   // app 0.9.36: inga inre kort, bara en linje under gruppen
     // App 0.9.38 (NavRow): vit ikon 26sp i en 44dp-yta utan ruta, vit rubrik 16sp, undertext och pil i #C8C8CC.
-    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div class="pv-set-ic" style="font-size:${ui.settingsIconSize*T.ts}px;color:${tx}">${SET_ICONS[t] || '•'}</div><div class="pv-set-tx"><div style="color:${tx};font-size:${16*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${tx2};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div><div class="pv-set-ar" style="font-size:${20*T.ts}px;color:${tx2}">›</div></div>`; });
+    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${SET_GROUP[t] || tab}"><div class="pv-set-ic" style="font-size:${ui.settingsIconSize*T.ts}px;color:${tx}">${SET_ICONS[t] || '•'}</div><div class="pv-set-tx"><div style="color:${tx};font-size:${16*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${tx2};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div><div class="pv-set-ar" style="font-size:${20*T.ts}px;color:${tx2}">›</div></div>`; });
     html += '</div>';
   });
   html += `<div class="pv-set-note" style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">Tryck på en rad för att ändra den på webben (Utseende). Bakåt stänger.</div>`;
@@ -1067,7 +1068,7 @@ function quickSearch(){
   box.innerHTML = `<input class="pv-qs-in" placeholder="Sök appar${ui.searchContacts ? ', kontakter' : ''} och inställningar" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};font-size:${15*T.ts}px"><div class="pv-qs-res"></div>`;
   const inp = box.querySelector('input'), res = box.querySelector('.pv-qs-res');
   const apps = PV.m.apps.filter(a => !a.hidden && !a.dfolder);
-  const sets = SETTINGS_MENU.flatMap(([, tab, rows]) => rows.map(([t, sub]) => ({ t, sub, tab })));
+  const sets = SETTINGS_MENU.flatMap(([, tab, rows]) => rows.map(([t, sub]) => ({ t, sub, tab: SET_GROUP[t] || tab })));
   const draw = () => {
     const q = inp.value.trim().toLowerCase(), sens = ui.searchSensitivity;
     const A = (q ? apps.filter(a => qsMatch(a.label, q, sens)) : apps).slice(0, q ? 12 : 8);
