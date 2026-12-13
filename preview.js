@@ -197,17 +197,24 @@ function buildModel(){
   // App 0.9.23: fasta platser (theme.dockSlots 3–7). Admin-sidans dock-nummer = plats 1..n, tomma platser blir luft.
   const nSlots = Math.max(3, Math.min(7, W_('dockSlots') ?? P.dock_slots ?? 5));
   const dock = Array(nSlots).fill(null);
+  // App 0.9.26: dockmappar ("dockfolder:<id>" på en plats, data i prefs dock_folders).
+  let dfs = []; try { dfs = typeof P.dock_folders === 'string' ? JSON.parse(P.dock_folders || '[]') : (P.dock_folders || []); } catch (_) {}
+  const dfolder = id => { const f = dfs.find(x => String(x.id) === String(id)); return f ? { key:'dockfolder:' + f.id, pkg:'dockfolder:' + f.id, dfolder:true, id:f.id, label:f.name || 'Mapp', apps:(f.apps || []).map(k => byPkg[pkgOfKey(k)]).filter(Boolean) } : null; };
+  const dockItem = k => String(k).startsWith('dockfolder:') ? dfolder(String(k).slice(11)) : byPkg[pkgOfKey(k)];
+  // App 0.9.27: icon_override "invisible" = osynlig ikon som går att trycka på.
+  let ov = {}; try { ov = typeof P.icon_override === 'string' ? (P.icon_override.trim().startsWith('{') ? JSON.parse(P.icon_override) : Object.fromEntries(lines(P.icon_override).map(l => l.split('=')))) : (P.icon_override || {}); } catch (_) {}
+  const invisible = new Set(Object.keys(ov).filter(k => String(ov[k]).trim() === 'invisible').map(k => k.startsWith('dockfolder:') ? k : pkgOfKey(k)));
   const fill = list => list.forEach((a, i) => { const at = a && a.slot != null ? a.slot : i; if (a && at < nSlots && !dock[at]) dock[at] = a; });
   const fromAdmin = apps.filter(a => a.dock);
   if (fromAdmin.length) fromAdmin.forEach(a => { const at = a.dock - 1; if (at >= 0 && at < nSlots && !dock[at]) dock[at] = a; });
-  else if (typeof phoneDockFor === 'function' && phoneDockFor(id)) fill(phoneDockFor(id).dock.map(d => byPkg[d.package] && Object.assign(byPkg[d.package], { slot: d.slot != null ? d.slot : null })));
-  if (!dock.some(Boolean)) fill(fromKeys(P.dock));
+  else if (typeof phoneDockFor === 'function' && phoneDockFor(id)) fill(phoneDockFor(id).dock.map(d => { const it = String(d.package).startsWith('dockfolder:') ? dfolder(String(d.package).slice(11)) : byPkg[d.package]; return it && Object.assign(it, { slot: d.slot != null ? d.slot : null }); }));
+  if (!dock.some(Boolean)) fill(lines(P.dock).map(dockItem));
   if (!dock.some(Boolean) && !hasP) fill(apps.slice(0, Math.min(5, nSlots)));
   // App 0.9.17: svep upp på en dockikon öppnar en annan app. Från telefonens rapport, ändras bara i previewn.
   const pdk = typeof phoneDockFor === 'function' && phoneDockFor(id);
   const sw = PV.dockSwipe[id || ''] = PV.dockSwipe[id || ''] || {};
   if (pdk && !sw.__seeded) { pdk.dock.forEach(d => { if (d.swipe && d.swipe.package && !(d.package in sw)) sw[d.package] = d.swipe.package; }); sw.__seeded = true; }
-  dock.filter(Boolean).forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
+  dock.filter(Boolean).forEach(a => { if (invisible.has(a.pkg)) a.invisible = true; a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
@@ -217,6 +224,7 @@ function buildModel(){
 
   // App 0.9.19: klockan är en widget (kind "clock", negativt id), inlagd en gång där den satt.
   if (!widgets.some(w => w.kind === 'clock')) widgets.push({ id:-1, kind:'clock', x:0, y:2.1, w:ui.homeCols, h:1.75, page:homeIndex, padding:0 });
+  apps.forEach(a => { if (invisible.has(a.pkg)) a.invisible = true; });
   return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
 }
 
@@ -259,12 +267,34 @@ function appIcon(a, size, opts){
   const el = E('div', 'pv-app');
   el.dataset.app = a.key;
   if (opts.where) el.dataset.where = opts.where;
+  if (a.dfolder) {
+    // Dockmapp: kortfärg, 1dp kant, de fyra första apparna i 2×2 (38 % av ikonen).
+    const mini = size * 0.38, gap = size * 0.06;
+    const box = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${css(Object.assign({}, T.card, { a:Math.max(0.35, T.card.a) }))};border:1px solid ${css(T.cardBorder)};display:grid;grid-template-columns:${mini}px ${mini}px;gap:${gap}px;place-content:center`);
+    a.apps.slice(0, 4).forEach(x => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(x.pkg)}`)));
+    if (a.invisible) box.style.opacity = 0;
+    el.appendChild(box); return el;
+  }
   const ic = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${iconColor(a.pkg)};font-size:${size * 0.42}px`, `<span>${esc((a.label || '?').trim().charAt(0).toUpperCase())}</span>`);
   if (a.profile === 'work') ic.insertAdjacentHTML('beforeend', `<b style="position:absolute;right:${size*.06}px;bottom:${size*.06}px;width:${size*.3}px;height:${size*.3}px;border-radius:50%;background:#1a73e8;border:2px solid #fff;z-index:2;font-size:${size*.17}px;display:grid;place-items:center">💼</b>`);
   if (PV.m.ui.notificationDots && NOTIF.has(a.pkg)) { const d = Math.max(9, Math.min(14, size * 0.22)); const w = E('div', 'pv-icw'); w.appendChild(ic); w.insertAdjacentHTML('beforeend', `<b class="pv-ndot" style="width:${d}px;height:${d}px;background:${css(T.accent)};border:1.5px solid rgba(0,0,0,.55)"></b>`); el.appendChild(w); }
   else el.appendChild(ic);
+  if (a.invisible) ic.style.opacity = 0;
   if (opts.label) el.appendChild(E('div', 'pv-lbl', `font-size:${12 * T.ts}px;color:${css(T.text)};max-width:${size + 24}px`, esc(a.label)));
   return el;
+}
+
+function findItem(key){ return PV.m.apps.find(x => x.key === key) || PV.m.dock.find(x => x && x.key === key); }
+function openDockFolder(df, anchor){
+  const ui = PV.m.ui, D = drawerMetrics(), cols = Math.min(4, Math.max(2, df.apps.length));
+  const fBlur = ui.blur && ui.folderBlurDp > 0 ? ui.folderBlurDp : 0;
+  const box = E('div', 'pv-folder', `background:${css(T.surface, 0.94)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;top:220px;color:${css(T.text)};${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
+  box.innerHTML = `<div class="ttl" style="font-size:${18*T.ts}px">${esc(df.label)}</div>`;
+  const g = E('div', '', `display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px 0`);
+  df.apps.forEach(a => { const ic = appIcon(a, D.size, { label:true }); ic.addEventListener('click', () => { closeOverlay(); launch(a, null); }); g.appendChild(ic); });
+  if (!df.apps.length) g.appendChild(E('div', '', `color:${css(T.textSecondary)}`, 'Tom mapp'));
+  box.appendChild(g);
+  openOverlay('folder', box, { dim:0.45 });
 }
 
 function homeLayout(){
@@ -421,13 +451,29 @@ function moveDockDrag(g, p){
   g.app.style.transition = 'none'; g.app.style.transform = `translate(${dx}px,${dy}px) scale(1.12)`;
   const x = g.centers[g.from] + dx; let to = 0, best = 1e9;
   g.centers.forEach((c, i) => { if (Math.abs(c - x) < best) { best = Math.abs(c - x); to = i; } });
+  // Inom 35 % av ikonbredden från en annan app/mapps mitt = släpp i mapp (målet växer till 1,15).
+  const iw = 54 * T.is, near = to !== g.from && PV.m.dock[to] && !(findItem(g.app.dataset.app) || {}).dfolder && best < iw * 0.35;
+  if (near !== (g.merge === to)) {
+    if (g.merge != null) { const o = g.slots[g.merge]; o.style.transition = 'transform .15s'; o.style.transform = ''; }
+    g.merge = near ? to : null; if (!near) g.to = g.from;
+    if (near) { const t = g.slots[to]; t.style.transition = 'transform .15s'; t.style.transform = 'scale(1.15)'; g.to = to; return; }
+  }
+  if (g.merge != null) return;
   if (to !== g.to) {
     if (g.to !== g.from) { const o = g.slots[g.to]; o.style.transition = 'transform .2s'; o.style.transform = ''; }
     if (to !== g.from) { const t = g.slots[to]; t.style.transition = 'transform .2s'; t.style.transform = `translateX(${g.centers[g.from] - g.centers[to]}px)`; }
     g.to = to;
   }
 }
+// Släpp en dockapp på en annan app/mapp = dockmapp (som appen: dragen app lämnar sin plats).
+function dockMerge(dragged, target){
+  const d = PV.m.dock, from = d.indexOf(dragged), at = d.indexOf(target);
+  if (target.dfolder) { if (!target.apps.includes(dragged)) target.apps.push(dragged); }
+  else { const id = 'p' + Date.now(); d[at] = { key:'dockfolder:' + id, pkg:'dockfolder:' + id, dfolder:true, id, label:'Mapp', apps:[target, dragged] }; }
+  if (from >= 0) d[from] = null;
+}
 function endDockDrag(g){
+  if (g.merge != null) { const t = PV.m.dock[g.merge], a = findItem(g.app.dataset.app); if (t && a && !a.dfolder) { dockMerge(a, t); rerender(); toast(t.dfolder ? 'Lagd i ' + t.label : 'Mapp skapad (bara i previewn)'); return; } }
   const d = PV.m.dock;
   if (g.to !== g.from) { const t = d[g.to]; d[g.to] = d[g.from]; d[g.from] = t; }
   rerender();
@@ -763,6 +809,17 @@ function appMenu(app, anchor, where){
     box.innerHTML = '';
     box.appendChild(E('div', 'hd', `color:${css(T.textSecondary)};font-size:${13*T.ts}px`, esc(app.label)));
     const done = (fn, msg) => () => { fn(); closeOverlay(); rerender(); if (msg) toast(msg); };
+    if (page === 'main' && app.dfolder) {
+      box.appendChild(mi('Öppna', () => { closeOverlay(); openDockFolder(app); }));
+      box.appendChild(mi('Ta bort från dockan', done(() => { m.dock[m.dock.indexOf(app)] = null; })));
+      box.appendChild(mi('Byt ikon', done(() => {}, 'Ikonen väljs på telefonen')));
+      return;
+    }
+    if (page === 'mkfolder') {
+      box.appendChild(mi('‹ Tillbaka', () => render('main'), { accent:true }));
+      m.dock.filter(x => x && x !== app).forEach(x => box.appendChild(mi(x.label, done(() => dockMerge(app, x)))));
+      return;
+    }
     if (page === 'main') {
       const scs = (SHORTCUTS[app.pkg] || []).slice(0, 4);
       if (scs.length) { scs.forEach(t => box.appendChild(mi('↗ ' + t, done(() => {}, t + ' öppnas på telefonen')))); box.appendChild(E('div', 'pv-mdiv', `background:${css(T.cardBorder)}`)); }
@@ -773,6 +830,7 @@ function appMenu(app, anchor, where){
         done(() => { if (inDock) m.dock[m.dock.indexOf(app)] = null; else m.dock[free] = app; })();
       }));
       box.appendChild(mi(inHome ? 'Ta bort från hemskärmen' : 'Lägg på hemskärmen', done(() => { if (inHome) m.home.splice(m.home.indexOf(app), 1); else m.home.push(app); })));
+      if (where === 'dock' && m.dock.some(x => x && x !== app)) box.appendChild(mi('Skapa mapp med…', () => render('mkfolder'), { trailing:'›' }));
       if (where === 'dock') box.appendChild(mi('Svep upp öppnar', () => render('swipe'), { trailing: (app.swipe ? app.swipe.label : 'Ingen') + ' ›' }));
       if (where === 'drawer') {
         box.appendChild(mi('Byt flik', () => render('tab'), { trailing: (CATS.find(c => c[0] === app.tab) || [0, ''])[1] + ' ›' }));
@@ -1005,7 +1063,7 @@ function attachGestures(){
       stack: e.target.closest('.pv-stack'), head: !!e.target.closest('#pvSheetHead'), scroller: e.target.closest('.pv-scroll'), pos0:PV.pos, sheet0:PV.sheetY, tab0:PV.tabPos, long:false };
     g.lp = setTimeout(() => {
       if (!g || g.axis) return; g.long = true;
-      if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
+      if (g.app) { const a = findItem(g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
       else if (g.folder) folderMenu(g.folder.dataset.folder, g.folder);
       else if (!g.inSheet) homeMenu(g.x, g.y);
     }, 450);
@@ -1039,7 +1097,7 @@ function attachGestures(){
       } else if (g.axis === 'x' && g.stack && (tx < 0 ? (PV.stackIdx[g.stack.dataset.stack] || 0) < +g.stack.dataset.n - 1 : (PV.stackIdx[g.stack.dataset.stack] || 0) > 0)) {
         g.mode = 'stack'; g.sOff = tx;   // vid första/sista widgeten går svepet vidare till sidorna
       } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock') {
-        const a = PV.m.apps.find(x => x.key === g.app.dataset.app);
+        const a = findItem(g.app.dataset.app);
         if (a && a.swipe) { g.mode = 'dockswipe'; g.dockApp = a; } else g.mode = 'sheet';
       } else g.mode = g.axis === 'x' ? 'page' : 'sheet';
       g.homeDrag = 0;
@@ -1112,7 +1170,7 @@ function attachGestures(){
     const tab = t.closest('[data-tab]'); if (tab) return goTab(+tab.dataset.tab);
     const gh = t.closest('[data-group]'); if (gh) { const id = gh.dataset.group; if (PV.collapsed.has(id)) PV.collapsed.delete(id); else PV.collapsed.add(id); const st = g.scroller && g.scroller.scrollTop; renderDrawerBody(); return; }
     if (g.folder) return openFolder(g.folder.dataset.folder);
-    if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) launch(a, g.app); return; }
+    if (g.app) { const a = findItem(g.app.dataset.app); if (a && a.dfolder) return openDockFolder(a, g.app); if (a) launch(a, g.app); return; }
     if (t.closest('#pvSearch')) return;
     if (t.closest('[data-kind="clock"]')) return toast('Alarmet öppnas på telefonen');
   }
