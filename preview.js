@@ -1576,6 +1576,7 @@ window.pvTry = (k, v, live) => {
 };
 window.pvPTab = id => { PV.ptab = id; renderPanel(); };
 window.pvOpenSettings = () => { if (PV.overlay) closeOverlay(); settingsInfo(); };
+window.pvBaseThemeId = () => PV.m && PV.m.baseUi && PV.m.baseUi.themeId;
 window.pvFeed = () => { if (PV.sheetY < H) openSheet(false); goPage(0); openFeed(true); };
 window.pvSheenMouse = on => { PV.sheenStill = !on; if (!on && scr) { scr.style.removeProperty('--sx'); scr.style.removeProperty('--sy'); } };
 window.pvTheme = id => {
@@ -1590,11 +1591,9 @@ window.pvReloadBackup = () => { const id = PV.m && PV.m.id; if (id) { delete PV.
 window.pvApplyTheme = () => {
   const u = PV.m.ui, b = PV.m.baseUi, id = PV.m.id;
   const own = id && phonePref(id, 'theme');
-  // Utgå från det som gäller nu; finns inget webbtema, från det previewn visar (telefonens kopia).
-  const t = clone(own || SHARED.theme) || { themeId:b.themeId, accent:b.accent || null, transparency:b.transparency, blurDp:b.blurDp,
-    fadeTop:b.fadeTop, fadeTopStrength:b.fadeTopStrength, fadeBottom:b.fadeBottom, fadeBottomStrength:b.fadeBottomStrength,
-    textScale:b.textScale, iconScale:b.iconScale, grid:{ homeCols:b.homeCols, homeRows:b.homeRows, drawerCols:b.drawerCols, drawerRows:b.drawerRows } };
-  t.grid = Object.assign(themeDefaults().grid, t.grid || {});
+  // Niklas 2026-12-13: senast ändrad inställning styr. Skicka bara de fält som provats nu, aldrig standardvärden
+  // eller previewns kopia av telefonens övriga val (backend tidsstämplar ändrade fält och appen tar bara nyare).
+  const t = clone(own || SHARED.theme) || {};
   const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
   const LOWER = ['stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
   Object.keys(PV.tryUi).forEach(k => {
