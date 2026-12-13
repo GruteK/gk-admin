@@ -33,6 +33,8 @@ const GROUPS = [
     { k:'grid.homeLabels', label:'Visa appnamn', type:'bool' },
     { k:'homeTransition', label:'Övergång mellan skärmar', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
     { k:'notificationDots', label:'Notisprickar', type:'bool' },
+    { k:'dotStyle', label:'Notisprickar: stil', type:'sel', opts:[['antal','Antal i bricka'],['prick','Prick']] },
+    { k:'dotSize', label:'Notisprickar: storlek', type:'range', min:50, max:150, step:5, unit:' %' },
     { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['sok','Snabbsök'],['notiser','Öppna notiser'],['ingen','Ingenting']] },
     { k:'searchContacts', label:'Snabbsök: sök bland kontakter', type:'bool' },
     { k:'searchSensitivity', label:'Snabbsök: känslighet', type:'range', min:1, max:10, step:1, unit:'' },
@@ -68,6 +70,10 @@ const GROUPS = [
     { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
     { k:'returnAnimation', label:'Tillbaka till hemskärmen', type:'sel', opts:[['zooma','Zooma in'],['tona','Tona in'],['glid','Glid upp'],['ingen','Ingen']] },
     { k:'springOn', label:'Fjädrande rörelser', type:'bool', strength:'springBounce', hint:'Ikoner studsar, lådan landar med fjäder' },
+    { k:'chargeGlow', label:'Laddningsglöd', type:'bool', hint:'Neongrön glöd när laddaren sätts i', test:'pvChargeGlow' },
+    { k:'chargeGlowHeight', label:'Laddningsglöd: höjd', type:'range', min:30, max:200, step:5, unit:' dp' },
+    { k:'chargeGlowIntensity', label:'Laddningsglöd: styrka', type:'range', min:10, max:100, step:5, unit:' %' },
+    { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', type:'range', min:2, max:20, step:1, unit:' s' },
     { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
   ]},
   { id:'prestanda', title:'Prestanda', ic:'⚡', items:[
@@ -79,7 +85,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5,
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6,
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund']],['skarmar','Skärmar',['hem','docka','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
@@ -163,6 +169,7 @@ function field(it, t){
     case 'bool':
       if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
       else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
+      if (it.test) ctl += `<button class="pill" style="margin-top:6px" onclick="event.preventDefault();window.${it.test} && window.${it.test}()">Testa</button>`;
       if (it.strength) { const s = getK(t, it.strength) ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
