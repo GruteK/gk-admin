@@ -206,3 +206,11 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .setgrid .mob-sub { grid-column:1/-1; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--dim, #8a8a8a); border-top:1px solid rgba(255,255,255,.08); padding-top:12px; margin-bottom:-8px; }
 .setgrid .mob-sub:first-child { border-top:0; padding-top:0; }
 .pv-flist::-webkit-scrollbar { display:none; }
+
+/* App 0.9.47 Mitt Flöde */
+.pv-feed { position:absolute; inset:0; z-index:8; display:none; flex-direction:column; padding:44px 14px 0; box-sizing:border-box; color:#fff; will-change:transform; }
+.pv-feed-h { font-weight:600; margin:6px 4px 14px; }
+.pv-feed-list.pv-scroll { position:relative; inset:auto; flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; display:flex; flex-direction:column; gap:10px; padding-bottom:40px; }
+.pv-feed-list::-webkit-scrollbar { display:none; }
+.pv-feed-card { display:flex; gap:12px; align-items:center; padding:14px 16px; }
+.pv-feed-card .ic { font-size:24px; width:36px; text-align:center; flex:none; }
