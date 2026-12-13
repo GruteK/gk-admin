@@ -46,6 +46,7 @@ const PV = {
   m: null,              // modellen som visas
   sig: '',              // ändras när admin-datan ändras → bygg om modellen
   pos: 0,               // hemskärmsläge (sida + bråkdel)
+  dockSwipe: {},         // telefon-id → { dockpaket: svep-appens paket }
   sheetY: H,            // lådans läge
   tabPos: 0,            // lådans flikläge
   query: '',
@@ -194,6 +195,11 @@ function buildModel(){
   if (!dock.length && typeof phoneDockFor === 'function') { const pd = phoneDockFor(id); if (pd) dock = pd.dock.map(d => byPkg[d.package]).filter(Boolean); }
   if (!dock.length) dock = fromKeys(P.dock);
   if (!dock.length && !hasP) dock = apps.slice(0, 5);
+  // App 0.9.17: svep upp på en dockikon öppnar en annan app. Från telefonens rapport, ändras bara i previewn.
+  const pdk = typeof phoneDockFor === 'function' && phoneDockFor(id);
+  const sw = PV.dockSwipe[id || ''] = PV.dockSwipe[id || ''] || {};
+  if (pdk && !sw.__seeded) { pdk.dock.forEach(d => { if (d.swipe && d.swipe.package && !(d.package in sw)) sw[d.package] = d.swipe.package; }); sw.__seeded = true; }
+  dock.forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, x:0, y:0, w:4, h:1.75, page:0, demo:true }];
@@ -305,7 +311,9 @@ function renderAll(){
   }
   if (m.dock.length) {
     const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px;padding-top:${T.dockCard ? 14 : 0}px;box-sizing:border-box`);
-    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; dock.appendChild(ic); });
+    m.dock.forEach(a => { const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; ic.style.position = 'relative';
+      if (a.swipe) ic.appendChild(E('i', 'pv-swdot', `background:${css(T.accent)};top:-8px`));
+      dock.appendChild(ic); });
     dock.id = 'pvDockRow';
     home.appendChild(dock);
   }
@@ -666,6 +674,7 @@ function appMenu(app, anchor, where){
       if (where === 'drawer') box.appendChild(mi(app.tab === 'FAVORITER' ? 'Ta bort från favoriter' : 'Lägg till som favorit', done(() => app.tab = app.tab === 'FAVORITER' ? (app.profile === 'work' ? 'JOBB' : 'OVRIGA') : 'FAVORITER')));
       box.appendChild(mi(inDock ? 'Ta bort från dockan' : 'Lägg i dockan', done(() => { if (inDock) m.dock.splice(m.dock.indexOf(app), 1); else m.dock.push(app); })));
       box.appendChild(mi(inHome ? 'Ta bort från hemskärmen' : 'Lägg på hemskärmen', done(() => { if (inHome) m.home.splice(m.home.indexOf(app), 1); else m.home.push(app); })));
+      if (where === 'dock') box.appendChild(mi('Svep upp öppnar', () => render('swipe'), { trailing: (app.swipe ? app.swipe.label : 'Ingen') + ' ›' }));
       if (where === 'drawer') {
         box.appendChild(mi('Byt flik', () => render('tab'), { trailing: (CATS.find(c => c[0] === app.tab) || [0, ''])[1] + ' ›' }));
         box.appendChild(mi('Byt grupp', () => render('group'), { trailing: (app.group || 'Ingen') + ' ›' }));
@@ -675,6 +684,12 @@ function appMenu(app, anchor, where){
       if (where === 'drawer') box.appendChild(mi('Dölj i lådan', done(() => app.hidden = true, app.label + ' är dold')));
       box.appendChild(mi('Appinfo', done(() => {}, 'Öppnar Appinfo på telefonen')));
       if (where === 'drawer') box.appendChild(mi('Avinstallera', done(() => {}, 'Avinstalleras på telefonen'), { danger:true }));
+    } else if (page === 'swipe') {
+      const setSw = pkg => { const sw = PV.dockSwipe[m.id || '']; if (pkg) sw[app.pkg] = pkg; else delete sw[app.pkg]; app.swipe = pkg ? m.apps.find(a => a.pkg === pkg) : null; };
+      box.appendChild(mi('‹ Tillbaka', () => render('main'), { accent:true }));
+      const list = E('div', 'pv-mscroll'); box.appendChild(list);
+      list.appendChild(mi('Ingen', done(() => setSw(null)), { trailing: !app.swipe ? '✓' : null }));
+      visibleApps().filter(a => a !== app).forEach(a => list.appendChild(mi(a.label, done(() => setSw(a.pkg), 'Svep upp på ' + app.label + ' öppnar ' + a.label), { trailing: app.swipe === a ? '✓' : null })));
     } else if (page === 'tab') {
       box.appendChild(mi('‹ Tillbaka', () => render('main'), { accent:true }));
       CATS.forEach(([c, l]) => box.appendChild(mi(l, done(() => app.tab = c), { trailing: c === app.tab ? '✓' : null })));
@@ -915,6 +930,9 @@ function attachGestures(){
       if (g.inSheet) {
         if (g.axis === 'x') g.mode = PV.query ? 'none' : 'tab';
         else g.mode = g.head || (ty > 0 && (!g.scroller || g.scroller.scrollTop <= 0)) ? 'sheet' : 'scroll';
+      } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock') {
+        const a = PV.m.apps.find(x => x.key === g.app.dataset.app);
+        if (a && a.swipe) { g.mode = 'dockswipe'; g.dockApp = a; } else g.mode = 'sheet';
       } else g.mode = g.axis === 'x' ? 'page' : 'sheet';
       g.homeDrag = 0;
     }
@@ -922,6 +940,10 @@ function attachGestures(){
       const raw = (g.raw == null ? PV.pos : g.raw) - dx / W; g.raw = raw;
       setPos(Math.max(0, Math.min(PV.m.pages - 1, raw)));
       edgeGlow(raw < 0 ? -raw : raw > PV.m.pages - 1 ? raw - (PV.m.pages - 1) : 0, raw < 0 ? 'l' : 'r');
+    }
+    else if (g.mode === 'dockswipe') {
+      g.lift = Math.max(0, g.y0 - p.y);
+      g.app.style.transition = 'none'; g.app.style.transform = `translateY(${-Math.min(36, g.lift * 0.5)}px)`;
     }
     else if (g.mode === 'sheet') {
       g.homeDrag += dy;
@@ -944,6 +966,10 @@ function attachGestures(){
     const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
     const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
     if (!g.axis && !g.long) tap(g);
+    else if (g.mode === 'dockswipe') {
+      const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
+      if (g.lift > 36) launch(g.dockApp.swipe, el);
+    }
     else if (g.mode === 'page') {
       edgeGlow(0);
       let t = Math.round(PV.pos); if (vx < -0.35) t = Math.ceil(PV.pos); if (vx > 0.35) t = Math.floor(PV.pos);
