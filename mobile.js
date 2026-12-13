@@ -16,6 +16,7 @@ const GROUPS = [
     { k:'transparency', label:'Genomskinlighet på kort och widgetar', type:'range', core:true, min:0, max:100, step:5, unit:' %' },
     { k:'textScale', label:'Textstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']] },
     { k:'iconScale', label:'Ikonstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']] },
+    { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
     { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild']] },
@@ -69,7 +70,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
@@ -142,6 +143,7 @@ function field(it, t){
         <div class="muted" style="margin-top:4px">${has ? '' : 'Telefonen bestämmer · '}${esc(cur)} (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})</div><div id="mobPlaceHits" class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:6px"></div>`;
       break;
     }
+    case 'text': ctl = `<div class="row" style="justify-content:flex-start;gap:6px"><input value="${has ? esc(cur) : ''}" placeholder="${esc(it.placeholder || '')}" style="flex:1;min-width:0" onchange="mobSet('${it.k}', this.value.trim() || undefined)"></div>`; break;
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
     case 'sel': ctl = `<select onchange="${onSel}">${phoneOpt}${it.opts.map(([x, l]) => `<option value="${x}" ${has && String(cur) === String(x) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
     case 'bool':

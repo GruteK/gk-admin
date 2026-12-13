@@ -46,6 +46,7 @@ const PV = {
   m: null,              // modellen som visas
   sig: '',              // ändras när admin-datan ändras → bygg om modellen
   pos: 0,               // hemskärmsläge (sida + bråkdel)
+  stackIdx: {},          // widgetstapel → visad widget
   dockSwipe: {},         // telefon-id → { dockpaket: svep-appens paket }
   sheetY: H,            // lådans läge
   tabPos: 0,            // lådans flikläge
@@ -204,7 +205,7 @@ function buildModel(){
   dock.forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
-  if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0 }];
+  if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
   const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1, color: f.color || null, hidden: !!f.hidden }));
@@ -376,6 +377,37 @@ const SHORTCUTS = {
   'com.google.android.youtube':['Sök','Prenumerationer'], 'com.google.android.calendar':['Ny händelse'], 'com.google.android.apps.messaging':['Ny konversation'],
 };
 
+function makeWidget(w, L){
+    const pad = w.padding != null ? w.padding : 4;
+    const el = E('div', 'pv-widget', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${L.cell * w.w - pad * 2}px;height:${L.cell * w.h - pad * 2}px;
+      background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;${T.blurOn && T.card.a < 1 ? 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);' : ''}`);
+    el.dataset.widget = w.id;
+    if (w.kind === 'clock') {
+      el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = '';
+      const wd = L.cell * w.w, ht = L.cell * w.h, ts = Math.min(ht * 0.62, wd * 0.36);
+      el.classList.add('pv-clock'); el.style.color = css(T.text); el.dataset.kind = 'clock';
+      el.innerHTML = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
+      return el;
+    }
+    if (w.kind === 'weather') {
+      el.classList.add('pv-weather'); el.dataset.kind = 'weather';
+      el.innerHTML = weatherHtml();
+      loadWeather(); return el;
+    }
+    el.innerHTML = w.demo ? (w.title ? `<div class="t" style="font-size:${15*T.ts}px">${esc(w.title)}</div><div class="s" style="font-size:${12*T.ts}px">${esc(w.sub || '')}</div>` : `<div class="t" style="font-size:${15*T.ts}px">Väddö · 3°</div><div class="s" style="font-size:${12*T.ts}px">Mulet, svag vind</div>`)
+      : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
+    return el;
+}
+function layoutStack(box, off, anim){
+  const n = +box.dataset.n, idx = PV.stackIdx[box.dataset.stack] || 0, bw = box.clientWidth || parseFloat(box.style.width);
+  const pos = idx - off / bw;
+  box.querySelectorAll('.pv-widget').forEach(el => {
+    const i = +el.dataset.si; el.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s' : 'none';
+    el.style.transform = `translateX(${(i - pos) * bw}px)`; el.style.opacity = 1 - 0.5 * Math.min(1, Math.abs(i - pos));
+  });
+  box.querySelectorAll('.pv-stdots i').forEach((d, i) => d.style.opacity = i === Math.round(Math.max(0, Math.min(n - 1, pos))) ? 0.9 : 0.35);
+}
+
 function renderPage(p, L){
   const m = PV.m, ui = m.ui;
   const page = E('div', 'pv-page'); page.dataset.page = p;
@@ -402,26 +434,18 @@ function renderPage(p, L){
     col.appendChild(g);
     page.appendChild(col);
   }
-  m.widgets.filter(w => (w.page || 0) === p).forEach(w => {
-    const pad = w.padding != null ? w.padding : 4;
-    const el = E('div', 'pv-widget', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${L.cell * w.w - pad * 2}px;height:${L.cell * w.h - pad * 2}px;
-      background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;${T.blurOn && T.card.a < 1 ? 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);' : ''}`);
-    el.dataset.widget = w.id;
-    if (w.kind === 'clock') {
-      el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = '';
-      const wd = L.cell * w.w, ht = L.cell * w.h, ts = Math.min(ht * 0.62, wd * 0.36);
-      el.classList.add('pv-clock'); el.style.color = css(T.text); el.dataset.kind = 'clock';
-      el.innerHTML = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
-      page.appendChild(el); return;
-    }
-    if (w.kind === 'weather') {
-      el.classList.add('pv-weather'); el.dataset.kind = 'weather';
-      el.innerHTML = weatherHtml();
-      page.appendChild(el); loadWeather(); return;
-    }
-    el.innerHTML = w.demo ? `<div class="t" style="font-size:${15*T.ts}px">Väddö · 3°</div><div class="s" style="font-size:${12*T.ts}px">Mulet, svag vind</div>`
-      : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
-    page.appendChild(el);
+  // Widgetstaplar (app 0.9.21): widgets med samma stack delar ruta, sidsvep byter widget.
+  const ws = m.widgets.filter(w => (w.page || 0) === p), seen = new Set();
+  ws.forEach(w => {
+    if (w.stack == null) { page.appendChild(makeWidget(w, L)); return; }
+    if (seen.has(w.stack)) return; seen.add(w.stack);
+    const members = ws.filter(x => x.stack === w.stack);
+    const pad = w.padding != null ? w.padding : 4, bw = L.cell * w.w - pad * 2, bh = L.cell * w.h - pad * 2;
+    const box = E('div', 'pv-stack', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${bw}px;height:${bh}px`);
+    box.dataset.stack = w.stack; box.dataset.n = members.length;
+    members.forEach((x, i) => { const el = makeWidget(Object.assign({}, x, { x:w.x, y:w.y, w:w.w, h:w.h, padding:w.padding }), L); el.style.left = '0'; el.style.top = '0'; el.dataset.si = i; box.appendChild(el); });
+    const dots = E('div', 'pv-stdots'); members.forEach(() => dots.appendChild(E('i', '', `background:${css(T.text)}`))); box.appendChild(dots);
+    page.appendChild(box); layoutStack(box, 0);
   });
   return page;
 }
@@ -728,6 +752,7 @@ function appMenu(app, anchor, where){
       }
       box.appendChild(E('div', 'pv-mdiv', `background:${css(T.cardBorder)}`));
       if (where === 'drawer') box.appendChild(mi('Dölj i lådan', done(() => app.hidden = true, app.label + ' är dold')));
+      box.appendChild(mi('Byt ikon', done(() => {}, 'Ikonen väljs på telefonen (ikonpaket)')));
       box.appendChild(mi('Appinfo', done(() => {}, 'Öppnar Appinfo på telefonen')));
       if (where === 'drawer') box.appendChild(mi('Avinstallera', done(() => {}, 'Avinstalleras på telefonen'), { danger:true }));
     } else if (page === 'swipe') {
@@ -826,7 +851,9 @@ function openFolder(name){
     .flatMap(s => s.items).find(i => i.folder === name) || { folder:name, apps:[] };
   const ui = PV.m.ui, D = drawerMetrics(), cols = ui.folderColumns || ui.drawerCols;
   const fb = folderBg(name);
-  const box = E('div', 'pv-folder', `background:${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${T.blurOn ? 'backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);' : ''}`);
+  // App 0.9.20: folderBlurDp suddar bara bakom själva mappkortet (frostat glas), inte hela skärmen.
+  const fBlur = ui.blur && ui.folderBlurDp > 0 ? ui.folderBlurDp : 0;
+  const box = E('div', 'pv-folder', `background:${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
   box.appendChild(E('div', 'ttl', `font-size:${18*T.ts}px`, esc(f.folder)));
   if (!f.apps.length) box.appendChild(E('div', '', `color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:4px`, 'Mappen är tom. Lägg till appar på admin-sidan, eller håll inne på en app och välj "Lägg i mapp".'));
   const list = E('div', '', 'max-height:460px;overflow-y:auto');
@@ -836,7 +863,7 @@ function openFolder(name){
     list.appendChild(row);
   }
   box.appendChild(list);
-  openOverlay('folder', box, { dim:0.45, blur: PV.m.ui.blur && PV.m.ui.folderBlurDp > 0 ? PV.m.ui.folderBlurDp : 0 });
+  openOverlay('folder', box, { dim:0.45 });
   box.style.top = Math.max(60, (H - box.offsetHeight) / 2) + 'px';
 }
 
@@ -946,7 +973,7 @@ function attachGestures(){
     const inSheet = PV.sheetY < H && p.y >= PV.sheetY;
     const app = e.target.closest('[data-app]'), folder = e.target.closest('[data-folder]');
     g = { x0:p.x, y0:p.y, x:p.x, y:p.y, t0:performance.now(), samples:[{ t:performance.now(), x:p.x, y:p.y }], axis:null, target:e.target, app, folder, inSheet,
-      head: !!e.target.closest('#pvSheetHead'), scroller: e.target.closest('.pv-scroll'), pos0:PV.pos, sheet0:PV.sheetY, tab0:PV.tabPos, long:false };
+      stack: e.target.closest('.pv-stack'), head: !!e.target.closest('#pvSheetHead'), scroller: e.target.closest('.pv-scroll'), pos0:PV.pos, sheet0:PV.sheetY, tab0:PV.tabPos, long:false };
     g.lp = setTimeout(() => {
       if (!g || g.axis) return; g.long = true;
       if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
@@ -976,6 +1003,8 @@ function attachGestures(){
       if (g.inSheet) {
         if (g.axis === 'x') g.mode = PV.query ? 'none' : 'tab';
         else g.mode = g.head || (ty > 0 && (!g.scroller || g.scroller.scrollTop <= 0)) ? 'sheet' : 'scroll';
+      } else if (g.axis === 'x' && g.stack && (tx < 0 ? (PV.stackIdx[g.stack.dataset.stack] || 0) < +g.stack.dataset.n - 1 : (PV.stackIdx[g.stack.dataset.stack] || 0) > 0)) {
+        g.mode = 'stack'; g.sOff = tx;   // vid första/sista widgeten går svepet vidare till sidorna
       } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock') {
         const a = PV.m.apps.find(x => x.key === g.app.dataset.app);
         if (a && a.swipe) { g.mode = 'dockswipe'; g.dockApp = a; } else g.mode = 'sheet';
@@ -987,6 +1016,7 @@ function attachGestures(){
       setPos(Math.max(0, Math.min(PV.m.pages - 1, raw)));
       edgeGlow(raw < 0 ? -raw : raw > PV.m.pages - 1 ? raw - (PV.m.pages - 1) : 0, raw < 0 ? 'l' : 'r');
     }
+    else if (g.mode === 'stack') { g.sOff += dx; layoutStack(g.stack, g.sOff); }
     else if (g.mode === 'dockswipe') {
       g.lift = Math.max(0, g.y0 - p.y);
       g.app.style.transition = 'none'; g.app.style.transform = `translateY(${-Math.min(36, g.lift * 0.5)}px)`;
@@ -1012,6 +1042,11 @@ function attachGestures(){
     const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
     const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
     if (!g.axis && !g.long) tap(g);
+    else if (g.mode === 'stack') {
+      const id = g.stack.dataset.stack, n = +g.stack.dataset.n, i = PV.stackIdx[id] || 0;
+      PV.stackIdx[id] = Math.max(0, Math.min(n - 1, i + (g.sOff < -40 || vx < -0.35 ? 1 : g.sOff > 40 || vx > 0.35 ? -1 : 0)));
+      layoutStack(g.stack, 0, true);
+    }
     else if (g.mode === 'dockswipe') {
       const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
       if (g.lift > 36) launch(g.dockApp.swipe, el);
