@@ -234,3 +234,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .mob-big .pv-ptabs { margin-top:0; }
 .mob-big .pv-ptbody { grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); min-height:160px; align-content:start; }
 #mobWall { margin-top:14px; }
+
+/* App 0.9.52 Popup-widget */
+.pv-popw { position:absolute; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 14px 40px rgba(0,0,0,.5); padding:14px; box-sizing:border-box; }

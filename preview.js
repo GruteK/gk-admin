@@ -173,6 +173,9 @@ function buildModel(){
     folderPreviewDensity: W_('folderPreviewDensity') ?? 100, folderGapDp: W_('folderGapDp') ?? 18, folderMaxHeight: W_('folderMaxHeight') ?? 80, folderShadow: W_('folderShadow') ?? 50,
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
+    // App 0.9.51–0.9.53: popup-widgetar och automatisk synk.
+    popupOn: W_('popupOn') ?? true, popupWidth: W_('popupWidth') ?? 90, popupHeight: W_('popupHeight') ?? 200,
+    popupAnimation: (W_('popupAnimation') || 'vaxa').toLowerCase(), popupGesture: (W_('popupGesture') || 'svep').toLowerCase(), autoSync: W_('autoSync') ?? true,
     feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedTitle: W_('feedTitle') || 'Mitt Flöde',
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
@@ -986,11 +989,11 @@ function homeMenu(x, y){
 // Appens inställningsmeny (SettingsScreen.kt, 0.9.12): samma grupper och flikar som Utseende på webben.
 const SETTINGS_MENU = [
   ['Utseende', 'utseende', [['Tema', 'Tema, accent, glasglans, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
-  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Mitt Flöde', 'Panelen till vänster, toning, rubrik'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Mappens ikon, öppen mapp'], ['Widgetar', 'Överlapp, snäpp, staplar'], ['Dolda appar', null], ['Dolda mappar', null]]],
+  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Mitt Flöde', 'Panelen till vänster, toning, rubrik'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Mappens ikon, öppen mapp'], ['Widgetar', 'Överlapp, snäpp, staplar, popup'], ['Dolda appar', null], ['Dolda mappar', null]]],
   ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, laddningsglöd']]],
-  ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
+  ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', 'Synk, kopplingar och nycklar'], ['Om', null]]],
 ];
-const SET_GROUP = { 'Tema':'tema', 'Bakgrund och toningar':'bakgrund', 'Hemskärm':'hem', 'Docka':'docka', 'Mitt Flöde':'flode', 'Låda':'lada', 'Mappar':'mappar', 'Widgetar':'widgetar', 'Appar och rörelse':'rorelse', 'Prestanda':'prestanda' };
+const SET_GROUP = { 'Tema':'tema', 'Bakgrund och toningar':'bakgrund', 'Hemskärm':'hem', 'Docka':'docka', 'Mitt Flöde':'flode', 'Låda':'lada', 'Mappar':'mappar', 'Widgetar':'widgetar', 'Appar och rörelse':'rorelse', 'Prestanda':'prestanda', 'Uppdateringar och admin':'uppdatering' };
 const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Mitt Flöde':'✦', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
 function settingsInfo(){
   // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
@@ -1199,6 +1202,30 @@ function goHome(){
   if (PV.sheetY < H) openSheet(false);
   if (Math.round(PV.pos) !== PV.m.homeIndex || PV.pos % 1) goPage(PV.m.homeIndex);
 }
+// ---------- Popup-widgetar (app 0.9.52) ----------
+// En widget växer upp ur app-ikonen (svep upp eller dubbeltryck). Vilken widget som hör till appen väljs bara på telefonen,
+// så previewn visar en ruta med appens namn.
+function popupWidget(a, anchor){
+  const ui = PV.m.ui; if (!ui.popupOn) return;
+  const sr = scr.getBoundingClientRect(), k = sr.width / W;
+  let cx = W / 2, cy = H * 0.6;
+  const ic = anchor && anchor.querySelector('.pv-ic');
+  if (ic) { const b = ic.getBoundingClientRect(); cx = (b.left + b.width / 2 - sr.left) / k; cy = (b.top - sr.top) / k; }
+  const w = W * ui.popupWidth / 100, h = ui.popupHeight;
+  const left = Math.max(8, Math.min(W - w - 8, cx - w / 2)), top = Math.max(40, Math.min(H - h - 60, cy - h - 12));
+  const box = E('div', 'pv-popw', `left:${left}px;top:${top}px;width:${w}px;height:${h}px;background:${sheenBg()}${css(T.card, 1.4)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;color:${css(T.text)};transform-origin:${cx - left}px ${cy - top + 27}px`);
+  box.innerHTML = `<div class="pv-ic" style="width:40px;height:40px;border-radius:${T.iconRadius * 40 / 54}px;background:${iconColor(a.pkg)};font-size:17px"><span>${esc(a.label.charAt(0).toUpperCase())}</span></div>
+    <div style="font-size:${15*T.ts}px;font-weight:600;margin-top:10px">${esc(a.label)}</div>
+    <div style="font-size:${12*T.ts}px;color:${css(T.textSecondary)};margin-top:4px;text-align:center">Appens widget visas här.<br>Vilken widget väljs på telefonen.</div>`;
+  openOverlay('popup', box, { dim:0.25, from: ui.popupAnimation === 'vaxa' ? 0.15 : 1 });
+  if (ui.popupAnimation === 'ingen') box.getAnimations().forEach(x => x.finish());
+}
+window.pvPopupTest = () => {
+  if (!scr || !PV.m) return; if (PV.sheetY < H) openSheet(false);
+  const el = scr.querySelector('#pvPager [data-where="home"]') || scr.querySelector('#pvDockRow [data-app]');
+  const a = el ? findItem(el.dataset.app) : PV.m.apps[0]; if (a) popupWidget(a, el);
+};
+
 // ---------- Mitt Flöde (app 0.9.47) ----------
 // Kort från config.feed: [{title, value, subtitle, icon, source, updated, url}]. Utan data visas ett platshållarkort.
 function feedCards(){
@@ -1295,9 +1322,10 @@ function attachGestures(){
         else g.mode = g.head || (ty > 0 && (!g.scroller || g.scroller.scrollTop <= 0)) ? 'sheet' : 'scroll';
       } else if (g.axis === 'x' && g.stack && (tx < 0 ? (PV.stackIdx[g.stack.dataset.stack] || 0) < +g.stack.dataset.n - 1 : (PV.stackIdx[g.stack.dataset.stack] || 0) > 0)) {
         g.mode = 'stack'; g.sOff = tx;   // vid första/sista widgeten går svepet vidare till sidorna
-      } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock') {
-        const a = findItem(g.app.dataset.app);
-        if (a && a.swipe) { g.mode = 'dockswipe'; g.dockApp = a; } else g.mode = 'sheet';
+      } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock' && (findItem(g.app.dataset.app) || {}).swipe) {
+        g.mode = 'dockswipe'; g.dockApp = findItem(g.app.dataset.app);
+      } else if (g.axis === 'y' && ty < 0 && g.app && (g.app.dataset.where === 'home' || g.app.dataset.where === 'dock') && PV.m.ui.popupOn && PV.m.ui.popupGesture !== 'dubbel') {
+        g.mode = 'popswipe';   // App 0.9.52: svep upp på ikonen öppnar popup-widgeten
       } else g.mode = g.axis === 'x' ? (g.stack && performance.now() < (PV.stackGuard || 0) ? 'none' : 'page') : 'sheet';   // widgetSwipeGuardMs
       g.homeDrag = 0;
     }
@@ -1311,7 +1339,7 @@ function attachGestures(){
     }
     else if (g.mode === 'stack') { g.sOff += dx; layoutStack(g.stack, g.sOff); }
     else if (g.mode === 'dockdrag') moveDockDrag(g, p);
-    else if (g.mode === 'dockswipe') {
+    else if (g.mode === 'dockswipe' || g.mode === 'popswipe') {
       g.lift = Math.max(0, g.y0 - p.y);
       g.app.style.transition = 'none'; g.app.style.transform = `translateY(${-Math.min(36, g.lift * 0.5)}px)`;
     }
@@ -1346,6 +1374,10 @@ function attachGestures(){
       const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
       if (g.lift > 36) launch(g.dockApp.swipe, el);
     }
+    else if (g.mode === 'popswipe') {
+      const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
+      if (g.lift > 30) { const a = findItem(el.dataset.app); if (a && !a.dfolder) popupWidget(a, el); }
+    }
     else if (g.mode === 'feed') openFeed(PV.feed > 0.65 && vx > -0.35 || vx > 0.35);
     else if (g.mode === 'page' && PV.feed > 0) openFeed(PV.feed > 0.35 || vx > 0.35);
     else if (g.mode === 'page') {
@@ -1375,7 +1407,17 @@ function attachGestures(){
     const tab = t.closest('[data-tab]'); if (tab) return goTab(+tab.dataset.tab);
     const gh = t.closest('[data-group]'); if (gh) { const id = gh.dataset.group; if (PV.collapsed.has(id)) PV.collapsed.delete(id); else PV.collapsed.add(id); const st = g.scroller && g.scroller.scrollTop; renderDrawerBody(); return; }
     if (g.folder) return openFolder(g.folder.dataset.folder);
-    if (g.app) { const a = findItem(g.app.dataset.app); if (a && a.dfolder) return openDockFolder(a, g.app); if (a) launch(a, g.app); return; }
+    if (g.app) {
+      const a = findItem(g.app.dataset.app); if (a && a.dfolder) return openDockFolder(a, g.app);
+      const ui = PV.m.ui, dbl = ui.popupOn && (ui.popupGesture === 'dubbel' || ui.popupGesture === 'bada') && g.app.dataset.where !== 'drawer';
+      if (a && dbl) {   // App 0.9.52: dubbeltryck öppnar popup-widgeten, ett tryck öppnar appen efter en kort väntan
+        const now = performance.now(), el = g.app;
+        if (PV.lastTap && PV.lastTap.key === a.key && now - PV.lastTap.t < 300) { clearTimeout(PV.lastTap.timer); PV.lastTap = null; return popupWidget(a, el); }
+        PV.lastTap = { key:a.key, t:now, timer: setTimeout(() => { PV.lastTap = null; launch(a, el); }, 300) };
+        return;
+      }
+      if (a) launch(a, g.app); return;
+    }
     if (t.closest('#pvSearch')) return;
     if (t.closest('[data-kind="clock"]')) return toast('Alarmet öppnas på telefonen');
   }
@@ -1508,7 +1550,12 @@ function renderPanel(){
       ${rng('folderBlurDp', 'Oskärpa bakom', ui.folderBlurDp, 0, 40, ' dp')}`],
     ['widgetar', 'Widgetar', `
       <label><span class="lbl">Bläddring i staplar</span>${sel('stackTransition', [['SAME','Som skärmbyten']].concat(ENUMS.homeTransition), ui.stackTransition)}</label>
-      ${rng('widgetSwipeGuardMs', 'Spärr mot sidbyte', ui.widgetSwipeGuardMs, 0, 1500, ' ms')}`],
+      ${rng('widgetSwipeGuardMs', 'Spärr mot sidbyte', ui.widgetSwipeGuardMs, 0, 1500, ' ms')}
+      <div class="full pv-sub">Popup-widgetar</div>
+      <label>${chk('popupOn', 'Popup-widgetar', ui.popupOn)}${ui.popupOn ? `<button class="pill" style="margin-top:6px" onclick="pvPopupTest()">Testa</button>` : ''}</label>
+      ${ui.popupOn ? `<label><span class="lbl">Öppnas med</span>${sel('popupGesture', [['svep','Svep upp på ikonen'],['dubbel','Dubbeltryck'],['bada','Båda']], ui.popupGesture)}</label>
+      <label><span class="lbl">Animation</span>${sel('popupAnimation', [['vaxa','Växer ur ikonen'],['tona','Tona in'],['ingen','Ingen']], ui.popupAnimation)}</label>
+      ${rng('popupWidth', 'Bredd', ui.popupWidth, 50, 100, ' %')}${rng('popupHeight', 'Höjd', ui.popupHeight, 100, 450, ' dp')}` : ''}`],
     ['rorelse', 'Rörelse', `
       <label><span class="lbl">När en app öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
       <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
@@ -1519,6 +1566,9 @@ function renderPanel(){
     ['prestanda', 'Prestanda', `
       <label>${chk('blur', 'Oskärpa', ui.blur)}</label>
       <p class="pv-note full">Bildfrekvens, förladdade ikoner och batterisparläge märks bara på telefonen. De ställs in under Mobilinställningar → System.</p>`],
+    ['uppdatering', 'Uppdatering', `
+      <label>${chk('autoSync', 'Synka automatiskt', ui.autoSync)}</label>
+      <p class="pv-note full">Av betyder att telefonen bara synkar när du trycker på en synkknapp i appen (Allt, Status, Inställningar, Bara appar). Kopplingar och nycklar finns bara på telefonen.</p>`],
   ];
   if (!TABS.find(t => t[0] === PV.ptab)) PV.ptab = 'tema';
   const cur = TABS.find(t => t[0] === PV.ptab);
@@ -1603,7 +1653,7 @@ window.pvApplyTheme = () => {
   // eller previewns kopia av telefonens övriga val (backend tidsstämplar ändrade fält och appen tar bara nyare).
   const t = clone(own || SHARED.theme) || {};
   const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
-  const LOWER = ['stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
+  const LOWER = ['popupAnimation', 'popupGesture', 'stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
   Object.keys(PV.tryUi).filter(k => !PV.shownOnly.has(k)).forEach(k => {
     let v = u[k]; if (LOWER.includes(k)) v = String(v).toLowerCase();
     if (k === 'accent') v = v || null;

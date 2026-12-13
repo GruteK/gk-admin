@@ -84,6 +84,12 @@ const GROUPS = [
     { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
     { k:'stackTransition', label:'Bläddring i widgetstaplar', type:'sel', opts:[['same','Som skärmbyten'],['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
     { k:'widgetSwipeGuardMs', label:'Spärr mot sidbyte efter bläddring', type:'range', min:0, max:1500, step:50, unit:' ms' },
+    { sub:'Popup-widgetar' },
+    { k:'popupOn', label:'Popup-widgetar', type:'bool', hint:'widget som växer upp ur en app-ikon', test:'pvPopupTest' },
+    { k:'popupGesture', label:'Öppnas med', type:'sel', opts:[['svep','Svep upp på ikonen'],['dubbel','Dubbeltryck'],['bada','Båda']] },
+    { k:'popupAnimation', label:'Animation', type:'sel', opts:[['vaxa','Växer ur ikonen'],['tona','Tona in'],['ingen','Ingen']] },
+    { k:'popupWidth', label:'Bredd', type:'range', min:50, max:100, step:5, unit:' %' },
+    { k:'popupHeight', label:'Höjd', type:'range', min:100, max:450, step:10, unit:' dp' },
   ]},
   { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
     { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
@@ -95,6 +101,9 @@ const GROUPS = [
     { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', type:'range', min:2, max:20, step:1, unit:' s' },
     { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
   ]},
+  { id:'uppdatering', title:'Uppdateringar och admin', ic:'⟳', items:[
+    { k:'autoSync', label:'Synka automatiskt', type:'bool', hint:'av = telefonen synkar bara när du trycker' },
+  ], note:'Kopplingar och nycklar (GitHub, admin-URL) och synkknapparna (Allt, Status, Inställningar, Bara appar) finns bara på telefonen.' },
   { id:'prestanda', title:'Prestanda', ic:'⚡', items:[
     { k:'blur', label:'Oskärpa', type:'bool', hint:'Android 12+' },
     { k:'highFrameRate', label:'Hög bildfrekvens', type:'bool', hint:'Skärmens högsta Hz' },
@@ -104,10 +113,10 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, autoSync:true, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
-const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
+const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
 // Niklas 2026-12-13: en stor ruta med en flik per kategori (samma som appens inställningar och Förhandsvisningen).
 let TAB = 'tema';
 window.mobTab = t => { const old = TABS.find(x => x[0] === t); TAB = old ? old[2][0] : (GROUPS.some(g => g.id === t) ? t : 'tema'); renderMobile(); };
@@ -192,7 +201,7 @@ function field(it, t){
     case 'bool':
       if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
       else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
-      if (it.test) ctl += `<button class="pill" style="margin-top:6px" onclick="event.preventDefault();window.${it.test} && window.${it.test}()">Testa</button>`;
+      if (it.test) ctl += `<button class="pill" style="margin-top:6px;align-self:flex-start" onclick="event.preventDefault();window.${it.test} && window.${it.test}()">Testa</button>`;
       if (it.strength) { const s = getK(t, it.strength) ?? (pu || {})[it.strength] ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
