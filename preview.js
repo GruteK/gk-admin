@@ -946,7 +946,7 @@ function settingsInfo(){
   const box = E('div', 'pv-settings', `background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;color:${css(T.text)}`);
   let html = `<div class="pv-set-top" style="font-size:${20*T.ts}px">Inställningar</div><div class="pv-set-search" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.textSecondary)};font-size:${14*T.ts}px">Sök inställning</div>`;
   SETTINGS_MENU.forEach(([head, tab, rows]) => {
-    html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">`;
+    html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="border-bottom:1px solid ${css(T.cardBorder)}">`;   // app 0.9.36: inga inre kort, bara en linje under gruppen
     rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div style="font-size:${15*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div>`; });
     html += '</div>';
   });
