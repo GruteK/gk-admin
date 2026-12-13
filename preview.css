@@ -153,7 +153,7 @@ section[data-view="mobil"] .seg button { padding:5px 10px; }
 /* Bred skärm: telefonen längst till vänster, korten i flera kolumner bredvid (Niklas) */
 main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view="mobil"]:not(.hidden)) { max-width:2100px; }
 .pv-wrap, .pv-wrap.live { grid-template-columns:minmax(300px,380px) minmax(0,1fr); gap:24px; }
-#pvPanel { columns:360px; column-gap:14px; }
+#pvPanel { columns:auto; }
 #pvPanel > * { break-inside:avoid; }
 #pvPanel .card { display:block; }
 .pv-wrap.live .grid2 { grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); align-items:start; }
@@ -214,3 +214,18 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-feed-list::-webkit-scrollbar { display:none; }
 .pv-feed-card { display:flex; gap:12px; align-items:center; padding:14px 16px; }
 .pv-feed-card .ic { font-size:24px; width:36px; text-align:center; flex:none; }
+
+/* Niklas 2026-12-13: en stor ruta med flikar per kategori (samma som appens inställningar). */
+.pv-big { padding:16px 18px !important; }
+.pv-bighead { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+.pv-bighead > label { flex:1; min-width:200px; display:flex; flex-direction:column; gap:4px; }
+.pv-ptabs { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 14px; padding-bottom:12px; border-bottom:1px solid rgba(255,255,255,.08); }
+.pv-ptabs button { background:transparent; border:1px solid rgba(255,255,255,.14); color:inherit; border-radius:999px; padding:6px 12px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; cursor:pointer; opacity:.75; }
+.pv-ptabs button:hover { opacity:1; }
+.pv-ptabs button.on { background:var(--acc, #e9a15b); border-color:transparent; color:#111; opacity:1; }
+.pv-panel .pv-ptbody { grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); min-height:180px; align-content:start; }
+.pv-sub { font-size:10px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; opacity:.6; border-top:1px solid rgba(255,255,255,.08); padding-top:10px; }
+.pv-sub:first-child { border-top:0; padding-top:0; }
+.pv-bigfoot { margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,.08); }
+.pv-bigbuild { margin-top:12px; padding-top:12px; border-top:1px solid rgba(255,255,255,.08); }
+.pv-ptbody label > .pill { align-self:flex-start; }
