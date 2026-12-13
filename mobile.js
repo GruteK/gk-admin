@@ -143,7 +143,8 @@ window.mobPlaceSearch = () => {
 };
 window.mobScope = v => { MOB = v; LOOK = v; renderLook(); renderMobile(); };
 window.mobControl = on => {
-  if (on) put(clone(own()) || clone(inherited()) || themeDefaults('glas'));
+  // Senast ändrad styr: börja med bara temats namn, inte en kopia av alla värden. Det man sedan ändrar här skickas.
+  if (on) put(clone(own()) || { themeId: (inherited() || {}).themeId || (window.pvBaseThemeId && window.pvBaseThemeId()) || 'glas' });
   else put(null);
 };
 
