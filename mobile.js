@@ -16,6 +16,7 @@ const GROUPS = [
     { k:'transparency', label:'Genomskinlighet på kort och widgetar', type:'range', core:true, min:0, max:100, step:5, unit:' %' },
     { k:'textScale', label:'Textstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']] },
     { k:'iconScale', label:'Ikonstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']] },
+    { k:'sheenOn', label:'Glasglans', type:'bool', strength:'sheenStrength', hint:'Reflex på lådan och mapparna' },
     { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
@@ -32,7 +33,9 @@ const GROUPS = [
     { k:'grid.homeLabels', label:'Visa appnamn', type:'bool' },
     { k:'homeTransition', label:'Övergång mellan skärmar', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
     { k:'notificationDots', label:'Notisprickar', type:'bool' },
-    { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['notiser','Öppna notiser'],['ingen','Ingenting']] },
+    { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['sok','Snabbsök'],['notiser','Öppna notiser'],['ingen','Ingenting']] },
+    { k:'searchContacts', label:'Snabbsök: sök bland kontakter', type:'bool' },
+    { k:'searchSensitivity', label:'Snabbsök: känslighet', type:'range', min:1, max:10, step:1, unit:'' },
   ], note:'Dockans appar väljs under Appar.' },
   { id:'docka', title:'Docka', ic:'▭', items:[
     { k:'dockSlots', label:'Platser', type:'sel', num:true, opts:[[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']] },
@@ -64,6 +67,7 @@ const GROUPS = [
   { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
     { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
     { k:'returnAnimation', label:'Tillbaka till hemskärmen', type:'sel', opts:[['zooma','Zooma in'],['tona','Tona in'],['glid','Glid upp'],['ingen','Ingen']] },
+    { k:'springOn', label:'Fjädrande rörelser', type:'bool', strength:'springBounce', hint:'Ikoner studsar, lådan landar med fjäder' },
     { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
   ]},
   { id:'prestanda', title:'Prestanda', ic:'⚡', items:[
@@ -75,7 +79,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5,
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund']],['skarmar','Skärmar',['hem','docka','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
@@ -159,7 +163,7 @@ function field(it, t){
     case 'bool':
       if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
       else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
-      if (it.strength) { const s = getK(t, it.strength) ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
+      if (it.strength) { const s = getK(t, it.strength) ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
   return `<label><span class="lbl">${esc(it.label)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;

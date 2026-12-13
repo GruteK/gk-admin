@@ -25,6 +25,12 @@ const THEMES = {
     tabBorder:'FF363B40', tabRadius:8, text:'FFE6E8EA', textSecondary:'FF9AA1A6', accent:'FFA9C7D0', onAccent:'FF16181A', surface:'FF212427', blur:false, defTr:0 },
 };
 const css = (c, mul) => `rgba(${c.r},${c.g},${c.b},${+(Math.max(0, Math.min(1, c.a * (mul == null ? 1 : mul)))).toFixed(3)})`;
+// App 0.9.39 Glasglans: svag vit diagonal reflex + mjukt ljussken som följer lutningen (här musen, --sx/--sy på skärmen).
+function sheenBg(){
+  const ui = PV.m && PV.m.ui; if (!ui || !ui.sheenOn || !ui.sheenStrength) return '';
+  const k = ui.sheenStrength / 100;
+  return `linear-gradient(135deg, rgba(255,255,255,${(0.16 * k).toFixed(3)}) 0%, rgba(255,255,255,0) 38%), radial-gradient(circle at var(--sx,30%) var(--sy,12%), rgba(255,255,255,${(0.14 * k).toFixed(3)}), rgba(255,255,255,0) 55%), `;
+}
 function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'FF' + h; return argb(h.toUpperCase()); }
 
 const ENUMS = {
@@ -32,7 +38,7 @@ const ENUMS = {
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
   appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
-  swipeDown: [['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
+  swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
 };
 const SPEEDS = [0.5, 0.75, 1, 1.5, 2];
@@ -70,13 +76,13 @@ function bez(x1, y1, x2, y2){
   };
 }
 const FOS = bez(0.4, 0, 0.2, 1);
-function animate(name, from, to, ms, fn, done){
+function animate(name, from, to, ms, fn, done, ease){
   cancelAnimationFrame(PV.anims[name]);
   if (ms <= 0 || from === to) { fn(to); if (done) done(); return; }
   const t0 = performance.now();
   const step = now => {
     const p = Math.min(1, (now - t0) / ms);
-    fn(from + (to - from) * FOS(p));
+    fn(from + (to - from) * (ease || FOS)(p));
     if (p < 1) PV.anims[name] = requestAnimationFrame(step); else { delete PV.anims[name]; if (done) done(); }
   };
   PV.anims[name] = requestAnimationFrame(step);
@@ -156,7 +162,11 @@ function buildModel(){
     swipeAnimation: (W_('swipeAnimation') || P.swipe_anim || 'GLID').toUpperCase(),
     appOpenAnimation: (W_('appOpenAnimation') || P.app_open_anim || 'SKALA').toUpperCase(),
     returnAnimation: (W_('returnAnimation') || P.return_anim || 'ZOOMA').toUpperCase(),
-    animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'NOTISER').toUpperCase(),
+    animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'SOK').toUpperCase(),
+    // App 0.9.39: fjädrande rörelser, glasglans och snabbsök.
+    springOn: W_('springOn') ?? P.spring_on ?? true, springBounce: W_('springBounce') ?? P.spring_bounce ?? 50,
+    sheenOn: W_('sheenOn') ?? P.sheen_on ?? true, sheenStrength: W_('sheenStrength') ?? P.sheen_strength ?? 40,
+    searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
     dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockOpacity: W_('dockOpacity') ?? P.dock_opacity ?? 95, dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
@@ -285,11 +295,18 @@ function appIcon(a, size, opts){
   return el;
 }
 
+// App 0.9.39: ikonen trycks ihop (upp till 14 %) och studsar tillbaka.
+function pressIcon(el, down){
+  const ui = PV.m.ui, ic = el && el.querySelector('.pv-ic'); if (!ic || !ui.springOn) return;
+  const b = ui.springBounce / 100;
+  if (down) { ic.style.transition = 'transform .12s ease-out'; ic.style.transform = `scale(${(1 - 0.14 * Math.max(0.3, b)).toFixed(3)})`; }
+  else { ic.style.transition = `transform ${(0.28 + 0.25 * b).toFixed(2)}s cubic-bezier(.3,${(1 + 1.4 * b).toFixed(2)},.5,1)`; ic.style.transform = ''; }
+}
 function findItem(key){ return PV.m.apps.find(x => x.key === key) || PV.m.dock.find(x => x && x.key === key); }
 function openDockFolder(df, anchor){
   const ui = PV.m.ui, D = drawerMetrics(), cols = Math.min(4, Math.max(2, df.apps.length));
   const fBlur = ui.blur && ui.folderBlurDp > 0 ? ui.folderBlurDp : 0;
-  const box = E('div', 'pv-folder', `background:${css(T.surface, 0.94)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;top:220px;color:${css(T.text)};${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
+  const box = E('div', 'pv-folder', `background:${sheenBg()}${css(T.surface, 0.94)};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;top:220px;color:${css(T.text)};${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
   box.innerHTML = `<div class="ttl" style="font-size:${18*T.ts}px">${esc(df.label)}</div>`;
   const g = E('div', '', `display:grid;grid-template-columns:repeat(${cols},1fr);gap:10px 0`);
   df.apps.forEach(a => { const ic = appIcon(a, D.size, { label:true }); ic.addEventListener('click', () => { closeOverlay(); launch(a, null); }); g.appendChild(ic); });
@@ -538,7 +555,7 @@ function renderPage(p, L){
 
 function renderSheet(){
   const m = PV.m, ui = m.ui;
-  const sh = E('div', 'pv-sheet', `height:${H - OPEN_Y}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;padding-bottom:${NAV}px`);
+  const sh = E('div', 'pv-sheet', `height:${H - OPEN_Y}px;background:${sheenBg()}${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;padding-bottom:${NAV}px;box-shadow:0 60px 0 ${css(T.sheet)}`);   // skuggan fyller under kortet när fjädern svänger över
   sh.id = 'pvSheet';
   const head = E('div', 'pv-shead'); head.id = 'pvSheetHead';
   head.appendChild(E('div', 'pv-handle', `background:${css(T.text, 0.4)}`));
@@ -705,8 +722,13 @@ function goPage(target, ms){
 }
 
 function progress(y){ return Math.max(0, Math.min(1, 1 - (y - OPEN_Y) / (H - OPEN_Y))); }
-function setSheet(y){
-  PV.sheetY = Math.max(OPEN_Y, Math.min(H, y));
+// App 0.9.39 Fjädrande rörelser: lådan landar med en fjäder, springBounce 0..100 styr översvänget.
+function springEase(b){
+  const z = Math.min(0.95, 1 - 0.4 * b / 100), w = 11, wd = w * Math.sqrt(1 - z * z);
+  return t => t >= 1 ? 1 : 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+}
+function setSheet(y, over){
+  PV.sheetY = Math.max(OPEN_Y - (over ? 60 : 0), Math.min(H, y));
   const p = progress(PV.sheetY), ui = PV.m.ui;
   const sh = document.getElementById('pvSheet'), dim = document.getElementById('pvDim'), home = document.getElementById('pvHome');
   if (!sh) return;
@@ -716,7 +738,8 @@ function setSheet(y){
   const a = ui.swipeAnimation;
   if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
   else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
-  else { sh.style.transform = `translateY(${OPEN_Y + (1 - p) * (closedY() - OPEN_Y)}px)`; sh.style.opacity = 1; }
+  else { const pr = PV.sheetY < OPEN_Y ? 1 + (OPEN_Y - PV.sheetY) / (H - OPEN_Y) : p;   // fjäderns översväng
+    sh.style.transform = `translateY(${OPEN_Y + (1 - pr) * (closedY() - OPEN_Y)}px)`; sh.style.opacity = 1; }
   if (T.dockCard) {
     const o = Math.min(1, p * 1.6); sh.querySelectorAll(':scope > *').forEach(c => c.style.opacity = o);
     const row = document.getElementById('pvDockRow'), gh = document.getElementById('pvDockGhost'), open = PV.sheetY < H;
@@ -741,7 +764,8 @@ function openSheet(open){
   const ui = PV.m.ui, target = open ? OPEN_Y : H;
   if (!open && PV.query) { PV.query = ''; const i = document.getElementById('pvSearch'); if (i) i.value = ''; renderDrawerBody(); }
   const instant = ui.swipeAnimation === 'INGEN';
-  animate('sheet', PV.sheetY, target, instant ? 0 : 320 / T.speed, setSheet);
+  if (open && ui.springOn && !instant && (ui.swipeAnimation === 'GLID' || ui.swipeAnimation === 'DJUP')) animate('sheet', PV.sheetY, target, 520 / T.speed, y => setSheet(y, true), null, springEase(ui.springBounce));
+  else animate('sheet', PV.sheetY, target, instant ? 0 : 320 / T.speed, setSheet);
 }
 
 function setTab(pos){
@@ -777,7 +801,7 @@ function homeFade(out){
 }
 function closeOverlay(){
   const l = layer(); if (!l) return;
-  if (PV.overlay === 'settings') homeFade(false);
+  if (PV.overlay === 'settings' || PV.overlay === 'search') homeFade(false);
   const kids = Array.from(l.children);
   PV.overlay = null; l.style.pointerEvents = 'none';
   kids.forEach(k => { k.style.transition = 'opacity .15s, transform .15s'; k.style.opacity = 0; });
@@ -935,9 +959,9 @@ function homeMenu(x, y){
 
 // Appens inställningsmeny (SettingsScreen.kt, 0.9.12): samma grupper och flikar som Utseende på webben.
 const SETTINGS_MENU = [
-  ['Utseende', 'utseende', [['Tema', 'Tema, accent, genomskinlighet, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
-  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Färg, form, ikon, kolumner'], ['Widgetar', 'Överlapp och snäpp'], ['Dolda appar', null], ['Dolda mappar', null]]],
-  ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, hastighet']]],
+  ['Utseende', 'utseende', [['Tema', 'Tema, accent, glasglans, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
+  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Färg, form, ikon, kolumner'], ['Widgetar', 'Överlapp och snäpp'], ['Dolda appar', null], ['Dolda mappar', null]]],
+  ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, hastighet']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
 const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
@@ -960,6 +984,50 @@ function settingsInfo(){
   homeFade(true);
 }
 
+// App 0.9.39 Snabbsök (svep nedåt): helskärm med T.sheet-toning, sökfält och träffar under APPAR, KONTAKTER, INSTÄLLNINGAR.
+const DEMO_CONTACTS = ['Anna Berg', 'Erik Lund', 'Mamma', 'Pappa', 'Sara Holm', 'Johan Ek', 'Jobbet växel', 'Lisa Nord'];
+function qsMatch(text, q, sens){
+  const t = text.toLowerCase();
+  if (t.startsWith(q) || t.split(/\s+/).some(w => w.startsWith(q))) return true;
+  if (sens >= 4 && t.includes(q)) return true;
+  if (sens >= 7) { let i = 0; for (const c of t) if (c === q[i]) i++; if (i >= q.length) return true; }   // bokstäverna i ordning
+  return false;
+}
+function quickSearch(){
+  const ui = PV.m.ui;
+  const box = E('div', 'pv-qs', `background:${css(T.sheet)};color:#fff`);
+  box.innerHTML = `<input class="pv-qs-in" placeholder="Sök appar${ui.searchContacts ? ', kontakter' : ''} och inställningar" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};font-size:${15*T.ts}px"><div class="pv-qs-res"></div>`;
+  const inp = box.querySelector('input'), res = box.querySelector('.pv-qs-res');
+  const apps = PV.m.apps.filter(a => !a.hidden && !a.dfolder);
+  const sets = SETTINGS_MENU.flatMap(([, tab, rows]) => rows.map(([t, sub]) => ({ t, sub, tab })));
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase(), sens = ui.searchSensitivity;
+    const A = (q ? apps.filter(a => qsMatch(a.label, q, sens)) : apps).slice(0, q ? 12 : 8);
+    const C = ui.searchContacts && q ? DEMO_CONTACTS.filter(c => qsMatch(c, q, sens)) : [];
+    const S = q ? sets.filter(x => qsMatch(x.t + ' ' + (x.sub || ''), q, sens)) : [];
+    const h = t => `<div class="pv-qs-h" style="font-size:${11*T.ts}px">${t}</div>`;
+    let html = '';
+    if (A.length) html += h(q ? 'APPAR' : 'FÖRSLAG') + `<div class="pv-qs-apps">${A.map(a => `<div class="pv-qs-app" data-qapp="${esc(a.key)}"><div class="pv-ic" style="width:${46*T.is}px;height:${46*T.is}px;border-radius:${T.iconRadius * 46 / 54}px;background:${iconColor(a.pkg)};font-size:${19*T.is}px"><span>${esc(a.label.charAt(0).toUpperCase())}</span></div><div style="font-size:${12*T.ts}px">${esc(a.label)}</div></div>`).join('')}</div>`;
+    if (C.length) html += h('KONTAKTER') + C.map(c => `<div class="pv-qs-row" data-qc="${esc(c)}"><span class="av">${esc(c.charAt(0))}</span><span style="font-size:${15*T.ts}px">${esc(c)}</span></div>`).join('');
+    if (S.length) html += h('INSTÄLLNINGAR') + S.map(x => `<div class="pv-qs-row" data-qs="${x.tab}"><div><div style="font-size:${15*T.ts}px">${esc(x.t)}</div>${x.sub ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(x.sub)}</div>` : ''}</div></div>`).join('');
+    if (q && !html) html = `<div style="color:#C8C8CC;padding:20px 6px;font-size:${14*T.ts}px">Inga träffar för "${esc(inp.value.trim())}"</div>`;
+    res.innerHTML = html;
+  };
+  inp.addEventListener('input', draw);
+  inp.addEventListener('keydown', e => { if (e.key === 'Escape') { closeOverlay(); e.preventDefault(); } else if (e.key === 'Enter') { const f = res.querySelector('[data-qapp]'); if (f) f.click(); } });
+  box.addEventListener('click', e => {
+    const a = e.target.closest('[data-qapp]'), c = e.target.closest('[data-qc]'), st = e.target.closest('[data-qs]');
+    if (a) { const x = findItem(a.dataset.qapp); closeOverlay(); if (x) setTimeout(() => launch(x, null), 60); }
+    else if (c) { closeOverlay(); toast(c.dataset.qc + ' öppnas i Kontakter på telefonen'); }
+    else if (st) { closeOverlay(); if (typeof go === 'function') { go('mobil'); if (window.mobTab) window.mobTab(st.dataset.qs); } }
+  });
+  draw();
+  openOverlay('search', box, { from:1 });
+  homeFade(true);
+  box.animate([{ transform:'translateY(-24px)' }, { transform:'none' }], { duration:220 / T.speed, easing:'cubic-bezier(.4,0,.2,1)' });
+  setTimeout(() => inp.focus(), 30);
+}
+
 function openFolder(name){
   const f = sectionsFor(PV.m.apps.find(a => a.folder === name) ? PV.m.apps.find(a => a.folder === name).tab : (PV.m.folders.find(x => x.name === name) || {}).tab || 'FAVORITER')
     .flatMap(s => s.items).find(i => i.folder === name) || { folder:name, apps:[] };
@@ -967,7 +1035,7 @@ function openFolder(name){
   const fb = folderBg(name);
   // App 0.9.20: folderBlurDp suddar bara bakom själva mappkortet (frostat glas), inte hela skärmen.
   const fBlur = ui.blur && ui.folderBlurDp > 0 ? ui.folderBlurDp : 0;
-  const box = E('div', 'pv-folder', `background:${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
+  const box = E('div', 'pv-folder', `background:${sheenBg()}${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
   box.appendChild(E('div', 'ttl', `font-size:${18*T.ts}px`, esc(f.folder)));
   if (!f.apps.length) box.appendChild(E('div', '', `color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:4px`, 'Mappen är tom. Lägg till appar på admin-sidan, eller håll inne på en app och välj "Lägg i mapp".'));
   const list = E('div', '', 'max-height:460px;overflow-y:auto');
@@ -1088,8 +1156,9 @@ function attachGestures(){
     const app = e.target.closest('[data-app]'), folder = e.target.closest('[data-folder]');
     g = { x0:p.x, y0:p.y, x:p.x, y:p.y, t0:performance.now(), samples:[{ t:performance.now(), x:p.x, y:p.y }], axis:null, target:e.target, app, folder, inSheet,
       stack: e.target.closest('.pv-stack'), head: !!e.target.closest('#pvSheetHead'), scroller: e.target.closest('.pv-scroll'), pos0:PV.pos, sheet0:PV.sheetY, tab0:PV.tabPos, long:false };
+    if (app) pressIcon(app, true);
     g.lp = setTimeout(() => {
-      if (!g || g.axis) return; g.long = true;
+      if (!g || g.axis) return; g.long = true; if (g.app) pressIcon(g.app, false);
       if (g.app) { const a = findItem(g.app.dataset.app); if (a) { if (navigator.vibrate) navigator.vibrate(20); appMenu(a, g.app, g.app.dataset.where); } }
       else if (g.folder) folderMenu(g.folder.dataset.folder, g.folder);
       else if (!g.inSheet) homeMenu(g.x, g.y);
@@ -1111,7 +1180,7 @@ function attachGestures(){
     if (!g.axis) {
       const tx = p.x - g.x0, ty = p.y - g.y0;
       if (Math.hypot(tx, ty) < 8) return;
-      clearTimeout(g.lp);
+      clearTimeout(g.lp); if (g.app) pressIcon(g.app, false);
       if (g.long) {
         // App 0.9.24: håll inne på en dockikon och dra vidare > 12dp = flytta den (byter plats med målplatsen).
         if (g.app && g.app.dataset.where === 'dock') { if (Math.hypot(tx, ty) > 12) { closeOverlay(); startDockDrag(g); } return; }
@@ -1157,7 +1226,7 @@ function attachGestures(){
     if (pts.size) return;
     pinch0 = 0;
     if (!g) return;
-    clearTimeout(g.lp);
+    clearTimeout(g.lp); if (g.app) pressIcon(g.app, false);
     const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
     const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
     if (!g.axis && !g.long) tap(g);
@@ -1177,6 +1246,7 @@ function attachGestures(){
       goPage(t);
     } else if (g.mode === 'sheet') {
       if (!g.inSheet && g.homeDrag > 120 && PV.sheetY >= H && PV.m.ui.swipeDown === 'NOTISER') { g = null; shade(); return; }
+      if (!g.inSheet && g.homeDrag > 120 && PV.sheetY >= H && PV.m.ui.swipeDown === 'SOK') { g = null; quickSearch(); return; }
       settleSheet(vy);
     } else if (g.mode === 'tab') {
       let t = Math.round(PV.tabPos); if (vx < -0.35) t = Math.ceil(PV.tabPos); if (vx > 0.35) t = Math.floor(PV.tabPos);
@@ -1209,6 +1279,13 @@ function attachGestures(){
     if (app && PV.overlay === 'folder') { const a = PV.m.apps.find(x => x.key === app.dataset.app); closeOverlay(); if (a) setTimeout(() => launch(a, null), 60); }
   });
   scr.addEventListener('contextmenu', e => e.preventDefault());
+  // Glasglansen följer musen (på telefonen lutningen), eller står still.
+  scr.addEventListener('pointermove', e => {
+    if (PV.sheenStill) return;
+    const r = scr.getBoundingClientRect();
+    scr.style.setProperty('--sx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+    scr.style.setProperty('--sy', ((e.clientY - r.top) / r.height * 100 - 20).toFixed(1) + '%');
+  });
 
   // Mus och tangentbord: hjul för låda och sidor, ctrl+hjul (nyp på styrplatta) för översikten.
   let wheelLock = 0;
@@ -1286,6 +1363,8 @@ function renderPanel(){
       <label><span class="lbl">Ikonstorlek</span>${sel('iconScale', ICON_SCALES, ui.iconScale)}</label>
       <label><span class="lbl">Hemskärm kol × rader</span><div class="row">${num('homeCols', ui.homeCols, 3, 6)} × ${num('homeRows', ui.homeRows, 3, 7)}</div></label>
       <label><span class="lbl">Låda kol × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
+      <label>${chk('sheenOn', 'Glasglans', ui.sheenOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.sheenStrength}" ${ui.sheenOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('sheenStrength', Number(this.value), true)"><output>${ui.sheenStrength} %</output></div></label>
+      <label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${PV.sheenStill ? '' : 'checked'} onchange="pvSheenMouse(this.checked)"> <span>Glansen följer musen</span></label>
       <label>${chk('homeLabels', 'Namn på hemskärmen', ui.homeLabels)}</label>
       <label>${chk('drawerLabels', 'Namn i lådan', ui.drawerLabels)}</label>
     </div>
@@ -1298,6 +1377,8 @@ function renderPanel(){
       <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
       <label><span class="lbl">Hastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
       <label><span class="lbl">Svep nedåt</span>${sel('swipeDown', ENUMS.swipeDown, ui.swipeDown)}</label>
+      <label>${chk('springOn', 'Fjädrande rörelser', ui.springOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.springBounce}" ${ui.springOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('springBounce', Number(this.value), true)"><output>${ui.springBounce} %</output></div></label>
+      ${ui.swipeDown === 'SOK' ? `<label>${chk('searchContacts', 'Sök bland kontakter', ui.searchContacts)}</label>${rng('searchSensitivity', 'Sökkänslighet', ui.searchSensitivity, 1, 10, '')}` : ''}
       <label class="full">${chk('blur', 'Oskärpa bakom lådan', ui.blur)}</label>
     </div>
     <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
@@ -1347,6 +1428,7 @@ window.pvTry = (k, v, live) => {
   if (!live) renderPanel();
   else { clearTimeout(window.pvTry._t); window.pvTry._t = setTimeout(renderPanel, 600); }
 };
+window.pvSheenMouse = on => { PV.sheenStill = !on; if (!on && scr) { scr.style.removeProperty('--sx'); scr.style.removeProperty('--sy'); } };
 window.pvTheme = id => {
   const d = themeDefaults(id);
   ['transparency', 'blurDp', 'fadeTop', 'fadeBottom'].forEach(k => PV.tryUi[k] = d[k]);
