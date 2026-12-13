@@ -188,7 +188,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-13.11">
+<link rel="stylesheet" href="preview.css?v=2026-12-13.12">
 </head>
 <body>
 
@@ -397,7 +397,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-13.11';
+const PAGE_VERSION = '2026-12-13.12';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -444,9 +444,8 @@ function ago(iso){
 function size(b){ return b > 1048576 ? (b/1048576).toFixed(1).replace('.',',') + ' MB' : Math.max(1, Math.round(b/1024)) + ' kB'; }
 
 // Backend: Apps Script-webbappen kopplad till kalkylarket "GK Launcher".
-const API_LIVE = 'https://script.google.com/macros/s/AKfycbwirmofIp7zDWxslJfYcFo9g14VpGRhHu2vuXNiz1NxuyBn7kJrT-x2tnasTIt99MwVpQ/exec';
-// "Använd beta" (Versioner → Backend) låter sidan prata med beta-adressen tills man går tillbaka till live.
-let API = store.get('gkUseBeta') === '1' && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(store.get('gkBetaUrl') || '') ? store.get('gkBetaUrl') : API_LIVE;
+const API = 'https://script.google.com/macros/s/AKfycbwirmofIp7zDWxslJfYcFo9g14VpGRhHu2vuXNiz1NxuyBn7kJrT-x2tnasTIt99MwVpQ/exec';
+store.del('gkUseBeta'); store.del('gkBetaUrl'); // beta-läget fanns en kort stund (2026-12-13.11)
 
 async function api(action, body, opts){
   opts = opts || {};
@@ -1149,22 +1148,9 @@ async function saveToken(v){
   catch (e) { toast(e.message, true); }
 }
 
-// ---------- Publicera backend (GitHub → beta → live, som i Ronnys hub) ----------
+// ---------- Publicera backend (GitHub → live) ----------
 
-let BACKEND = null, BACKEND_BUSY = '';
-function usingBeta(){ return API !== API_LIVE; }
-function setBackendTarget(beta){
-  if (beta) { if (!BACKEND || !BACKEND.beta) return toast('Publicera till beta först', true); store.set('gkBetaUrl', BACKEND.beta.url); store.set('gkUseBeta', '1'); }
-  else store.del('gkUseBeta');
-  location.reload();
-}
-function renderBetaBadge(){
-  let el = $('betaBadge');
-  if (!usingBeta()) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('button'); el.id = 'betaBadge'; el.className = 'pill'; el.onclick = () => setBackendTarget(false);
-    el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:60;background:#3a2a00;color:#ffcf5a;border:1px solid #ffcf5a'; document.body.appendChild(el); }
-  el.textContent = 'Testar beta-backend · tillbaka till live';
-}
+let BACKEND = null, BACKEND_BUSY = false;
 function renderBackend(){
   const el = $('backend'); if (!el) return;
   if (!DATA || !DATA.build || !DATA.build.hasToken) { el.innerHTML = '<p class="muted" style="margin:0">Spara GitHub-token under Bygg APK först. Backend hämtas från GitHub.</p>'; return; }
@@ -1172,25 +1158,19 @@ function renderBackend(){
   if (!b) { el.innerHTML = '<p class="muted" style="margin:0">Hämtar status…</p>'; return; }
   if (b.error) {
     el.innerHTML = `<p class="muted" style="margin-top:-8px">Kunde inte läsa skriptets status: ${esc(b.error)}</p>
-      <p class="muted">Första gången: slå på <a href="https://script.google.com/home/usersettings" target="_blank" rel="noopener" style="color:var(--acc)">Apps Script API</a> och kör <b>authorizeScriptApi</b> en gång från redigeraren.</p>
       <button class="pill" onclick="refreshBackend()">Försök igen</button>`;
     return;
   }
-  const g = b.github || {};
-  const newCode = g.sha && g.sha !== b.publishedSha && !(b.inScript && b.beta && b.beta.version === (b.live && b.live.version));
-  const ver = d => d ? `version ${d.version}${d.updated ? ' <span class="muted">· ' + esc(ago(d.updated)) + '</span>' : ''}` : '<span class="muted">finns inte än</span>';
-  const busy = BACKEND_BUSY;
-  el.innerHTML = `<p class="muted" style="margin-top:-8px">Koden hämtas från <b>apps-script/Code.gs</b> på dev i gk-launcher. Publicera först till beta, testa, och skicka sedan beta till live. Live är adressen som telefonerna och den här sidan använder.</p>
+  const g = b.github || {}, live = b.live;
+  const fresh = b.inScript && g.sha && b.liveSha === g.sha;
+  const vers = b.versions;
+  el.innerHTML = `<p class="muted" style="margin-top:-8px">Hämtar <b>apps-script/Code.gs</b> från dev i gk-launcher och lägger den direkt på live, adressen som telefonerna och den här sidan använder. En ny version per publicering.</p>
     <div class="setgrid" style="margin-bottom:12px">
-      <div><div class="lbl">Live</div>${ver(b.live)}</div>
-      <div><div class="lbl">Beta</div>${ver(b.beta)}${b.betaSame ? ' <span class="tag ok">samma som live</span>' : b.beta ? ' <span class="tag acc">väntar på live</span>' : ''}</div>
-      <div><div class="lbl">Senaste på GitHub</div>${g.msg ? esc(g.msg) + ' <span class="muted">· ' + esc(ago(g.date)) + '</span>' : '<span class="muted">–</span>'}${newCode ? ' <span class="tag acc">inte publicerad</span>' : ''}</div>
+      <div><div class="lbl">Live</div>${live ? `version ${live.version}${live.updated ? ' <span class="muted">· ' + esc(ago(live.updated)) + '</span>' : ''}` : '<span class="muted">–</span>'}</div>
+      <div><div class="lbl">Senaste på GitHub</div>${g.msg ? esc(g.msg) + ' <span class="muted">· ' + esc(ago(g.date)) + '</span>' : '<span class="muted">–</span>'}${g.sha ? (fresh ? ' <span class="tag ok">publicerad</span>' : ' <span class="tag acc">inte publicerad</span>') : ''}</div>
+      ${vers != null ? `<div><div class="lbl">Versioner i Apps Script</div>${vers} av 200${vers >= 150 ? ' <span class="tag bad">rensa snart</span>' : ''} <span class="muted">· gamla tas bort under <a href="https://script.google.com/home/projects/1qbv-QtvF9piBD4T4xZkUonDr5lZ-Pp0nrRomi4FBNu4vO5czpfzNoQIg/projecthistory" target="_blank" rel="noopener" style="color:var(--acc)">Projekthistorik</a></span></div>` : ''}
     </div>
-    <div class="row">
-      <button class="accent pill" onclick="backendBeta()" ${busy ? 'disabled' : ''}>${busy === 'beta' ? 'Publicerar…' : 'Publicera till beta'}</button>
-      <button class="pill" onclick="backendLive()" ${busy || !b.beta || b.betaSame ? 'disabled' : ''}>${busy === 'live' ? 'Skickar…' : 'Skicka beta till live'}</button>
-      ${usingBeta() ? '<button class="pill" onclick="setBackendTarget(false)">Använd live igen</button>' : b.beta ? '<button class="pill" onclick="setBackendTarget(true)">Använd beta på den här sidan</button>' : ''}
-    </div>
+    <div class="row"><button class="accent pill" onclick="backendPublish()" ${BACKEND_BUSY ? 'disabled' : ''}>${BACKEND_BUSY ? 'Publicerar…' : 'Publicera till live'}</button></div>
     ${b.message ? `<p class="muted" style="margin:10px 0 0">${esc(b.message)}</p>` : ''}`;
 }
 async function refreshBackend(){
@@ -1200,16 +1180,21 @@ async function refreshBackend(){
   catch (e) { BACKEND = { error: e.message }; }
   renderBackend();
 }
-async function backendOp(op, busy, ask){
-  if (!window.confirm(ask)) return;
-  BACKEND_BUSY = busy; renderBackend();
-  try { BACKEND = (await api('adminOp', { op })).backend; toast(BACKEND.message || 'Klart'); }
-  catch (e) { toast(e.message, true); }
-  BACKEND_BUSY = ''; renderBackend();
+async function backendPublish(){
+  if (!window.confirm('Hämta Code.gs från GitHub och publicera den till live? Telefonerna och den här sidan börjar använda den direkt.')) return;
+  BACKEND_BUSY = true; renderBackend();
+  try {
+    try { BACKEND = (await api('adminOp', { op:'backendPublish' })).backend; }
+    catch (e) {
+      // Backend version 17 kände bara till beta → live. Då görs samma sak i två steg (en version).
+      if (!/Okänd åtgärd/.test(e.message)) throw e;
+      await api('adminOp', { op:'backendBeta' });
+      BACKEND = (await api('adminOp', { op:'backendLive' })).backend;
+    }
+    toast(BACKEND.message || 'Publicerad');
+  } catch (e) { toast(e.message, true); }
+  BACKEND_BUSY = false; renderBackend();
 }
-function backendBeta(){ backendOp('backendBeta', 'beta', 'Hämta Code.gs från GitHub och publicera den till beta? Live påverkas inte.'); }
-function backendLive(){ backendOp('backendLive', 'live', 'Skicka beta till live? Telefonerna och den här sidan börjar använda den direkt.'); }
-renderBetaBadge();
 
 // ---------- Logg ----------
 
@@ -1324,7 +1309,7 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-13.11"></script>
-<script src="preview.js?v=2026-12-13.11"></script>
+<script src="mobile.js?v=2026-12-13.12"></script>
+<script src="preview.js?v=2026-12-13.12"></script>
 </body>
 </html>
