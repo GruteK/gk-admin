@@ -166,6 +166,10 @@ function buildModel(){
     // App 0.9.39: fjädrande rörelser, glasglans och snabbsök.
     springOn: W_('springOn') ?? P.spring_on ?? true, springBounce: W_('springBounce') ?? P.spring_bounce ?? 50,
     sheenOn: W_('sheenOn') ?? P.sheen_on ?? true, sheenStrength: W_('sheenStrength') ?? P.sheen_strength ?? 40,
+    // App 0.9.44: inställningsvyn, mappar och widgetstaplar.
+    settingsTint: W_('settingsTint') ?? null, settingsIconSize: W_('settingsIconSize') ?? 26, settingsTextWhite: W_('settingsTextWhite') ?? true,
+    folderPreviewDensity: W_('folderPreviewDensity') ?? 100, folderGapDp: W_('folderGapDp') ?? 18, folderMaxHeight: W_('folderMaxHeight') ?? 80, folderShadow: W_('folderShadow') ?? 50,
+    stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
@@ -471,7 +475,8 @@ function layoutStack(box, off, anim){
   const n = +box.dataset.n, idx = PV.stackIdx[box.dataset.stack] || 0, bw = box.clientWidth || parseFloat(box.style.width);
   const pos = idx - off / bw;
   // App 0.9.30: staplar bläddrar med samma animation som skärmbytet (homeTransition).
-  const bh = box.clientHeight || parseFloat(box.style.height), t = PV.m.ui.homeTransition;
+  // App 0.9.44: stackTransition, SAME = som skärmbyten.
+  const st = PV.m.ui.stackTransition, bh = box.clientHeight || parseFloat(box.style.height), t = !st || st === 'SAME' ? PV.m.ui.homeTransition : st;
   box.querySelectorAll('.pv-widget').forEach(el => {
     const i = +el.dataset.si, f = i - pos, fx = pageFx(t, f), k = bw / W;
     el.style.transition = anim ? 'transform .28s cubic-bezier(.2,.8,.2,1), opacity .28s' : 'none';
@@ -650,9 +655,11 @@ function folderBg(name){ const f = PV.m.folders.find(x => x.name === name); retu
 function folderIcon(f, size){
   const ui = PV.m.ui, el = E('div', 'pv-app'); el.dataset.folder = f.folder;
   // App 0.9.40: minikonerna trängs, inset 5 % (cirkel 13 %), 1,5 dp mellanrum (1 dp vid 3×3).
-  const shape = ui.folderShape, pad = size * (shape === 'cirkel' ? 0.13 : 0.05);
+  // App 0.9.44 folderPreviewDensity: 0 = luftigt som förr (12 %/20 %, 4/3 dp), 100 = trängs.
+  const dn = (ui.folderPreviewDensity ?? 100) / 100, mix = (a, b) => a + (b - a) * dn;
+  const shape = ui.folderShape, pad = size * (shape === 'cirkel' ? mix(0.2, 0.13) : mix(0.12, 0.05));
   const radius = shape === 'cirkel' ? size / 2 : shape === 'kvadrat' ? 4 : T.iconRadius * size / 54;
-  const n = ui.folderPreview === 'nio' ? 3 : 2, inner = size - pad * 2 - 2, gap = n === 3 ? 1 : 1.5, mini = (inner - gap * (n - 1)) / n;
+  const n = ui.folderPreview === 'nio' ? 3 : 2, inner = size - pad * 2 - 2, gap = n === 3 ? mix(3, 1) : mix(4, 1.5), mini = (inner - gap * (n - 1)) / n;
   const box = E('div', '', `width:${size}px;height:${size}px;border-radius:${radius}px;background:${css(folderBg(f.folder))};border:1px solid ${css(T.tabBorder)};padding:${pad}px;display:grid;grid-template-columns:repeat(${n},${mini}px);gap:${gap}px;align-content:start;overflow:hidden`);
   if (ui.folderPreview === 'forsta' && f.apps[0]) box.innerHTML = `<div style="grid-column:1/-1;width:${inner}px;height:${inner}px;border-radius:${T.iconRadius * inner / 54}px;background:${iconColor(f.apps[0].pkg)};display:grid;place-items:center;font-weight:700;font-size:${inner*.42}px">${esc(f.apps[0].label.charAt(0).toUpperCase())}</div>`;
   else f.apps.slice(0, n * n).forEach(a => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(a.pkg)}`)));
@@ -974,7 +981,7 @@ function homeMenu(x, y){
 // Appens inställningsmeny (SettingsScreen.kt, 0.9.12): samma grupper och flikar som Utseende på webben.
 const SETTINGS_MENU = [
   ['Utseende', 'utseende', [['Tema', 'Tema, accent, glasglans, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
-  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Färg, form, ikon, kolumner'], ['Widgetar', 'Överlapp och snäpp'], ['Dolda appar', null], ['Dolda mappar', null]]],
+  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Mappens ikon, öppen mapp'], ['Widgetar', 'Överlapp, snäpp, staplar'], ['Dolda appar', null], ['Dolda mappar', null]]],
   ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, laddningsglöd']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
@@ -983,12 +990,15 @@ function settingsInfo(){
   // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
   // på ett kort i lådans stil (T.sheet, sheetBorder, sheetRadius) som börjar 8 dp under statusraden.
   // App 0.9.37: inget kort längre, hela skärmen tonas med T.sheet och innehållet ligger direkt på toningen.
-  const box = E('div', 'pv-settings', `background:${css(T.sheet)};color:${css(T.text)}`);
+  // App 0.9.44: settingsTint (null = som lådan, annars täckning %), settingsIconSize, settingsTextWhite.
+  const ui = PV.m.ui, tint = ui.settingsTint == null ? T.sheet : Object.assign({}, T.sheet, { a: ui.settingsTint / 100 });
+  const tx = ui.settingsTextWhite ? '#fff' : css(T.text), tx2 = ui.settingsTextWhite ? '#C8C8CC' : css(T.textSecondary);
+  const box = E('div', 'pv-settings', `background:${css(tint)};color:${tx}`);
   let html = `<div class="pv-set-top" style="font-size:${20*T.ts}px">Inställningar</div><div class="pv-set-search" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.textSecondary)};font-size:${14*T.ts}px">Sök inställning</div>`;
   SETTINGS_MENU.forEach(([head, tab, rows]) => {
     html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="border-bottom:1px solid ${css(T.cardBorder)}">`;   // app 0.9.36: inga inre kort, bara en linje under gruppen
     // App 0.9.38 (NavRow): vit ikon 26sp i en 44dp-yta utan ruta, vit rubrik 16sp, undertext och pil i #C8C8CC.
-    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div class="pv-set-ic" style="font-size:${26*T.ts}px">${SET_ICONS[t] || '•'}</div><div class="pv-set-tx"><div style="color:#fff;font-size:${16*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div><div class="pv-set-ar" style="font-size:${20*T.ts}px">›</div></div>`; });
+    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div class="pv-set-ic" style="font-size:${ui.settingsIconSize*T.ts}px;color:${tx}">${SET_ICONS[t] || '•'}</div><div class="pv-set-tx"><div style="color:${tx};font-size:${16*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${tx2};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div><div class="pv-set-ar" style="font-size:${20*T.ts}px;color:${tx2}">›</div></div>`; });
     html += '</div>';
   });
   html += `<div class="pv-set-note" style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">Tryck på en rad för att ändra den på webben (Utseende). Bakåt stänger.</div>`;
@@ -1091,14 +1101,14 @@ function openFolder(name){
   // App 0.9.20: folderBlurDp suddar bara bakom själva mappkortet (frostat glas), inte hela skärmen.
   const fBlur = ui.blur && ui.folderBlurDp > 0 ? ui.folderBlurDp : 0;
   const box = E('div', 'pv-folder', `background:${sheenBg()}${css(Object.assign({}, fb, { a:Math.max(fb.a, T.sheet.a) }))};border:1px solid ${css(T.sheetBorder)};border-radius:${T.cardRadius}px;${fBlur ? `backdrop-filter:blur(${fBlur}px);-webkit-backdrop-filter:blur(${fBlur}px);` : ''}`);
+  // App 0.9.44: storlek efter innehållet, högst folderMaxHeight % av skärmen och sedan scroll; folderGapDp och folderShadow.
+  const sh = ui.folderShadow / 100;
+  box.style.maxHeight = (H * ui.folderMaxHeight / 100) + 'px'; box.style.display = 'flex'; box.style.flexDirection = 'column';
+  if (sh > 0) box.style.boxShadow = `0 ${6 + 18 * sh}px ${12 + 40 * sh}px rgba(0,0,0,${(0.7 * sh).toFixed(2)})`;
   box.appendChild(E('div', 'ttl', `font-size:${18*T.ts}px`, esc(f.folder)));
   if (!f.apps.length) box.appendChild(E('div', '', `color:${css(T.textSecondary)};font-size:${14*T.ts}px;padding:4px`, 'Mappen är tom. Lägg till appar på admin-sidan, eller håll inne på en app och välj "Lägg i mapp".'));
-  const list = E('div', '', 'max-height:460px;overflow-y:auto');
-  for (let i = 0; i < f.apps.length; i += cols) {
-    const row = E('div', 'pv-frow');
-    for (let c = 0; c < cols; c++) { const cell = E('div', 'pv-cell'); const a = f.apps[i + c]; if (a) cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); row.appendChild(cell); }
-    list.appendChild(row);
-  }
+  const list = E('div', 'pv-flist', `min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(${cols},1fr);gap:${ui.folderGapDp}px 0;scrollbar-width:none`);
+  f.apps.forEach(a => { const cell = E('div', 'pv-cell'); cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); list.appendChild(cell); });
   box.appendChild(list);
   openOverlay('folder', box, { dim:0.45 });
   box.style.top = Math.max(60, (H - box.offsetHeight) / 2) + 'px';
@@ -1250,7 +1260,7 @@ function attachGestures(){
       } else if (g.axis === 'y' && ty < 0 && g.app && g.app.dataset.where === 'dock') {
         const a = findItem(g.app.dataset.app);
         if (a && a.swipe) { g.mode = 'dockswipe'; g.dockApp = a; } else g.mode = 'sheet';
-      } else g.mode = g.axis === 'x' ? 'page' : 'sheet';
+      } else g.mode = g.axis === 'x' ? (g.stack && performance.now() < (PV.stackGuard || 0) ? 'none' : 'page') : 'sheet';   // widgetSwipeGuardMs
       g.homeDrag = 0;
     }
     if (g.mode === 'page') {
@@ -1289,7 +1299,7 @@ function attachGestures(){
     else if (g.mode === 'stack') {
       const id = g.stack.dataset.stack, n = +g.stack.dataset.n, i = PV.stackIdx[id] || 0;
       PV.stackIdx[id] = Math.max(0, Math.min(n - 1, i + (g.sOff < -40 || vx < -0.35 ? 1 : g.sOff > 40 || vx > 0.35 ? -1 : 0)));
-      layoutStack(g.stack, 0, true);
+      layoutStack(g.stack, 0, true); PV.stackGuard = performance.now() + (PV.m.ui.widgetSwipeGuardMs || 0);
     }
     else if (g.mode === 'dockswipe') {
       const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
@@ -1409,6 +1419,10 @@ function renderPanel(){
       <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
       <label><span class="lbl">Mappens form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
       <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
+      ${rng('folderPreviewDensity', 'Mappikonens täthet', ui.folderPreviewDensity, 0, 100, ' %')}
+      ${rng('folderGapDp', 'Öppen mapp: avstånd', ui.folderGapDp, 4, 40, ' dp')}
+      ${rng('folderMaxHeight', 'Öppen mapp: högsta höjd', ui.folderMaxHeight, 40, 95, ' %')}
+      ${rng('folderShadow', 'Öppen mapp: skugga', ui.folderShadow, 0, 100, ' %')}
       ${rng('folderBlurDp', 'Oskärpa bakom öppen mapp', ui.folderBlurDp, 0, 40, ' dp')}
       <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
       <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
@@ -1429,6 +1443,7 @@ function renderPanel(){
   <div class="card"><h2><span class="ic">↹</span>Prova rörelse</h2>
     <div class="setgrid">
       <label><span class="lbl">Mellan hemskärmar</span>${sel('homeTransition', ENUMS.homeTransition, ui.homeTransition)}</label>
+      <label><span class="lbl">Widgetstaplar</span>${sel('stackTransition', [['SAME','Som skärmbyten']].concat(ENUMS.homeTransition), ui.stackTransition)}</label>
       <label><span class="lbl">Lådan öppnas</span>${sel('swipeAnimation', ENUMS.swipeAnimation, ui.swipeAnimation)}</label>
       <label><span class="lbl">App öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
       <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
@@ -1506,7 +1521,7 @@ window.pvApplyTheme = () => {
     textScale:b.textScale, iconScale:b.iconScale, grid:{ homeCols:b.homeCols, homeRows:b.homeRows, drawerCols:b.drawerCols, drawerRows:b.drawerRows } };
   t.grid = Object.assign(themeDefaults().grid, t.grid || {});
   const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
-  const LOWER = ['homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
+  const LOWER = ['stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
   Object.keys(PV.tryUi).forEach(k => {
     let v = u[k]; if (LOWER.includes(k)) v = String(v).toLowerCase();
     if (k === 'accent') v = v || null;
