@@ -94,12 +94,26 @@ const GROUPS = [
   { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
     { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
     { k:'returnAnimation', label:'Tillbaka till hemskärmen', type:'sel', opts:[['zooma','Zooma in'],['tona','Tona in'],['glid','Glid upp'],['ingen','Ingen']] },
+    { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
     { k:'springOn', label:'Fjädrande rörelser', type:'bool', strength:'springBounce', hint:'Ikoner studsar, lådan landar med fjäder' },
+    { sub:'Rörelseeffekter' },
+    { k:'sharedOn', label:'Mappar flyger ut', type:'bool', strength:'sharedStrength', hint:'ikonerna flyger ut ur mappikonen och landar igen' },
+    { k:'cascadeOn', label:'Kaskad', type:'bool', hint:'lådans ikoner och flödets kort tonar in rad för rad' },
+    { k:'cascadeDelay', label:'Kaskad: fördröjning per rad', type:'range', min:0, max:100, step:5, unit:' ms' },
+    { k:'cascadeRise', label:'Kaskad: glider upp', type:'range', min:0, max:48, step:2, unit:' dp' },
+    { k:'depthOn', label:'Djup bakom', type:'bool', strength:'depthStrength', hint:'hemskärmen krymper och blir suddig bakom lådan, mappar och flödet' },
+    { k:'parallaxOn', label:'Parallax', type:'bool', strength:'parallaxStrength', hint:'bakgrunden rör sig långsammare än sidorna' },
+    { k:'elasticOn', label:'Elastiska kanter', type:'bool', strength:'elasticStrength', hint:'hemskärmen töjs vid första och sista sidan' },
+    { k:'clockAnim', label:'Klockans siffror', type:'sel', opts:[['rulla','Rullar'],['tona','Tonar'],['av','Av']] },
+    { k:'clockAnimMs', label:'Klockans siffror: tid', type:'range', min:150, max:1000, step:50, unit:' ms' },
+    { k:'lightOn', label:'Ljus under fingret', type:'bool', strength:'lightStrength', hint:'accentfärgat sken där du drar' },
+    { k:'lightSize', label:'Ljus: storlek', type:'range', min:60, max:300, step:10, unit:' dp' },
+    { k:'unlockOn', label:'Upplåsning', type:'bool', strength:'unlockStrength', hint:'ikoner och widgetar glider upp när du låser upp', test:'pvUnlock' },
+    { sub:'Laddningsglöd' },
     { k:'chargeGlow', label:'Laddningsglöd', type:'bool', hint:'Neongrön glöd när laddaren sätts i', test:'pvChargeGlow' },
     { k:'chargeGlowHeight', label:'Laddningsglöd: höjd', type:'range', min:30, max:200, step:5, unit:' dp' },
     { k:'chargeGlowIntensity', label:'Laddningsglöd: styrka', type:'range', min:10, max:100, step:5, unit:' %' },
     { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', type:'range', min:2, max:20, step:1, unit:' s' },
-    { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
   ]},
   { id:'uppdatering', title:'Uppdateringar och admin', ic:'⟳', items:[
     { k:'autoSync', label:'Synka automatiskt', type:'bool', hint:'av = telefonen synkar bara när du trycker' },
@@ -113,7 +127,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, autoSync:true, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, autoSync:true, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
