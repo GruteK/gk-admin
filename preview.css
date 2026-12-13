@@ -201,3 +201,8 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 
 /* App 0.9.41 Laddningsglöd */
 .pv-glow { position:absolute; left:0; top:0; width:100%; height:100%; z-index:65; pointer-events:none; filter:blur(3px) saturate(1.2); }
+
+/* Underrubriker i Mobilinställningar (t.ex. Mappar → Mappens ikon / Öppen mapp) */
+.setgrid .mob-sub { grid-column:1/-1; font-size:11px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--dim, #8a8a8a); border-top:1px solid rgba(255,255,255,.08); padding-top:12px; margin-bottom:-8px; }
+.setgrid .mob-sub:first-child { border-top:0; padding-top:0; }
+.pv-flist::-webkit-scrollbar { display:none; }

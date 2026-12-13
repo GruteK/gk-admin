@@ -27,6 +27,12 @@ const GROUPS = [
     { k:'fadeTop', label:'Tona mörkt i överkant', type:'bool', core:true, strength:'fadeTopStrength' },
     { k:'fadeBottom', label:'Tona mörkt i nederkant', type:'bool', core:true, strength:'fadeBottomStrength' },
   ], note:'Vilken bild telefonen har väljs i Bakgrundsbild längre ner.' },
+  { id:'installningsvy', title:'Inställningsvyn', ic:'⚙', items:[
+    { k:'settingsTint', label:'Toning bakom inställningarna', type:'orange', min:0, max:100, step:5, unit:' %', follow:'drawerTransparency', followText:'Som lådan' },
+    { k:'settingsIconSize', label:'Ikonstorlek i menyn', type:'range', min:16, max:40, step:1, unit:' sp' },
+    { k:'settingsTextWhite', label:'Vit text', type:'bool', hint:'av = temats textfärger' },
+    { k:'settingsStartTop', label:'Börja längst upp', type:'bool', hint:'varje inställningssida öppnas scrollad överst' },
+  ]},
   { id:'hem', title:'Hemskärm', ic:'⌂', items:[
     { k:'grid.homeCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
     { k:'grid.homeRows', label:'Rader', type:'num', core:true, min:3, max:7 },
@@ -54,17 +60,25 @@ const GROUPS = [
     { k:'swipeAnimation', label:'Animation när den öppnas', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['skala','Skala'],['djup','Djup'],['ingen','Ingen']] },
   ]},
   { id:'mappar', title:'Mappar', ic:'▣', items:[
+    { sub:'Mappens ikon' },
     { k:'folderColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
     { k:'folderTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
     { k:'folderShape', label:'Form', type:'sel', opts:[['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']] },
     { k:'folderPreview', label:'Mappens ikon', type:'sel', opts:[['fyra','2 × 2 appar'],['nio','3 × 3 appar'],['forsta','Första appens ikon']] },
-    { k:'folderBlurDp', label:'Oskärpa bakom öppen mapp', type:'range', min:0, max:40, step:2, unit:' dp' },
-    { k:'folderColumns', label:'Kolumner i öppen mapp', type:'sel', num:true, opts:[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']] },
+    { k:'folderPreviewDensity', label:'Täthet', type:'range', min:0, max:100, step:5, unit:' %', hint:'0 = luftigt, 100 = trängs' },
+    { sub:'Öppen mapp' },
+    { k:'folderColumns', label:'Kolumner', type:'sel', num:true, opts:[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']] },
+    { k:'folderGapDp', label:'Avstånd mellan ikonerna', type:'range', min:4, max:40, step:1, unit:' dp' },
+    { k:'folderMaxHeight', label:'Högsta höjd', type:'range', min:40, max:95, step:5, unit:' %', hint:'av skärmen, sedan scroll' },
+    { k:'folderShadow', label:'Skugga', type:'range', min:0, max:100, step:5, unit:' %' },
+    { k:'folderBlurDp', label:'Oskärpa bakom', type:'range', min:0, max:40, step:2, unit:' dp' },
   ], note:'"Telefonen bestämmer" på kolumner betyder samma som lådan. En egen färg per mapp sätts på telefonen (håll inne på mappen).' },
   { id:'widgetar', title:'Widgetar', ic:'▣', items:[
     { k:'allowOverlappingWidgets', label:'Tillåt överlappande widgetar', type:'bool' },
     { k:'weatherPlace', label:'Väder: plats', type:'place' },
     { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
+    { k:'stackTransition', label:'Bläddring i widgetstaplar', type:'sel', opts:[['same','Som skärmbyten'],['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
+    { k:'widgetSwipeGuardMs', label:'Spärr mot sidbyte efter bläddring', type:'range', min:0, max:1500, step:50, unit:' ms' },
   ]},
   { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
     { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
@@ -85,10 +99,10 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6,
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700,
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
-const TABS = [['utseende','Utseende',['tema','bakgrund']],['skarmar','Skärmar',['hem','docka','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
+const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
 let TAB = 'utseende';
 window.mobTab = t => { TAB = t; renderMobile(); };
 let MOB = '';   // '' = alla telefoner, annars telefonens id
@@ -146,7 +160,7 @@ function field(it, t){
       break;
     }
     case 'orange': {
-      const fv = getK(t, it.follow), shown = has ? cur : fv;
+      const fv = getK(t, it.follow) ?? getK(t, 'transparency') ?? 50, shown = has ? cur : fv;
       ctl = `<span class="row" style="justify-content:flex-start;margin-bottom:6px"><input type="checkbox" ${has ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked ? ${fv} : undefined)"> Eget värde <span class="muted">(annars ${esc(it.followText.toLowerCase())})</span></span>
         <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
       break;
@@ -190,9 +204,9 @@ function renderMobile(){
   else {
     const t = Object.assign(themeDefaults(t0.themeId), t0, { grid: Object.assign(themeDefaults().grid, t0.grid || {}) });
     // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
-    GROUPS.forEach(g => g.items.forEach(it => { if (!it.core) setK(t, it.k, getK(t0, it.k)); }));
+    GROUPS.forEach(g => g.items.forEach(it => { if (it.k && !it.core) setK(t, it.k, getK(t0, it.k)); }));
     const ids = (TABS.find(x => x[0] === TAB) || TABS[0])[2];
-    body = `<div class="grid2">` + GROUPS.filter(g => ids.includes(g.id)).map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
+    body = `<div class="grid2">` + GROUPS.filter(g => ids.includes(g.id)).map(g => `<div class="card"><h2><span class="ic">${g.ic}</span>${g.title}</h2><div class="setgrid">${g.items.map(it => it.sub ? `<div class="full mob-sub">${esc(it.sub)}</div>` : field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`).join('') + `</div>`;
   }
   if (!sec.querySelector('#mobBody')) {
     sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right"><div id="mobBody"></div><div id="mobWall" class="grid2"></div></div></div>`;
