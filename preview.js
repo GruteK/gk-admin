@@ -1445,74 +1445,98 @@ function renderPanel(){
   const bkText = !m.id ? 'Ingen telefon kopplad än. Exempelappar visas.' : bk && bk.loading ? 'Hämtar telefonens senaste säkerhetskopia…'
     : m.hasBackup ? `Hemskärmar, docka och widgetar från kopian ${esc(when(bk.meta && bk.meta.created))}.` : 'Ingen säkerhetskopia från telefonen än, så hemskärmen visas tom. Tryck "Ta säkerhetskopia" under Enheter.';
   const b = (DATA && DATA.build) || {};
-  el.innerHTML = `
-  <div class="card"><h2><span class="ic">▣</span>Telefon och data</h2>
-    <div class="setgrid">
-      <label class="full"><span class="lbl">Visa som</span><select onchange="pvPhone(this.value)">${PHONES.length ? '' : '<option value="">Delad layout</option>'}${PHONES.map(p => `<option value="${esc(p.id)}" ${p.id === m.id ? 'selected' : ''}>${esc(phoneName(p.id))}</option>`).join('')}</select></label>
-    </div>
-    <p class="pv-note">Lådan visar appar, flikar, grupper och mappar från admin-sidan, även osparade ändringar. ${bkText}</p>
-    <div class="row" style="margin-top:10px">${m.id ? `<button class="pill" onclick="pvReloadBackup()">Hämta kopian igen</button>` : ''}<button class="pill" onclick="pvReset()">Återställ previewn</button></div>
-  </div>
-  <div class="card"><h2><span class="ic">◐</span>Prova utseende</h2>
-    <div class="setgrid">
+  // Niklas 2026-12-13: en stor ruta bredvid previewn med flikar i samma kategorier som appens inställningar.
+  const orange = (k, label, v, follow, followText, min, max, unit) => `<label class="full"><span class="lbl"><input type="checkbox" ${v != null ? 'checked' : ''} onchange="pvTry('${k}', this.checked ? ${follow} : null)"> ${label} <span style="text-transform:none;letter-spacing:0;font-weight:400">(annars ${followText})</span></span><div class="slider"><input type="range" min="${min}" max="${max}" step="5" value="${v ?? follow}" ${v != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${unit}';pvTry('${k}', Number(this.value), true)"><output>${v ?? follow}${unit}</output></div></label>`;
+  const strength = (k, label, on, sk, sv) => `<label>${chk(k, label, on)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${sv}" ${on ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('${sk}', Number(this.value), true)"><output>${sv} %</output></div></label>`;
+  const swatches = (k, list, v, any, def) => `<div class="swatches">${list.map(([c, l]) => `<button class="sw ${(v || null) === c ? 'on' : ''}" title="${l}" style="background:${c || any}" onclick="pvTry('${k}', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${v || def}" style="width:34px;height:30px;padding:2px" onchange="pvTry('${k}', this.value.toUpperCase())"></div>`;
+  const dockCard = ui.dockStyle !== 'ingen';
+  const TABS = [
+    ['tema', 'Tema', `
       <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button></div></label>
-      <label><span class="lbl">Bakgrund</span>${sel('background', ENUMS.background, ui.background)}</label>
-      ${ui.background === 'LEVANDE' ? `<label class="full"><span class="lbl">Levande: färg</span><div class="swatches">${LIVE_HUES.map(([h, l]) => `<button class="sw ${ui.liveBgHue === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#083042,#051C26);filter:hue-rotate(${h}deg)" onclick="pvTry('liveBgHue', ${h})"></button>`).join('')}</div></label>${rng('liveBgHue', 'Färgton', ui.liveBgHue, -180, 180, '°')}${rng('liveBgStrength', 'Färgskiftning', ui.liveBgStrength, 0, 60, '°')}${rng('liveBgSpeed', 'Hastighet', ui.liveBgSpeed, 1, 10, '')}` : ''}
-      <label class="full"><span class="lbl">Accentfärg</span><div class="swatches">${PV_ACCENTS.map(([c, l]) => `<button class="sw ${ui.accent === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="pvTry('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('accent', this.value.toUpperCase())"></div></label>
-      ${rng('transparency', 'Genomskinlighet kort', ui.transparency, 0, 100, ' %')}
-      ${rng(ui.dockStyle !== 'ingen' ? 'dockBlurDp' : 'blurDp', 'Oskärpa bakom lådan', ui.dockStyle !== 'ingen' ? ui.dockBlurDp : ui.blurDp, 0, 40, ' dp')}
-      <label class="full"><span class="lbl">Lådans färg</span><div class="swatches">${[[null,'Temats']].concat([['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']]).map(([c, l]) => `<button class="sw ${(ui.drawerColor || null) === c ? 'on' : ''}" title="${l}" style="background:${c || 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)'}" onclick="pvTry('drawerColor', ${c ? `'${c}'` : 'null'})"></button>`).join('')}<input type="color" value="${ui.drawerColor || '#0E1E24'}" style="width:34px;height:30px;padding:2px" onchange="pvTry('drawerColor', this.value.toUpperCase())"></div></label>
-      <label><span class="lbl">Mappens form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
-      <label><span class="lbl">Mappens ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
-      ${rng('folderPreviewDensity', 'Mappikonens täthet', ui.folderPreviewDensity, 0, 100, ' %')}
-      ${rng('folderGapDp', 'Öppen mapp: avstånd', ui.folderGapDp, 4, 40, ' dp')}
-      ${rng('folderMaxHeight', 'Öppen mapp: högsta höjd', ui.folderMaxHeight, 40, 95, ' %')}
-      ${rng('folderShadow', 'Öppen mapp: skugga', ui.folderShadow, 0, 100, ' %')}
-      ${rng('folderBlurDp', 'Oskärpa bakom öppen mapp', ui.folderBlurDp, 0, 40, ' dp')}
-      <label class="full"><span class="lbl"><input type="checkbox" ${ui.drawerTransparency != null ? 'checked' : ''} onchange="pvTry('drawerTransparency', this.checked ? ${ui.transparency} : null)"> Egen genomskinlighet för lådan</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.drawerTransparency ?? ui.transparency}" ${ui.drawerTransparency != null ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('drawerTransparency', Number(this.value), true)"><output>${ui.drawerTransparency ?? ui.transparency} %</output></div></label>
-      <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
-      <label>${chk('fadeTop', 'Tona överkant', ui.fadeTop)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeTopStrength}" ${ui.fadeTop ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeTopStrength', Number(this.value), true)"><output>${ui.fadeTopStrength} %</output></div></label>
-      <label>${chk('fadeBottom', 'Tona nederkant', ui.fadeBottom)}<div class="slider"><input type="range" min="0" max="100" value="${ui.fadeBottomStrength}" ${ui.fadeBottom ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('fadeBottomStrength', Number(this.value), true)"><output>${ui.fadeBottomStrength} %</output></div></label>
+      ${rng('transparency', 'Genomskinlighet på kort', ui.transparency, 0, 100, ' %')}
+      <label class="full"><span class="lbl">Accentfärg</span>${swatches('accent', PV_ACCENTS, ui.accent, 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)', '#5FD0C8')}</label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
       <label><span class="lbl">Ikonstorlek</span>${sel('iconScale', ICON_SCALES, ui.iconScale)}</label>
-      <label><span class="lbl">Hemskärm kol × rader</span><div class="row">${num('homeCols', ui.homeCols, 3, 6)} × ${num('homeRows', ui.homeRows, 3, 7)}</div></label>
-      <label><span class="lbl">Låda kol × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
-      <label>${chk('sheenOn', 'Glasglans', ui.sheenOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.sheenStrength}" ${ui.sheenOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('sheenStrength', Number(this.value), true)"><output>${ui.sheenStrength} %</output></div></label>
-      <label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${PV.sheenStill ? '' : 'checked'} onchange="pvSheenMouse(this.checked)"> <span>Glansen följer musen</span></label>
-      <label>${chk('feedOn', 'Mitt Flöde (svep höger på första sidan)', ui.feedOn)} ${ui.feedOn ? `<button class="pill" style="margin-top:6px" onclick="pvFeed()">Visa</button>` : ''}</label>
-      ${ui.feedOn ? rng('feedDim', 'Flödets toning', ui.feedDim, 0, 100, ' %') : ''}
-      <label>${chk('homeLabels', 'Namn på hemskärmen', ui.homeLabels)}</label>
-      <label><span class="lbl">Notisprickar</span>${sel('dotStyle', [['antal','Antal'],['prick','Prick']], ui.dotStyle)}</label>
-      ${rng('dotSize', 'Prickarnas storlek', ui.dotSize, 50, 150, ' %')}
-      <label>${chk('drawerLabels', 'Namn i lådan', ui.drawerLabels)}</label>
-    </div>
-  </div>
-  <div class="card"><h2><span class="ic">↹</span>Prova rörelse</h2>
-    <div class="setgrid">
-      <label><span class="lbl">Mellan hemskärmar</span>${sel('homeTransition', ENUMS.homeTransition, ui.homeTransition)}</label>
-      <label><span class="lbl">Widgetstaplar</span>${sel('stackTransition', [['SAME','Som skärmbyten']].concat(ENUMS.homeTransition), ui.stackTransition)}</label>
-      <label><span class="lbl">Lådan öppnas</span>${sel('swipeAnimation', ENUMS.swipeAnimation, ui.swipeAnimation)}</label>
-      <label><span class="lbl">App öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
-      <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
-      <label><span class="lbl">Hastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
+      ${strength('sheenOn', 'Glasglans', ui.sheenOn, 'sheenStrength', ui.sheenStrength)}
+      <label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${PV.sheenStill ? '' : 'checked'} onchange="pvSheenMouse(this.checked)"> <span>Glansen följer musen</span></label>`],
+    ['bakgrund', 'Bakgrund', `
+      <label class="full"><span class="lbl">Bakgrund bakom hemskärmen</span>${sel('background', ENUMS.background, ui.background)}</label>
+      ${ui.background === 'LEVANDE' ? `<label class="full"><span class="lbl">Levande: färg</span><div class="swatches">${LIVE_HUES.map(([h, l]) => `<button class="sw ${ui.liveBgHue === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#083042,#051C26);filter:hue-rotate(${h}deg)" onclick="pvTry('liveBgHue', ${h})"></button>`).join('')}</div></label>${rng('liveBgHue', 'Färgton', ui.liveBgHue, -180, 180, '°')}${rng('liveBgStrength', 'Färgskiftning', ui.liveBgStrength, 0, 60, '°')}${rng('liveBgSpeed', 'Hastighet', ui.liveBgSpeed, 1, 10, '')}` : ''}
+      ${strength('fadeTop', 'Tona mörkt i överkant', ui.fadeTop, 'fadeTopStrength', ui.fadeTopStrength)}
+      ${strength('fadeBottom', 'Tona mörkt i nederkant', ui.fadeBottom, 'fadeBottomStrength', ui.fadeBottomStrength)}`],
+    ['instvy', 'Inställningsvyn', `
+      ${orange('settingsTint', 'Egen toning', ui.settingsTint, ui.drawerTransparency ?? ui.transparency, 'som lådan', 0, 100, ' %')}
+      ${rng('settingsIconSize', 'Ikonstorlek i menyn', ui.settingsIconSize, 16, 40, ' sp')}
+      <label>${chk('settingsTextWhite', 'Vit text', ui.settingsTextWhite)}</label>
+      <label><button class="pill" onclick="pvOpenSettings()">Visa inställningarna</button></label>`],
+    ['hem', 'Hemskärm', `
+      <label><span class="lbl">Kolumner × rader</span><div class="row">${num('homeCols', ui.homeCols, 3, 6)} × ${num('homeRows', ui.homeRows, 3, 7)}</div></label>
+      <label>${chk('homeLabels', 'Visa appnamn', ui.homeLabels)}</label>
+      <label><span class="lbl">Övergång mellan skärmar</span>${sel('homeTransition', ENUMS.homeTransition, ui.homeTransition)}</label>
       <label><span class="lbl">Svep nedåt</span>${sel('swipeDown', ENUMS.swipeDown, ui.swipeDown)}</label>
+      ${ui.swipeDown === 'SOK' ? `<label>${chk('searchContacts', 'Snabbsök: kontakter', ui.searchContacts)}</label>${rng('searchSensitivity', 'Snabbsök: känslighet', ui.searchSensitivity, 1, 10, '')}` : ''}
+      <label>${chk('notificationDots', 'Notisprickar', ui.notificationDots)}</label>
+      <label><span class="lbl">Notisprickar: stil</span>${sel('dotStyle', [['antal','Antal i bricka'],['prick','Prick']], ui.dotStyle)}</label>
+      ${rng('dotSize', 'Notisprickar: storlek', ui.dotSize, 50, 150, ' %')}`],
+    ['docka', 'Docka', `
+      <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
+      ${dockCard ? rng('dockBlurDp', 'Oskärpa bakom lådan', ui.dockBlurDp, 0, 40, ' dp') : ''}
+      <p class="pv-note full">Platser och vilka appar som ligger i dockan väljs under Mobilinställningar och Appar.</p>`],
+    ['flode', 'Mitt Flöde', `
+      <label>${chk('feedOn', 'Mitt Flöde', ui.feedOn)}</label>
+      ${ui.feedOn ? `<label><button class="pill" onclick="pvFeed()">Visa flödet</button></label>${rng('feedDim', 'Svart toning', ui.feedDim, 0, 100, ' %')}` : ''}
+      <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>`],
+    ['lada', 'Låda', `
+      <label class="full"><span class="lbl">Färg</span>${swatches('drawerColor', [[null,'Temats'],['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']], ui.drawerColor, 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)', '#0E1E24')}</label>
+      ${orange('drawerTransparency', 'Egen genomskinlighet', ui.drawerTransparency, ui.transparency, 'som korten', 0, 100, ' %')}
+      ${dockCard ? '' : rng('blurDp', 'Oskärpa bakom lådan', ui.blurDp, 0, 40, ' dp')}
+      <label><span class="lbl">Kolumner × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
+      <label>${chk('drawerLabels', 'Visa appnamn', ui.drawerLabels)}</label>
+      <label><span class="lbl">Animation när den öppnas</span>${sel('swipeAnimation', ENUMS.swipeAnimation, ui.swipeAnimation)}</label>`],
+    ['mappar', 'Mappar', `
+      <div class="full pv-sub">Mappens ikon</div>
+      <label><span class="lbl">Form</span>${sel('folderShape', [['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']], ui.folderShape)}</label>
+      <label><span class="lbl">Ikon</span>${sel('folderPreview', [['fyra','2 × 2'],['nio','3 × 3'],['forsta','Första appen']], ui.folderPreview)}</label>
+      ${rng('folderPreviewDensity', 'Täthet', ui.folderPreviewDensity, 0, 100, ' %')}
+      <div class="full pv-sub">Öppen mapp</div>
+      ${rng('folderGapDp', 'Avstånd mellan ikonerna', ui.folderGapDp, 4, 40, ' dp')}
+      ${rng('folderMaxHeight', 'Högsta höjd', ui.folderMaxHeight, 40, 95, ' %')}
+      ${rng('folderShadow', 'Skugga', ui.folderShadow, 0, 100, ' %')}
+      ${rng('folderBlurDp', 'Oskärpa bakom', ui.folderBlurDp, 0, 40, ' dp')}`],
+    ['widgetar', 'Widgetar', `
+      <label><span class="lbl">Bläddring i staplar</span>${sel('stackTransition', [['SAME','Som skärmbyten']].concat(ENUMS.homeTransition), ui.stackTransition)}</label>
+      ${rng('widgetSwipeGuardMs', 'Spärr mot sidbyte', ui.widgetSwipeGuardMs, 0, 1500, ' ms')}`],
+    ['rorelse', 'Rörelse', `
+      <label><span class="lbl">När en app öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
+      <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
+      <label><span class="lbl">Animationshastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
+      ${strength('springOn', 'Fjädrande rörelser', ui.springOn, 'springBounce', ui.springBounce)}
       <label class="full">${chk('chargeGlow', 'Laddningsglöd', ui.chargeGlow)} <button class="pill" style="margin-top:6px" onclick="pvChargeGlow()">Testa</button></label>
-      ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}` : ''}
-      <label>${chk('springOn', 'Fjädrande rörelser', ui.springOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.springBounce}" ${ui.springOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('springBounce', Number(this.value), true)"><output>${ui.springBounce} %</output></div></label>
-      ${ui.swipeDown === 'SOK' ? `<label>${chk('searchContacts', 'Sök bland kontakter', ui.searchContacts)}</label>${rng('searchSensitivity', 'Sökkänslighet', ui.searchSensitivity, 1, 10, '')}` : ''}
-      <label class="full">${chk('blur', 'Oskärpa bakom lådan', ui.blur)}</label>
+      ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}` : ''}`],
+    ['prestanda', 'Prestanda', `
+      <label>${chk('blur', 'Oskärpa', ui.blur)}</label>
+      <p class="pv-note full">Bildfrekvens, förladdade ikoner och batterisparläge märks bara på telefonen. De ställs in under Mobilinställningar → System.</p>`],
+  ];
+  if (!TABS.find(t => t[0] === PV.ptab)) PV.ptab = 'tema';
+  const cur = TABS.find(t => t[0] === PV.ptab);
+  el.innerHTML = `
+  <div class="card pv-big">
+    <div class="pv-bighead">
+      <label><span class="lbl">Visa som</span><select onchange="pvPhone(this.value)">${PHONES.length ? '' : '<option value="">Delad layout</option>'}${PHONES.map(p => `<option value="${esc(p.id)}" ${p.id === m.id ? 'selected' : ''}>${esc(phoneName(p.id))}</option>`).join('')}</select></label>
+      <div class="row">${m.id ? `<button class="pill" onclick="pvReloadBackup()">Hämta kopian igen</button>` : ''}<button class="pill" onclick="pvReset()">Återställ previewn</button></div>
     </div>
-    <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
-    <div class="row" style="margin-top:10px">
-      ${tried ? `<button class="pill" onclick="pvClearTry()">Ångra provade</button>` : ''}
-      ${tried ? `<button class="pill accent" onclick="pvApplyTheme()">Spara till telefonen${m.id && phonePref(m.id, 'theme') ? ' (' + esc(phoneName(m.id)) + ')' : ''}</button>` : ''}
+    <p class="pv-note">Lådan visar appar, flikar, grupper och mappar från admin-sidan, även osparade ändringar. ${bkText}</p>
+    <div class="pv-ptabs">${TABS.map(([id, l]) => `<button class="${id === PV.ptab ? 'on' : ''}" onclick="pvPTab('${id}')">${l}</button>`).join('')}</div>
+    <div class="setgrid pv-ptbody">${cur[2]}</div>
+    <div class="pv-bigfoot">
+      <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
+      ${tried ? `<div class="row" style="margin-top:8px"><button class="pill" onclick="pvClearTry()">Ångra provade</button><button class="pill accent" onclick="pvApplyTheme()">Spara till telefonen${m.id && phonePref(m.id, 'theme') ? ' (' + esc(phoneName(m.id)) + ')' : ''}</button></div>
+      <p class="pv-note">"Spara till telefonen" lägger det du provat i Mobilinställningar${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ' för alla telefoner'}. Tryck sedan Spara uppe till höger, så hämtar telefonen det vid nästa synk.</p>` : ''}
     </div>
-    ${tried ? `<p class="pv-note">"Spara till telefonen" lägger det du provat i Mobilinställningar${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ' för alla telefoner'}. Tryck sedan Spara uppe till höger, så hämtar telefonen det vid nästa synk.</p>` : ''}
-  </div>
-  <div class="card"><h2><span class="ic">⬢</span>Bygg APK</h2>
-    <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
-    ${window.pendingList ? window.pendingList(b) : ''}
-    <p class="pv-note">När du är nöjd med previewn bygger knappen en ny APK av det senaste. Den hamnar i Drive och telefonen hittar uppdateringen själv.</p>
+    <div class="pv-bigbuild">
+      <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
+      ${window.pendingList ? window.pendingList(b) : ''}
+    </div>
   </div>`;
 }
 
@@ -1549,6 +1573,8 @@ window.pvTry = (k, v, live) => {
   if (!live) renderPanel();
   else { clearTimeout(window.pvTry._t); window.pvTry._t = setTimeout(renderPanel, 600); }
 };
+window.pvPTab = id => { PV.ptab = id; renderPanel(); };
+window.pvOpenSettings = () => { if (PV.overlay) closeOverlay(); settingsInfo(); };
 window.pvFeed = () => { if (PV.sheetY < H) openSheet(false); goPage(0); openFeed(true); };
 window.pvSheenMouse = on => { PV.sheenStill = !on; if (!on && scr) { scr.style.removeProperty('--sx'); scr.style.removeProperty('--sy'); } };
 window.pvTheme = id => {
