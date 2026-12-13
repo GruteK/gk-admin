@@ -770,8 +770,14 @@ setInterval(tickClock, 5000);
 
 // ---------- Lager: menyer, mappar, översikt ----------
 function layer(){ return document.getElementById('pvLayer'); }
+// Tonar hemskärmen (och en öppen låda) bort bakom inställningskortet, och tillbaka när det stängs.
+function homeFade(out){
+  ['pvHome', 'pvDim', 'pvDockGhost'].map(id => document.getElementById(id)).concat(Array.from(scr.querySelectorAll('.pv-sheet')))
+    .forEach(e => { if (!e) return; e.style.transition = `opacity ${200 / T.speed}ms`; e.style.opacity = out ? 0 : ''; });
+}
 function closeOverlay(){
   const l = layer(); if (!l) return;
+  if (PV.overlay === 'settings') homeFade(false);
   const kids = Array.from(l.children);
   PV.overlay = null; l.style.pointerEvents = 'none';
   kids.forEach(k => { k.style.transition = 'opacity .15s, transform .15s'; k.style.opacity = 0; });
@@ -935,7 +941,9 @@ const SETTINGS_MENU = [
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
 function settingsInfo(){
-  const box = E('div', 'pv-settings', `background:${css(T.surface)};color:${css(T.text)}`);
+  // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
+  // på ett kort i lådans stil (T.sheet, sheetBorder, sheetRadius) som börjar 8 dp under statusraden.
+  const box = E('div', 'pv-settings', `background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;color:${css(T.text)}`);
   let html = `<div class="pv-set-top" style="font-size:${20*T.ts}px">Inställningar</div><div class="pv-set-search" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.textSecondary)};font-size:${14*T.ts}px">Sök inställning</div>`;
   SETTINGS_MENU.forEach(([head, tab, rows]) => {
     html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">`;
@@ -946,6 +954,7 @@ function settingsInfo(){
   box.innerHTML = html;
   box.addEventListener('click', e => { const r = e.target.closest('.pv-set-row'); if (!r) return; closeOverlay(); if (typeof go === 'function') { go('mobil'); if (window.mobTab) window.mobTab(r.dataset.tab); } });
   openOverlay('settings', box, { from:0.96 });
+  homeFade(true);
 }
 
 function openFolder(name){
