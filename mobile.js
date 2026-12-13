@@ -27,6 +27,7 @@ const GROUPS = [
     { k:'grid.homeRows', label:'Rader', type:'num', core:true, min:3, max:7 },
     { k:'grid.homeLabels', label:'Visa appnamn', type:'bool' },
     { k:'homeTransition', label:'Övergång mellan skärmar', type:'sel', opts:[['glid','Glid'],['tona','Tona'],['djup','Djup'],['stapel','Stapel'],['kub','Kub'],['karusell','Karusell'],['rotera','Rotera'],['zoom','Zoom']] },
+    { k:'notificationDots', label:'Notisprickar', type:'bool' },
     { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['notiser','Öppna notiser'],['ingen','Ingenting']] },
   ], note:'Dockans appar väljs under Appar.' },
   { id:'docka', title:'Docka', ic:'▭', items:[
@@ -52,6 +53,7 @@ const GROUPS = [
   ], note:'"Telefonen bestämmer" på kolumner betyder samma som lådan. En egen färg per mapp sätts på telefonen (håll inne på mappen).' },
   { id:'widgetar', title:'Widgetar', ic:'▣', items:[
     { k:'allowOverlappingWidgets', label:'Tillåt överlappande widgetar', type:'bool' },
+    { k:'weatherPlace', label:'Väder: plats', type:'place' },
     { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
   ]},
   { id:'rorelse', title:'Appar och rörelse', ic:'↹', items:[
@@ -67,7 +69,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
@@ -94,6 +96,16 @@ window.mobSet = (k, v) => {
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
 window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
 window.mobScopeId = () => MOB;
+// Väderplats: sök med Open-Meteos geokodning (samma källa som appen), spara plats + koordinater.
+window.mobPlace = hit => { const t = clone(own()); if (!t) return; if (hit) { t.weatherPlace = hit.name; t.weatherLat = Math.round(hit.latitude * 100) / 100; t.weatherLon = Math.round(hit.longitude * 100) / 100; } else { delete t.weatherPlace; delete t.weatherLat; delete t.weatherLon; } put(t); };
+window.mobPlaceSearch = () => {
+  const q = (document.getElementById('mobPlaceQ') || {}).value || ''; const box = document.getElementById('mobPlaceHits'); if (!q.trim() || !box) return;
+  box.textContent = 'Söker…';
+  fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=sv&name=' + encodeURIComponent(q.trim())).then(r => r.json()).then(d => {
+    const hits = d.results || []; window._mobHits = hits;
+    box.innerHTML = hits.length ? hits.map((h, i) => `<button class="pill" onclick="mobPlace(window._mobHits[${i}])">${esc(h.name)}${h.admin1 ? ', ' + esc(h.admin1) : ''}${h.country_code && h.country_code !== 'SE' ? ' (' + esc(h.country_code) + ')' : ''}</button>`).join('') : 'Ingen plats hittades.';
+  }).catch(() => { box.textContent = 'Kunde inte söka just nu.'; });
+};
 window.mobScope = v => { MOB = v; LOOK = v; renderLook(); renderMobile(); };
 window.mobControl = on => {
   if (on) put(clone(own()) || clone(inherited()) || themeDefaults('glas'));
@@ -122,6 +134,12 @@ function field(it, t){
       const fv = getK(t, it.follow), shown = has ? cur : fv;
       ctl = `<span class="row" style="justify-content:flex-start;margin-bottom:6px"><input type="checkbox" ${has ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked ? ${fv} : undefined)"> Eget värde <span class="muted">(annars ${esc(it.followText.toLowerCase())})</span></span>
         <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
+      break;
+    }
+    case 'place': {
+      const lat = getK(t, 'weatherLat') ?? 59.98, lon = getK(t, 'weatherLon') ?? 18.85;
+      ctl = `<div class="row" style="justify-content:flex-start;gap:6px"><input id="mobPlaceQ" value="${esc(cur)}" style="flex:1;min-width:0" onkeydown="if(event.key==='Enter')mobPlaceSearch()"><button class="pill" onclick="mobPlaceSearch()">Sök</button>${has ? `<button class="pill" onclick="mobPlace(null)">Telefonen bestämmer</button>` : ''}</div>
+        <div class="muted" style="margin-top:4px">${has ? '' : 'Telefonen bestämmer · '}${esc(cur)} (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})</div><div id="mobPlaceHits" class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:6px"></div>`;
       break;
     }
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
