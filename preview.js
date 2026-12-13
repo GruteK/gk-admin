@@ -270,7 +270,7 @@ function appIcon(a, size, opts){
 function homeLayout(){
   const m = PV.m, ui = m.ui;
   const dockH = m.dock.length ? 54 * T.is + 4 + (T.dockCard ? 14 : 0) : 0;   // +14dp luft upptill i dockans kort
-  const dotsH = m.pages > 1 ? 20 : 0;
+  const dotsH = 6;   // app 0.9.24: inga sidprickar, 6dp luft ovanför dockan
   const bottom = NAV + 16 + dockH;
   const pagerTop = ST, pagerH = H - ST - bottom - dotsH;
   const cell = (W - 24) / ui.homeCols;
@@ -312,11 +312,6 @@ function renderAll(){
   const pager = E('div', 'pv-pager', `top:${L.pagerTop}px;height:${L.pagerH}px`); pager.id = 'pvPager';
   for (let p = 0; p < m.pages; p++) pager.appendChild(renderPage(p, L));
   home.appendChild(pager);
-  if (m.pages > 1) {
-    const dots = E('div', 'pv-dots', `top:${L.pagerTop + L.pagerH}px`); dots.id = 'pvDots';
-    for (let i = 0; i < m.pages; i++) dots.appendChild(E('i'));
-    home.appendChild(dots);
-  }
   if (m.dock.length && T.dockCard) {
     home.appendChild(E('div', 'pv-dockcard', `top:${H - L.bottom}px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0`));
   }
@@ -324,7 +319,6 @@ function renderAll(){
     const dock = E('div', 'pv-dock', `bottom:${NAV + 16}px;height:${L.dockH}px;padding-bottom:4px;padding-top:${T.dockCard ? 14 : 0}px;box-sizing:border-box`);
     m.dock.forEach(a => { if (!a) { dock.appendChild(E('div', 'pv-dockgap', `width:${54 * T.is}px;height:${54 * T.is}px`)); return; }
       const ic = appIcon(a, 54 * T.is, { where:'dock' }); ic.style.padding = '0'; ic.style.position = 'relative';
-      if (a.swipe) ic.appendChild(E('i', 'pv-swdot', `background:${css(T.accent)};top:-8px`));
       dock.appendChild(ic); });
     dock.id = 'pvDockRow';
     home.appendChild(dock);
@@ -412,6 +406,31 @@ function layoutStack(box, off, anim){
     el.style.transform = `translateX(${(i - pos) * bw}px)`; el.style.opacity = 1 - 0.5 * Math.min(1, Math.abs(i - pos));
   });
   box.querySelectorAll('.pv-stdots i').forEach((d, i) => d.style.opacity = i === Math.round(Math.max(0, Math.min(n - 1, pos))) ? 0.9 : 0.35);
+}
+
+// ---------- Flytta dockikoner (app 0.9.24) ----------
+function dockSlotsEls(){ return Array.from(document.querySelectorAll('#pvDockRow > *')); }
+function slotCenter(el){ const r = el.getBoundingClientRect(), s = scr.getBoundingClientRect(), k = W / s.width; return (r.left + r.width / 2 - s.left) * k; }
+function startDockDrag(g){
+  const els = dockSlotsEls(); g.slots = els; g.centers = els.map(slotCenter); g.from = els.indexOf(g.app); g.to = g.from;
+  g.mode = 'dockdrag'; g.axis = 'd'; g.app.style.zIndex = 5;
+  moveDockDrag(g, { x:g.x, y:g.y });
+}
+function moveDockDrag(g, p){
+  const dx = p.x - g.x0, dy = Math.max(-40, Math.min(12, p.y - g.y0));   // y begränsad
+  g.app.style.transition = 'none'; g.app.style.transform = `translate(${dx}px,${dy}px) scale(1.12)`;
+  const x = g.centers[g.from] + dx; let to = 0, best = 1e9;
+  g.centers.forEach((c, i) => { if (Math.abs(c - x) < best) { best = Math.abs(c - x); to = i; } });
+  if (to !== g.to) {
+    if (g.to !== g.from) { const o = g.slots[g.to]; o.style.transition = 'transform .2s'; o.style.transform = ''; }
+    if (to !== g.from) { const t = g.slots[to]; t.style.transition = 'transform .2s'; t.style.transform = `translateX(${g.centers[g.from] - g.centers[to]}px)`; }
+    g.to = to;
+  }
+}
+function endDockDrag(g){
+  const d = PV.m.dock;
+  if (g.to !== g.from) { const t = d[g.to]; d[g.to] = d[g.from]; d[g.from] = t; }
+  rerender();
 }
 
 function renderPage(p, L){
@@ -1008,7 +1027,11 @@ function attachGestures(){
       const tx = p.x - g.x0, ty = p.y - g.y0;
       if (Math.hypot(tx, ty) < 8) return;
       clearTimeout(g.lp);
-      if (g.long) { g = null; return; }
+      if (g.long) {
+        // App 0.9.24: håll inne på en dockikon och dra vidare > 12dp = flytta den (byter plats med målplatsen).
+        if (g.app && g.app.dataset.where === 'dock') { if (Math.hypot(tx, ty) > 12) { closeOverlay(); startDockDrag(g); } return; }
+        g = null; return;
+      }
       g.axis = Math.abs(tx) > Math.abs(ty) ? 'x' : 'y';
       if (g.inSheet) {
         if (g.axis === 'x') g.mode = PV.query ? 'none' : 'tab';
@@ -1027,6 +1050,7 @@ function attachGestures(){
       edgeGlow(raw < 0 ? -raw : raw > PV.m.pages - 1 ? raw - (PV.m.pages - 1) : 0, raw < 0 ? 'l' : 'r');
     }
     else if (g.mode === 'stack') { g.sOff += dx; layoutStack(g.stack, g.sOff); }
+    else if (g.mode === 'dockdrag') moveDockDrag(g, p);
     else if (g.mode === 'dockswipe') {
       g.lift = Math.max(0, g.y0 - p.y);
       g.app.style.transition = 'none'; g.app.style.transform = `translateY(${-Math.min(36, g.lift * 0.5)}px)`;
@@ -1052,6 +1076,7 @@ function attachGestures(){
     const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
     const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt; // dp per ms
     if (!g.axis && !g.long) tap(g);
+    else if (g.mode === 'dockdrag') endDockDrag(g);
     else if (g.mode === 'stack') {
       const id = g.stack.dataset.stack, n = +g.stack.dataset.n, i = PV.stackIdx[id] || 0;
       PV.stackIdx[id] = Math.max(0, Math.min(n - 1, i + (g.sOff < -40 || vx < -0.35 ? 1 : g.sOff > 40 || vx > 0.35 ? -1 : 0)));
