@@ -162,6 +162,8 @@ function buildModel(){
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
     folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
     folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null, folderBlurDp: W_('folderBlurDp') ?? P.folder_blur_dp ?? 0,
+    notificationDots: W_('notificationDots') ?? P.notification_dots ?? true,
+    weatherPlace: W_('weatherPlace') || P.weather_place || 'Väddö', weatherLat: W_('weatherLat') ?? P.weather_lat ?? 59.98, weatherLon: W_('weatherLon') ?? P.weather_lon ?? 18.85,
     background: (W_('background') || P.background || (effectiveWall(id) ? 'BAKGRUNDSBILD' : 'TEMA')).toUpperCase(),
   };
   const webCtl = !!web;
@@ -202,11 +204,13 @@ function buildModel(){
   dock.forEach(a => { a.swipe = sw[a.pkg] ? byPkg[sw[a.pkg]] || null : null; });
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
-  if (!hasP) widgets = [{ id:1, x:0, y:0, w:4, h:1.75, page:0, demo:true }];
+  if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0 }];
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
   const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1, color: f.color || null, hidden: !!f.hidden }));
 
+  // App 0.9.19: klockan är en widget (kind "clock", negativt id), inlagd en gång där den satt.
+  if (!widgets.some(w => w.kind === 'clock')) widgets.push({ id:-1, kind:'clock', x:0, y:2.1, w:ui.homeCols, h:1.75, page:homeIndex, padding:0 });
   return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
 }
 
@@ -251,7 +255,8 @@ function appIcon(a, size, opts){
   if (opts.where) el.dataset.where = opts.where;
   const ic = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${iconColor(a.pkg)};font-size:${size * 0.42}px`, `<span>${esc((a.label || '?').trim().charAt(0).toUpperCase())}</span>`);
   if (a.profile === 'work') ic.insertAdjacentHTML('beforeend', `<b style="position:absolute;right:${size*.06}px;bottom:${size*.06}px;width:${size*.3}px;height:${size*.3}px;border-radius:50%;background:#1a73e8;border:2px solid #fff;z-index:2;font-size:${size*.17}px;display:grid;place-items:center">💼</b>`);
-  el.appendChild(ic);
+  if (PV.m.ui.notificationDots && NOTIF.has(a.pkg)) { const d = Math.max(9, Math.min(14, size * 0.22)); const w = E('div', 'pv-icw'); w.appendChild(ic); w.insertAdjacentHTML('beforeend', `<b class="pv-ndot" style="width:${d}px;height:${d}px;background:${css(T.accent)};border:1.5px solid rgba(0,0,0,.55)"></b>`); el.appendChild(w); }
+  else el.appendChild(ic);
   if (opts.label) el.appendChild(E('div', 'pv-lbl', `font-size:${12 * T.ts}px;color:${css(T.text)};max-width:${size + 24}px`, esc(a.label)));
   return el;
 }
@@ -343,14 +348,41 @@ function renderAll(){
 
 function batteryText(){ const p = PV.m.id && phone(PV.m.id); const b = p && p.status && p.status.battery; return b != null ? b + ' %' : '82 %'; }
 
+// ---------- Väder (app 0.9.19, Open-Meteo) ----------
+const WMO = c => c === 0 ? ['☀️','Klart'] : c <= 2 ? ['🌤️','Lätt molnighet'] : c === 3 ? ['☁️','Mulet'] : c <= 48 ? ['🌫️','Dimma'] : c <= 57 ? ['🌦️','Duggregn'] : c <= 67 ? ['🌧️','Regn'] : c <= 77 ? ['🌨️','Snö'] : c <= 82 ? ['🌧️','Regnskurar'] : c <= 86 ? ['🌨️','Snöbyar'] : ['⛈️','Åska'];
+function weatherHtml(){
+  const ui = PV.m.ui, wx = PV.weather && PV.weather.key === ui.weatherLat + ',' + ui.weatherLon ? PV.weather : null;
+  const [emo, desc] = wx ? WMO(wx.code) : ['⛅', 'Hämtar väder…'];
+  const t = wx ? Math.round(wx.temp) + '°' : '–°', mm = wx ? ` · ${Math.round(wx.max)}°/${Math.round(wx.min)}°` : '';
+  return `<div class="wx"><span class="e" style="font-size:${30*T.ts}px">${emo}</span><span class="t" style="font-size:${28*T.ts}px">${t}</span></div><div class="s" style="font-size:${12*T.ts}px;color:${css(T.textSecondary)}">${esc(ui.weatherPlace)} · ${esc(desc)}${mm}</div>`;
+}
+function loadWeather(){
+  const ui = PV.m.ui, key = ui.weatherLat + ',' + ui.weatherLon;
+  if (PV.weatherLoading === key || (PV.weather && PV.weather.key === key)) return;
+  PV.weatherLoading = key;
+  fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ui.weatherLat}&longitude=${ui.weatherLon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)
+    .then(r => r.json()).then(d => {
+      PV.weather = { key, temp:d.current.temperature_2m, code:d.current.weather_code, max:d.daily.temperature_2m_max[0], min:d.daily.temperature_2m_min[0] };
+      document.querySelectorAll('#pvPager .pv-weather').forEach(e => e.innerHTML = weatherHtml());
+    }).catch(() => {}).finally(() => { PV.weatherLoading = null; });
+}
+
+// Notisprickar (app 0.9.18): previewn har inga riktiga notiser, så några vanliga appar får en prick.
+const NOTIF = new Set(['com.whatsapp','com.google.android.gm','com.google.android.apps.messaging','com.samsung.android.messaging','com.microsoft.teams','com.microsoft.office.outlook','com.facebook.katana','com.instagram.android']);
+// Snabbåtgärder (app 0.9.18): exempel för vanliga appar, telefonen visar appens riktiga genvägar.
+const SHORTCUTS = {
+  'com.android.chrome':['Ny flik','Ny inkognitoflik'], 'com.whatsapp':['Ny chatt','Kamera'], 'com.google.android.gm':['Skriv'],
+  'com.spotify.music':['Sök','Ditt bibliotek'], 'com.google.android.apps.maps':['Hem','Jobb'], 'com.google.android.dialer':['Ny kontakt'],
+  'com.google.android.youtube':['Sök','Prenumerationer'], 'com.google.android.calendar':['Ny händelse'], 'com.google.android.apps.messaging':['Ny konversation'],
+};
+
 function renderPage(p, L){
   const m = PV.m, ui = m.ui;
   const page = E('div', 'pv-page'); page.dataset.page = p;
   if (p === m.homeIndex) {
     const col = E('div', 'pv-homecol');
     col.appendChild(E('div', '', `height:${L.cell * 1.75 + 24}px;flex:none`));
-    const clk = E('div', 'pv-clock', `color:${css(T.text)}`, `<div class="pv-time" style="font-size:${104 * T.ts}px">--:--</div><div class="pv-date" style="font-size:${22 * T.ts}px;margin-top:-4px">&nbsp;</div>`);
-    col.appendChild(clk);
+    col.appendChild(E('div', '', `height:${(104 + 22) * T.ts * 1.17 - 4}px;flex:none`));   // klockans plats hålls tom (klockan är en widget)
     col.appendChild(E('div', '', 'height:24px;flex:none'));
     const clockH = (104 + 22) * T.ts * 1.17 - 4;
     const gridH = Math.max(40, L.pagerH - 16 - 8 - (L.cell * 1.75 + 24) - clockH - 24);
@@ -375,6 +407,18 @@ function renderPage(p, L){
     const el = E('div', 'pv-widget', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${L.cell * w.w - pad * 2}px;height:${L.cell * w.h - pad * 2}px;
       background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;${T.blurOn && T.card.a < 1 ? 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);' : ''}`);
     el.dataset.widget = w.id;
+    if (w.kind === 'clock') {
+      el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = '';
+      const wd = L.cell * w.w, ht = L.cell * w.h, ts = Math.min(ht * 0.62, wd * 0.36);
+      el.classList.add('pv-clock'); el.style.color = css(T.text); el.dataset.kind = 'clock';
+      el.innerHTML = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
+      page.appendChild(el); return;
+    }
+    if (w.kind === 'weather') {
+      el.classList.add('pv-weather'); el.dataset.kind = 'weather';
+      el.innerHTML = weatherHtml();
+      page.appendChild(el); loadWeather(); return;
+    }
     el.innerHTML = w.demo ? `<div class="t" style="font-size:${15*T.ts}px">Väddö · 3°</div><div class="s" style="font-size:${12*T.ts}px">Mulet, svag vind</div>`
       : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
     page.appendChild(el);
@@ -671,6 +715,8 @@ function appMenu(app, anchor, where){
     box.appendChild(E('div', 'hd', `color:${css(T.textSecondary)};font-size:${13*T.ts}px`, esc(app.label)));
     const done = (fn, msg) => () => { fn(); closeOverlay(); rerender(); if (msg) toast(msg); };
     if (page === 'main') {
+      const scs = (SHORTCUTS[app.pkg] || []).slice(0, 4);
+      if (scs.length) { scs.forEach(t => box.appendChild(mi('↗ ' + t, done(() => {}, t + ' öppnas på telefonen')))); box.appendChild(E('div', 'pv-mdiv', `background:${css(T.cardBorder)}`)); }
       if (where === 'drawer') box.appendChild(mi(app.tab === 'FAVORITER' ? 'Ta bort från favoriter' : 'Lägg till som favorit', done(() => app.tab = app.tab === 'FAVORITER' ? (app.profile === 'work' ? 'JOBB' : 'OVRIGA') : 'FAVORITER')));
       box.appendChild(mi(inDock ? 'Ta bort från dockan' : 'Lägg i dockan', done(() => { if (inDock) m.dock.splice(m.dock.indexOf(app), 1); else m.dock.push(app); })));
       box.appendChild(mi(inHome ? 'Ta bort från hemskärmen' : 'Lägg på hemskärmen', done(() => { if (inHome) m.home.splice(m.home.indexOf(app), 1); else m.home.push(app); })));
@@ -998,6 +1044,7 @@ function attachGestures(){
     if (g.folder) return openFolder(g.folder.dataset.folder);
     if (g.app) { const a = PV.m.apps.find(x => x.key === g.app.dataset.app); if (a) launch(a, g.app); return; }
     if (t.closest('#pvSearch')) return;
+    if (t.closest('[data-kind="clock"]')) return toast('Alarmet öppnas på telefonen');
   }
 
   // Klick inne i lager (menyer, mappar) går via vanliga click-händelser.

@@ -171,3 +171,9 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-set-note { margin:14px 6px 0; line-height:1.4; }
 .pv-swdot { position:absolute; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; }
 .pv-mscroll { max-height:200px; overflow-y:auto; scrollbar-width:thin; }
+.pv-icw { position:relative; flex:none; }
+.pv-ndot { position:absolute; top:-2px; right:-2px; border-radius:50%; box-sizing:border-box; z-index:3; }
+.pv-widget.pv-clock { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0; }
+.pv-weather { display:flex; flex-direction:column; justify-content:center; padding:10px 16px; gap:2px; }
+.pv-weather .wx { display:flex; align-items:center; gap:10px; }
+.pv-weather .t { font-weight:600; }
