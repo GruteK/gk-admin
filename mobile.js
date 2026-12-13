@@ -32,6 +32,7 @@ const GROUPS = [
     { k:'swipeDown', label:'Svep nedåt', type:'sel', opts:[['notiser','Öppna notiser'],['ingen','Ingenting']] },
   ], note:'Dockans appar väljs under Appar.' },
   { id:'docka', title:'Docka', ic:'▭', items:[
+    { k:'dockSlots', label:'Platser', type:'sel', num:true, opts:[[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']] },
     { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']] },
     { k:'dockBlurDp', label:'Oskärpa bakom lådan', type:'range', min:0, max:40, step:2, unit:' dp' },
   ], note:'Med ett kort bakom dockan dras lådan upp ur kortet. Kortet får lådans genomskinlighet (under Låda). Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
@@ -70,7 +71,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
