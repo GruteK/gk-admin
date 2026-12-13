@@ -188,7 +188,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-13.12">
+<link rel="stylesheet" href="preview.css?v=2026-12-13.13">
 </head>
 <body>
 
@@ -254,7 +254,7 @@
       <div class="grid2">
         <div class="card"><h2><span class="ic">▣</span>Mappar</h2><div id="ovFolders"></div></div>
         <div class="card"><h2><span class="ic">⚠</span>Senaste fel</h2><div id="ovLog"></div>
-          <div style="margin-top:16px"><button class="pill" onclick="go('logg')">Öppna loggen</button></div></div>
+          <div class="row" style="margin-top:16px"><button class="pill" onclick="go('logg')">Öppna loggen</button><button class="pill" id="ovLogClear" onclick="clearOvLog()">Rensa</button></div></div>
       </div>
     </section>
 
@@ -397,7 +397,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-13.12';
+const PAGE_VERSION = '2026-12-13.13';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -713,11 +713,15 @@ function renderOverview(){
       <div>${statusDot(p)}${esc(phoneName(p.id))} <span class="muted">· ${esc(p.appVersion || '?')} · ${p.battery != null ? p.battery + ' %' : ''}</span></div>
       <div class="muted">${ago(p.seen)}</div></div>`).join('')
     : '<div class="empty">Ingen telefon har hört av sig än</div>';
-  const errs = (DATA.log || []).filter(l => l.level === 'crash' || l.level === 'error').slice(0, 5);
+  // Kortet visar bara fel från senaste dygnet som kommit efter senaste "Rensa" (loggen själv är orörd).
+  const since = Math.max(Date.now() - 864e5, Number(store.get('gkErrCleared') || 0));
+  const errs = (DATA.log || []).filter(l => (l.level === 'crash' || l.level === 'error') && new Date(l.time).getTime() > since).slice(0, 5);
+  $('ovLogClear').disabled = !errs.length;
   $('ovLog').innerHTML = errs.length ? errs.map(l => `<div class="bar" style="grid-template-columns:auto 1fr auto"><span class="tag ${LEVEL[l.level][1]}">${LEVEL[l.level][0]}</span>
       <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.message)}</div><div class="muted">${ago(l.time)}</div></div>`).join('')
-    : '<div class="empty">Inga fel 🎉</div>';
+    : '<div class="empty">Inga nya fel senaste dygnet 🎉</div>';
 }
+function clearOvLog(){ store.set('gkErrCleared', String(Date.now())); render(); }
 
 function renderScopes(){
   const own = PHONES.filter(p => LAYOUTS[p.id]);
@@ -1309,7 +1313,7 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-13.12"></script>
-<script src="preview.js?v=2026-12-13.12"></script>
+<script src="mobile.js?v=2026-12-13.13"></script>
+<script src="preview.js?v=2026-12-13.13"></script>
 </body>
 </html>
