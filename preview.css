@@ -181,3 +181,4 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-stack > .pv-widget { position:absolute; width:100% !important; height:100% !important; }
 .pv-stdots { position:absolute; left:0; right:0; bottom:5px; display:flex; justify-content:center; gap:4px; pointer-events:none; z-index:2; }
 .pv-stdots i { width:5px; height:5px; border-radius:50%; }
+@keyframes pvLiveHue { from { filter:hue-rotate(calc(-1 * var(--hue))); } to { filter:hue-rotate(var(--hue)); } }
