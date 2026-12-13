@@ -46,6 +46,7 @@ const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B
 
 // ---------- Tillstånd ----------
 const PV = {
+  shownOnly: new Set(),   // provade värden som bara visas (temats egna värden), skickas inte
   phone: null,          // vald telefon (id) eller '' = delad layout
   backups: {},          // telefon-id → { loading, data, error, meta }
   tryUi: {},            // provade inställningar (bara i previewn)
@@ -146,17 +147,18 @@ function buildModel(){
   const pAcc = P.accent != null ? '#' + (Number(P.accent) >>> 0).toString(16).padStart(8, '0').slice(2).toUpperCase() : null;
   const ui = {
     themeId,
-    accent: web ? web.accent : pAcc,
-    transparency: web ? web.transparency : (P[themeId + '.transparency'] ?? ad.transparency),
-    blurDp: web ? web.blurDp : (P[themeId + '.blur_dp'] ?? ad.blurDp),
-    fadeTop: web ? web.fadeTop : (P[themeId + '.fade_top'] ?? ad.fadeTop),
-    fadeTopStrength: web ? web.fadeTopStrength : (P[themeId + '.fade_top_strength'] ?? ad.fadeTopStrength),
-    fadeBottom: web ? web.fadeBottom : (P[themeId + '.fade_bottom'] ?? ad.fadeBottom),
-    fadeBottomStrength: web ? web.fadeBottomStrength : (P[themeId + '.fade_bottom_strength'] ?? ad.fadeBottomStrength),
-    textScale: web ? web.textScale : (P.text_scale ?? 1),
-    iconScale: web ? web.iconScale : (P.icon_scale ?? 1),
-    homeCols: web ? web.grid.homeCols : (P.home_cols ?? 4), homeRows: web ? web.grid.homeRows : (P.home_rows ?? 5),
-    drawerCols: web ? web.grid.drawerCols : (P.drawer_cols ?? 4), drawerRows: web ? web.grid.drawerRows : (P.drawer_rows ?? 6),
+    // Senast ändrad styr: fält som webben inte har satt visar telefonens egna värden (kopian), sedan standard.
+    accent: 'accent' in rawWeb ? rawWeb.accent : pAcc,
+    transparency: W_('transparency') ?? P[themeId + '.transparency'] ?? ad.transparency,
+    blurDp: W_('blurDp') ?? P[themeId + '.blur_dp'] ?? ad.blurDp,
+    fadeTop: W_('fadeTop') ?? P[themeId + '.fade_top'] ?? ad.fadeTop,
+    fadeTopStrength: W_('fadeTopStrength') ?? P[themeId + '.fade_top_strength'] ?? ad.fadeTopStrength,
+    fadeBottom: W_('fadeBottom') ?? P[themeId + '.fade_bottom'] ?? ad.fadeBottom,
+    fadeBottomStrength: W_('fadeBottomStrength') ?? P[themeId + '.fade_bottom_strength'] ?? ad.fadeBottomStrength,
+    textScale: W_('textScale') ?? P.text_scale ?? 1,
+    iconScale: W_('iconScale') ?? P.icon_scale ?? 1,
+    homeCols: W_('grid.homeCols') ?? P.home_cols ?? 4, homeRows: W_('grid.homeRows') ?? P.home_rows ?? 5,
+    drawerCols: W_('grid.drawerCols') ?? P.drawer_cols ?? 4, drawerRows: W_('grid.drawerRows') ?? P.drawer_rows ?? 6,
     homeLabels: W_('grid.homeLabels') ?? P.home_labels ?? false, drawerLabels: W_('grid.drawerLabels') ?? P.drawer_labels ?? true,
     homeTransition: (W_('homeTransition') || P.home_transition || 'GLID').toUpperCase(),
     swipeAnimation: (W_('swipeAnimation') || P.swipe_anim || 'GLID').toUpperCase(),
@@ -245,7 +247,7 @@ function buildModel(){
   // App 0.9.19: klockan är en widget (kind "clock", negativt id), inlagd en gång där den satt.
   if (!widgets.some(w => w.kind === 'clock')) widgets.push({ id:-1, kind:'clock', x:0, y:2.1, w:ui.homeCols, h:1.75, page:homeIndex, padding:0 });
   apps.forEach(a => { if (invisible.has(a.pkg)) a.invisible = true; });
-  return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP };
+  return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP, P };
 }
 
 function theme(){
@@ -1566,6 +1568,7 @@ async function refreshBuild(){
 
 // Globala funktioner som panelens HTML anropar.
 window.pvTry = (k, v, live) => {
+  PV.shownOnly.delete(k);   // ändrar man själv värdet efter ett temabyte skickas det
   if (k === 'accent' && v === null) v = null;
   else if (['textScale', 'iconScale', 'animationSpeed'].includes(k)) v = Number(v);
   if (v === PV.m.baseUi[k]) { delete PV.tryUi[k]; } else PV.tryUi[k] = v;
@@ -1576,16 +1579,21 @@ window.pvTry = (k, v, live) => {
 };
 window.pvPTab = id => { PV.ptab = id; renderPanel(); };
 window.pvOpenSettings = () => { if (PV.overlay) closeOverlay(); settingsInfo(); };
+window.pvBaseUi = () => PV.m && PV.m.baseUi;
 window.pvBaseThemeId = () => PV.m && PV.m.baseUi && PV.m.baseUi.themeId;
 window.pvFeed = () => { if (PV.sheetY < H) openSheet(false); goPage(0); openFeed(true); };
 window.pvSheenMouse = on => { PV.sheenStill = !on; if (!on && scr) { scr.style.removeProperty('--sx'); scr.style.removeProperty('--sy'); } };
+// Temabyte: appen läser själv in sina sparade värden per tema, så previewn visar telefonens värden för temat
+// (från kopian, annars standard), men "Spara till telefonen" skickar bara themeId (appens tråd 2026-12-13).
+const THEME_SHOWN = ['transparency', 'blurDp', 'fadeTop', 'fadeTopStrength', 'fadeBottom', 'fadeBottomStrength'];
 window.pvTheme = id => {
-  const d = themeDefaults(id);
-  ['transparency', 'blurDp', 'fadeTop', 'fadeBottom'].forEach(k => PV.tryUi[k] = d[k]);
+  const d = themeDefaults(id), P = PV.m.P || {};
+  const pk = { transparency:'transparency', blurDp:'blur_dp', fadeTop:'fade_top', fadeTopStrength:'fade_top_strength', fadeBottom:'fade_bottom', fadeBottomStrength:'fade_bottom_strength' };
+  THEME_SHOWN.forEach(k => { PV.tryUi[k] = P[id + '.' + pk[k]] ?? d[k]; PV.shownOnly.add(k); });
   window.pvTry('themeId', id);
 };
-window.pvClearTry = () => { PV.tryUi = {}; PV.m.ui = Object.assign({}, PV.m.baseUi); renderAll(); renderPanel(); };
-window.pvReset = () => { PV.tryUi = {}; PV.sig = ''; PV.pos = -1; PV.sheetY = H; PV.query = ''; PV.collapsed.clear(); window.pvRefresh(true); };
+window.pvClearTry = () => { PV.tryUi = {}; PV.shownOnly.clear(); PV.m.ui = Object.assign({}, PV.m.baseUi); renderAll(); renderPanel(); };
+window.pvReset = () => { PV.tryUi = {}; PV.shownOnly.clear(); PV.sig = ''; PV.pos = -1; PV.sheetY = H; PV.query = ''; PV.collapsed.clear(); window.pvRefresh(true); };
 window.pvPhone = id => { PV.phone = id; PV.pos = -1; window.pvRefresh(true); };
 window.pvReloadBackup = () => { const id = PV.m && PV.m.id; if (id) { delete PV.backups[id]; window.pvRefresh(true); } };
 window.pvApplyTheme = () => {
@@ -1596,7 +1604,7 @@ window.pvApplyTheme = () => {
   const t = clone(own || SHARED.theme) || {};
   const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
   const LOWER = ['stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
-  Object.keys(PV.tryUi).forEach(k => {
+  Object.keys(PV.tryUi).filter(k => !PV.shownOnly.has(k)).forEach(k => {
     let v = u[k]; if (LOWER.includes(k)) v = String(v).toLowerCase();
     if (k === 'accent') v = v || null;
     const path = (MAP[k] || k).split('.');

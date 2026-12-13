@@ -124,8 +124,8 @@ function put(t){ withScope(() => setLookTheme(t)); render(); }
 
 window.mobSet = (k, v) => {
   const t = clone(own()); if (!t) return;
-  if (k === 'themeId') { const d = themeDefaults(v); Object.assign(t, { themeId:v, transparency:d.transparency, blurDp:d.blurDp, fadeTop:d.fadeTop, fadeBottom:d.fadeBottom }); }
-  else setK(t, k, v);
+  // Temabyte skickar bara themeId: appen har egna sparade värden per tema (appens tråd 2026-12-13).
+  setK(t, k, v);
   put(t);
 };
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
@@ -151,7 +151,9 @@ window.mobControl = on => {
 function field(it, t){
   const v = getK(t, it.k);
   const has = v !== undefined;
-  const cur = has ? v : (it.core ? getK(themeDefaults(t.themeId), it.k) : OPTIONAL_DEFAULTS[it.k]);
+  // Kärnfält som webben inte satt: visa telefonens eget värde (från kopian) i stället för standard.
+  const pu = window.pvBaseUi && window.pvBaseUi(), pk = it.k.replace('grid.', '');
+  const cur = has ? v : (it.core ? (pu && pu[pk] !== undefined ? pu[pk] : getK(themeDefaults(t.themeId), it.k)) : OPTIONAL_DEFAULTS[it.k]);
   const arg = x => typeof x === 'string' ? `'${x}'` : x;
   const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
   const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
@@ -167,7 +169,7 @@ function field(it, t){
       break;
     }
     case 'orange': {
-      const fv = getK(t, it.follow) ?? getK(t, 'transparency') ?? 50, shown = has ? cur : fv;
+      const fv = getK(t, it.follow) ?? (pu || {})[it.follow] ?? getK(t, 'transparency') ?? (pu || {}).transparency ?? 50, shown = has ? cur : fv;
       ctl = `<span class="row" style="justify-content:flex-start;margin-bottom:6px"><input type="checkbox" ${has ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked ? ${fv} : undefined)"> Eget värde <span class="muted">(annars ${esc(it.followText.toLowerCase())})</span></span>
         <div class="slider"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${shown}" ${has ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${shown}${it.unit}</output></div>`;
       break;
@@ -186,12 +188,12 @@ function field(it, t){
       break;
     }
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
-    case 'sel': ctl = `<select onchange="${onSel}">${phoneOpt}${it.opts.map(([x, l]) => `<option value="${x}" ${has && String(cur) === String(x) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
+    case 'sel': ctl = `<select onchange="${onSel}">${phoneOpt}${it.opts.map(([x, l]) => `<option value="${x}" ${(has || it.core) && String(cur) === String(x) ? 'selected' : ''}>${l}</option>`).join('')}</select>`; break;
     case 'bool':
       if (it.core) ctl = `<span class="row" style="justify-content:flex-start"><input type="checkbox" ${cur ? 'checked' : ''} onchange="mobSet('${it.k}', this.checked)"> På</span>`;
       else ctl = `<select onchange="${onSel}">${phoneOpt}<option value="1" ${has && cur ? 'selected' : ''}>På</option><option value="0" ${has && !cur ? 'selected' : ''}>Av</option></select>`;
       if (it.test) ctl += `<button class="pill" style="margin-top:6px" onclick="event.preventDefault();window.${it.test} && window.${it.test}()">Testa</button>`;
-      if (it.strength) { const s = getK(t, it.strength) ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
+      if (it.strength) { const s = getK(t, it.strength) ?? (pu || {})[it.strength] ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
   return `<label><span class="lbl">${esc(it.label)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;
@@ -209,7 +211,8 @@ function renderMobile(){
   let body;
   if (!t0) body = `<div class="card"><p class="muted" style="margin:0">${MOB ? `Följer ${SHARED.theme ? 'de delade inställningarna' : 'telefonens egna val'}.` : 'Inställningarna ändras bara på telefonen.'} Slå på ovan för att styra dem härifrån.</p></div>`;
   else {
-    const t = Object.assign(themeDefaults(t0.themeId), t0, { grid: Object.assign(themeDefaults().grid, t0.grid || {}) });
+    // Bara det webben faktiskt satt räknas som satt; resten visar telefonens värden (senast ändrad styr).
+    const t = Object.assign(clone(t0), { grid: Object.assign({}, t0.grid || {}) });
     // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
     GROUPS.forEach(g => g.items.forEach(it => { if (it.k && !it.core) setK(t, it.k, getK(t0, it.k)); }));
     const order = TABS.flatMap(x => x[2]), groups = order.map(id => GROUPS.find(g => g.id === id)).filter(Boolean);
