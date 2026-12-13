@@ -47,6 +47,7 @@ const GROUPS = [
     { k:'folderTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
     { k:'folderShape', label:'Form', type:'sel', opts:[['rundad','Rundad'],['cirkel','Cirkel'],['kvadrat','Kvadrat']] },
     { k:'folderPreview', label:'Mappens ikon', type:'sel', opts:[['fyra','2 × 2 appar'],['nio','3 × 3 appar'],['forsta','Första appens ikon']] },
+    { k:'folderBlurDp', label:'Oskärpa bakom öppen mapp', type:'range', min:0, max:40, step:2, unit:' dp' },
     { k:'folderColumns', label:'Kolumner i öppen mapp', type:'sel', num:true, opts:[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']] },
   ], note:'"Telefonen bestämmer" på kolumner betyder samma som lådan. En egen färg per mapp sätts på telefonen (håll inne på mappen).' },
   { id:'widgetar', title:'Widgetar', ic:'▣', items:[
@@ -66,7 +67,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'notiser',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
