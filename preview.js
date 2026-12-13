@@ -166,6 +166,9 @@ function buildModel(){
     // App 0.9.39: fjädrande rörelser, glasglans och snabbsök.
     springOn: W_('springOn') ?? P.spring_on ?? true, springBounce: W_('springBounce') ?? P.spring_bounce ?? 50,
     sheenOn: W_('sheenOn') ?? P.sheen_on ?? true, sheenStrength: W_('sheenStrength') ?? P.sheen_strength ?? 40,
+    dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
+    chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
+    chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
     searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
@@ -279,8 +282,8 @@ function appIcon(a, size, opts){
   el.dataset.app = a.key;
   if (opts.where) el.dataset.where = opts.where;
   if (a.dfolder) {
-    // Dockmapp: kortfärg, 1dp kant, de fyra första apparna i 2×2 (38 % av ikonen).
-    const mini = size * 0.38, gap = size * 0.06;
+    // Dockmapp: kortfärg, 1dp kant, de fyra första apparna i 2×2 (app 0.9.40: 46 % av ikonen, 1 dp mellanrum).
+    const mini = size * 0.46, gap = 1;
     const box = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${css(Object.assign({}, T.card, { a:Math.max(0.35, T.card.a) }))};border:1px solid ${css(T.cardBorder)};display:grid;grid-template-columns:${mini}px ${mini}px;gap:${gap}px;place-content:center`);
     a.apps.slice(0, 4).forEach(x => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(x.pkg)}`)));
     if (a.invisible) box.style.opacity = 0;
@@ -288,7 +291,15 @@ function appIcon(a, size, opts){
   }
   const ic = E('div', 'pv-ic', `width:${size}px;height:${size}px;border-radius:${T.iconRadius * size / 54}px;background:${iconColor(a.pkg)};font-size:${size * 0.42}px`, `<span>${esc((a.label || '?').trim().charAt(0).toUpperCase())}</span>`);
   if (a.profile === 'work') ic.insertAdjacentHTML('beforeend', `<b style="position:absolute;right:${size*.06}px;bottom:${size*.06}px;width:${size*.3}px;height:${size*.3}px;border-radius:50%;background:#1a73e8;border:2px solid #fff;z-index:2;font-size:${size*.17}px;display:grid;place-items:center">💼</b>`);
-  if (PV.m.ui.notificationDots && NOTIF.has(a.pkg)) { const d = Math.max(9, Math.min(14, size * 0.22)); const w = E('div', 'pv-icw'); w.appendChild(ic); w.insertAdjacentHTML('beforeend', `<b class="pv-ndot" style="width:${d}px;height:${d}px;background:${css(T.accent)};border:1.5px solid rgba(0,0,0,.55)"></b>`); el.appendChild(w); }
+  if (PV.m.ui.notificationDots && NOTIF.has(a.pkg)) {
+    // App 0.9.41: dotStyle prick | antal (rund bricka i accentfärg, antal i onAccent, max 99+), dotSize 50..150 %.
+    const ui = PV.m.ui, k = (ui.dotSize || 100) / 100, w = E('div', 'pv-icw'); w.appendChild(ic);
+    if (ui.dotStyle === 'antal') {
+      const n = notifCount(a.pkg), t = n > 99 ? '99+' : String(n), d = Math.max(14, size * 0.32) * k;
+      w.insertAdjacentHTML('beforeend', `<b class="pv-ndot" style="min-width:${d}px;height:${d}px;padding:0 ${d * 0.22}px;border-radius:${d / 2}px;background:${css(T.accent)};color:${css(T.onAccent)};font-size:${d * 0.62}px;font-weight:700;line-height:${d}px;text-align:center;top:${-d * 0.25}px;right:${-d * 0.25}px">${t}</b>`);
+    } else { const d = Math.max(9, Math.min(14, size * 0.22)) * k; w.insertAdjacentHTML('beforeend', `<b class="pv-ndot" style="width:${d}px;height:${d}px;background:${css(T.accent)};border:1.5px solid rgba(0,0,0,.55)"></b>`); }
+    el.appendChild(w);
+  }
   else el.appendChild(ic);
   if (a.invisible) ic.style.opacity = 0;
   if (opts.label) el.appendChild(E('div', 'pv-lbl', `font-size:${12 * T.ts}px;color:${css(T.text)};max-width:${size + 24}px`, esc(a.label)));
@@ -425,6 +436,8 @@ function loadWeather(){
 }
 
 // Notisprickar (app 0.9.18): previewn har inga riktiga notiser, så några vanliga appar får en prick.
+const NOTIF_COUNTS = { 'com.whatsapp':3, 'com.google.android.gm':128, 'com.google.android.apps.messaging':1, 'com.microsoft.teams':7 };
+function notifCount(pkg){ return NOTIF_COUNTS[pkg] || (pkg.length % 9) + 1; }
 const NOTIF = new Set(['com.whatsapp','com.google.android.gm','com.google.android.apps.messaging','com.samsung.android.messaging','com.microsoft.teams','com.microsoft.office.outlook','com.facebook.katana','com.instagram.android']);
 // Snabbåtgärder (app 0.9.18): exempel för vanliga appar, telefonen visar appens riktiga genvägar.
 const SHORTCUTS = {
@@ -636,9 +649,10 @@ function renderGrid(sections, emptyText){
 function folderBg(name){ const f = PV.m.folders.find(x => x.name === name); return f && f.color ? Object.assign(hexColor(f.color), { a:T.folder.a }) : T.folder; }
 function folderIcon(f, size){
   const ui = PV.m.ui, el = E('div', 'pv-app'); el.dataset.folder = f.folder;
-  const shape = ui.folderShape, pad = size * (shape === 'cirkel' ? 0.2 : 0.12);
+  // App 0.9.40: minikonerna trängs, inset 5 % (cirkel 13 %), 1,5 dp mellanrum (1 dp vid 3×3).
+  const shape = ui.folderShape, pad = size * (shape === 'cirkel' ? 0.13 : 0.05);
   const radius = shape === 'cirkel' ? size / 2 : shape === 'kvadrat' ? 4 : T.iconRadius * size / 54;
-  const n = ui.folderPreview === 'nio' ? 3 : 2, inner = size - pad * 2, gap = n === 3 ? 3 : 4, mini = (inner - gap * (n - 1)) / n;
+  const n = ui.folderPreview === 'nio' ? 3 : 2, inner = size - pad * 2 - 2, gap = n === 3 ? 1 : 1.5, mini = (inner - gap * (n - 1)) / n;
   const box = E('div', '', `width:${size}px;height:${size}px;border-radius:${radius}px;background:${css(folderBg(f.folder))};border:1px solid ${css(T.tabBorder)};padding:${pad}px;display:grid;grid-template-columns:repeat(${n},${mini}px);gap:${gap}px;align-content:start;overflow:hidden`);
   if (ui.folderPreview === 'forsta' && f.apps[0]) box.innerHTML = `<div style="grid-column:1/-1;width:${inner}px;height:${inner}px;border-radius:${T.iconRadius * inner / 54}px;background:${iconColor(f.apps[0].pkg)};display:grid;place-items:center;font-weight:700;font-size:${inner*.42}px">${esc(f.apps[0].label.charAt(0).toUpperCase())}</div>`;
   else f.apps.slice(0, n * n).forEach(a => box.appendChild(E('div', '', `width:${mini}px;height:${mini}px;border-radius:${T.iconRadius * mini / 54}px;background:${iconColor(a.pkg)}`)));
@@ -961,7 +975,7 @@ function homeMenu(x, y){
 const SETTINGS_MENU = [
   ['Utseende', 'utseende', [['Tema', 'Tema, accent, glasglans, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
   ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Färg, form, ikon, kolumner'], ['Widgetar', 'Överlapp och snäpp'], ['Dolda appar', null], ['Dolda mappar', null]]],
-  ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, hastighet']]],
+  ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, laddningsglöd']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
 const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
@@ -983,6 +997,47 @@ function settingsInfo(){
   openOverlay('settings', box, { from:0.96 });
   homeFade(true);
 }
+
+// App 0.9.41 Laddningsglöd: neongrön (#39FF14, kärna #D9FFD0) som flammar längst ner som solens yta,
+// med enstaka böjda solflammor som skjuter upp 1,6–3,4 gånger höjden. Startar när laddaren sätts i, här via Testa.
+function chargeGlow(){
+  if (!scr) return;
+  const ui = PV.m.ui, h = ui.chargeGlowHeight, I = ui.chargeGlowIntensity / 100, dur = ui.chargeGlowSeconds * 1000;
+  const old = scr.querySelector('.pv-glow'); if (old) old.remove();
+  const cv = E('canvas', 'pv-glow'); cv.width = W * 2; cv.height = H * 2; scr.appendChild(cv);
+  const c = cv.getContext('2d'); c.scale(2, 2);
+  const flares = [], t0 = performance.now();
+  let nextFlare = 300;
+  const frame = now => {
+    const t = now - t0; if (t > dur || !cv.isConnected) { cv.remove(); return; }
+    const env = Math.min(1, t / 500, (dur - t) / 900), a = I * env, tt = t / 1000;
+    c.clearRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter';
+    // Ytan: kolumner med vågande höjd, som granulerna på solen.
+    for (let x = -12; x < W + 12; x += 5) {
+      const n = Math.sin(x * 0.045 + tt * 2.1) * 0.5 + Math.sin(x * 0.11 - tt * 3.3) * 0.3 + Math.sin(x * 0.023 + tt * 1.3) * 0.4;
+      const hh = h * (0.55 + 0.3 * n + 0.08 * Math.sin(tt * 9 + x));
+      const g = c.createLinearGradient(0, H, 0, H - hh);
+      g.addColorStop(0, `rgba(217,255,208,${0.9 * a})`); g.addColorStop(0.25, `rgba(57,255,20,${0.55 * a})`); g.addColorStop(1, 'rgba(57,255,20,0)');
+      c.fillStyle = g; c.fillRect(x, H - hh, 10, hh);
+    }
+    // Solflammor: böjda bågar som växer upp och klingar av.
+    if (t > nextFlare && t < dur - 1200) { flares.push({ x:20 + Math.random() * (W - 40), t:t, life:900 + Math.random() * 700, top:h * (1.6 + Math.random() * 1.8), bend:(Math.random() - 0.5) * 90, w:20 + Math.random() * 40 }); nextFlare = t + 500 + Math.random() * 1400; }
+    for (let i = flares.length - 1; i >= 0; i--) {
+      const f = flares[i], p = (t - f.t) / f.life; if (p >= 1) { flares.splice(i, 1); continue; }
+      const grow = Math.min(1, p * 2.2), fade = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, top = H - f.top * grow;
+      c.lineCap = 'round'; c.shadowColor = '#39FF14'; c.shadowBlur = 18;
+      c.strokeStyle = `rgba(57,255,20,${0.55 * a * fade})`; c.lineWidth = 7;
+      c.beginPath(); c.moveTo(f.x - f.w / 2, H - h * 0.3); c.bezierCurveTo(f.x - f.w / 2 + f.bend, top, f.x + f.w / 2 + f.bend, top, f.x + f.w / 2, H - h * 0.3); c.stroke();
+      c.strokeStyle = `rgba(217,255,208,${0.8 * a * fade})`; c.lineWidth = 2; c.stroke();
+      c.shadowBlur = 0;
+    }
+    c.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+window.pvChargeGlow = chargeGlow;
 
 // App 0.9.39 Snabbsök (svep nedåt): helskärm med T.sheet-toning, sökfält och träffar under APPAR, KONTAKTER, INSTÄLLNINGAR.
 const DEMO_CONTACTS = ['Anna Berg', 'Erik Lund', 'Mamma', 'Pappa', 'Sara Holm', 'Johan Ek', 'Jobbet växel', 'Lisa Nord'];
@@ -1366,6 +1421,8 @@ function renderPanel(){
       <label>${chk('sheenOn', 'Glasglans', ui.sheenOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.sheenStrength}" ${ui.sheenOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('sheenStrength', Number(this.value), true)"><output>${ui.sheenStrength} %</output></div></label>
       <label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${PV.sheenStill ? '' : 'checked'} onchange="pvSheenMouse(this.checked)"> <span>Glansen följer musen</span></label>
       <label>${chk('homeLabels', 'Namn på hemskärmen', ui.homeLabels)}</label>
+      <label><span class="lbl">Notisprickar</span>${sel('dotStyle', [['antal','Antal'],['prick','Prick']], ui.dotStyle)}</label>
+      ${rng('dotSize', 'Prickarnas storlek', ui.dotSize, 50, 150, ' %')}
       <label>${chk('drawerLabels', 'Namn i lådan', ui.drawerLabels)}</label>
     </div>
   </div>
@@ -1377,6 +1434,8 @@ function renderPanel(){
       <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
       <label><span class="lbl">Hastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
       <label><span class="lbl">Svep nedåt</span>${sel('swipeDown', ENUMS.swipeDown, ui.swipeDown)}</label>
+      <label class="full">${chk('chargeGlow', 'Laddningsglöd', ui.chargeGlow)} <button class="pill" style="margin-top:6px" onclick="pvChargeGlow()">Testa</button></label>
+      ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}` : ''}
       <label>${chk('springOn', 'Fjädrande rörelser', ui.springOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.springBounce}" ${ui.springOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('springBounce', Number(this.value), true)"><output>${ui.springBounce} %</output></div></label>
       ${ui.swipeDown === 'SOK' ? `<label>${chk('searchContacts', 'Sök bland kontakter', ui.searchContacts)}</label>${rng('searchSensitivity', 'Sökkänslighet', ui.searchSensitivity, 1, 10, '')}` : ''}
       <label class="full">${chk('blur', 'Oskärpa bakom lådan', ui.blur)}</label>
