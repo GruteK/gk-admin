@@ -169,3 +169,5 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-set-row + .pv-set-row { border-top:1px solid rgba(255,255,255,.06); }
 .pv-set-row:hover { background:rgba(255,255,255,.04); }
 .pv-set-note { margin:14px 6px 0; line-height:1.4; }
+.pv-swdot { position:absolute; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; }
+.pv-mscroll { max-height:200px; overflow-y:auto; scrollbar-width:thin; }
