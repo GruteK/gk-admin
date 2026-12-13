@@ -165,7 +165,10 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-set-search { border-radius:22px; padding:10px 16px; margin-bottom:8px; }
 .pv-set-h { text-transform:uppercase; letter-spacing:.14em; font-weight:700; margin:16px 6px 6px; }
 .pv-set-card { overflow:hidden; padding:8px 0; }
-.pv-set-row { padding:11px 6px; cursor:pointer; border-radius:10px; }
+.pv-set-row { padding:9px 4px; cursor:pointer; border-radius:10px; display:flex; align-items:center; gap:8px; }
+.pv-set-ic { flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; color:#fff; line-height:1; }
+.pv-set-tx { flex:1; min-width:0; }
+.pv-set-ar { flex:none; color:#C8C8CC; padding:0 4px; }
 .pv-set-row:hover { background:rgba(255,255,255,.04); }
 .pv-set-note { margin:14px 6px 0; line-height:1.4; }
 .pv-swdot { position:absolute; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; }

@@ -940,6 +940,7 @@ const SETTINGS_MENU = [
   ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, hastighet']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
+const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
 function settingsInfo(){
   // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
   // på ett kort i lådans stil (T.sheet, sheetBorder, sheetRadius) som börjar 8 dp under statusraden.
@@ -948,7 +949,8 @@ function settingsInfo(){
   let html = `<div class="pv-set-top" style="font-size:${20*T.ts}px">Inställningar</div><div class="pv-set-search" style="background:${css(T.field)};border:1px solid ${css(T.tabBorder)};color:${css(T.textSecondary)};font-size:${14*T.ts}px">Sök inställning</div>`;
   SETTINGS_MENU.forEach(([head, tab, rows]) => {
     html += `<div class="pv-set-h" style="color:${css(T.accent)};font-size:${11*T.ts}px">${esc(head)}</div><div class="pv-set-card" style="border-bottom:1px solid ${css(T.cardBorder)}">`;   // app 0.9.36: inga inre kort, bara en linje under gruppen
-    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div style="font-size:${15*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div>`; });
+    // App 0.9.38 (NavRow): vit ikon 26sp i en 44dp-yta utan ruta, vit rubrik 16sp, undertext och pil i #C8C8CC.
+    rows.forEach(([t, sub]) => { html += `<div class="pv-set-row" data-tab="${tab}"><div class="pv-set-ic" style="font-size:${26*T.ts}px">${SET_ICONS[t] || '•'}</div><div class="pv-set-tx"><div style="color:#fff;font-size:${16*T.ts}px">${esc(t)}</div>${sub ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(sub)}</div>` : ''}</div><div class="pv-set-ar" style="font-size:${20*T.ts}px">›</div></div>`; });
     html += '</div>';
   });
   html += `<div class="pv-set-note" style="color:${css(T.textSecondary)};font-size:${12*T.ts}px">Tryck på en rad för att ändra den på webben (Utseende). Bakåt stänger.</div>`;
