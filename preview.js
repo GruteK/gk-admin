@@ -170,6 +170,8 @@ function buildModel(){
     settingsTint: W_('settingsTint') ?? null, settingsIconSize: W_('settingsIconSize') ?? 26, settingsTextWhite: W_('settingsTextWhite') ?? true,
     folderPreviewDensity: W_('folderPreviewDensity') ?? 100, folderGapDp: W_('folderGapDp') ?? 18, folderMaxHeight: W_('folderMaxHeight') ?? 80, folderShadow: W_('folderShadow') ?? 50,
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
+    // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
+    feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedTitle: W_('feedTitle') || 'Mitt Flöde',
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
@@ -394,6 +396,7 @@ function renderAll(){
     home.appendChild(dock);
   }
   scr.appendChild(home);
+  if (ui.feedOn) scr.appendChild(renderFeed());
 
   scr.appendChild(E('div', 'pv-dim')).id = 'pvDim';
   const sheet = renderSheet(); scr.appendChild(sheet);
@@ -981,11 +984,11 @@ function homeMenu(x, y){
 // Appens inställningsmeny (SettingsScreen.kt, 0.9.12): samma grupper och flikar som Utseende på webben.
 const SETTINGS_MENU = [
   ['Utseende', 'utseende', [['Tema', 'Tema, accent, glasglans, text- och ikonstorlek'], ['Bakgrund och toningar', 'Bakgrund, toningar och bakgrundsbild']]],
-  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Mappens ikon, öppen mapp'], ['Widgetar', 'Överlapp, snäpp, staplar'], ['Dolda appar', null], ['Dolda mappar', null]]],
+  ['Skärmar', 'skarmar', [['Hemskärm', 'Rutnät, appnamn, övergång, svep nedåt, snabbsök'], ['Docka', 'Kort, täckning, oskärpa'], ['Mitt Flöde', 'Panelen till vänster, toning, rubrik'], ['Låda', 'Färg, genomskinlighet, oskärpa, rutnät, flikar'], ['Mappar', 'Mappens ikon, öppen mapp'], ['Widgetar', 'Överlapp, snäpp, staplar'], ['Dolda appar', null], ['Dolda mappar', null]]],
   ['Rörelse', 'rorelse', [['Appar och rörelse', 'Öppna app, tillbaka, fjädring, laddningsglöd']]],
   ['System', 'system', [['Prestanda', 'Oskärpa, bildfrekvens, ikoner, batteri'], ['Uppdateringar och admin', null], ['Om', null]]],
 ];
-const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
+const SET_ICONS = { 'Tema':'◐', 'Bakgrund och toningar':'▨', 'Hemskärm':'⌂', 'Docka':'▭', 'Mitt Flöde':'✦', 'Låda':'▦', 'Mappar':'▣', 'Widgetar':'◫', 'Dolda appar':'◌', 'Dolda mappar':'◌', 'Appar och rörelse':'➚', 'Prestanda':'⚡︎', 'Uppdateringar och admin':'⟳', 'Om':'ⓘ' };
 function settingsInfo(){
   // App 0.9.35: ingen egen bakgrund. Bakgrunden syns bakom, hemskärmen tonas bort (200 ms) och innehållet ligger
   // på ett kort i lådans stil (T.sheet, sheetBorder, sheetRadius) som börjar 8 dp under statusraden.
@@ -1189,11 +1192,42 @@ function goHome(){
     return;
   }
   if (PV.overlay) closeOverlay();
+  if (PV.feed > 0) openFeed(false);
   if (PV.sheetY < H) openSheet(false);
   if (Math.round(PV.pos) !== PV.m.homeIndex || PV.pos % 1) goPage(PV.m.homeIndex);
 }
+// ---------- Mitt Flöde (app 0.9.47) ----------
+// Kort från config.feed: [{title, value, subtitle, icon, source, updated, url}]. Utan data visas ett platshållarkort.
+function feedCards(){
+  const D = typeof DATA !== 'undefined' ? DATA : null, S = typeof SHARED !== 'undefined' ? SHARED : null;
+  const f = (D && (D.feed || (D.config && D.config.feed))) || (S && S.feed) || [];
+  return Array.isArray(f) ? f : [];
+}
+function renderFeed(){
+  const ui = PV.m.ui, cards = feedCards();
+  const el = E('div', 'pv-feed', `background:rgba(0,0,0,${(ui.feedDim / 100).toFixed(2)})`); el.id = 'pvFeed';
+  let html = `<div class="pv-feed-h" style="font-size:${30*T.ts}px">${esc(String(ui.feedTitle).slice(0, 40))}</div><div class="pv-feed-list pv-scroll">`;
+  if (!cards.length) html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px"><div class="ic">✦</div><div><div style="font-size:${16*T.ts}px;font-weight:600">Här kommer ditt flöde</div><div style="color:#C8C8CC;font-size:${12*T.ts}px;margin-top:2px">Data från dina andra projekt och API:er landar här.</div></div></div>`;
+  cards.forEach(c => { html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">${c.icon ? `<div class="ic">${esc(c.icon)}</div>` : ''}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*T.ts}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*T.ts}px;font-weight:600">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*T.ts}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`; });
+  el.innerHTML = html + '</div>';
+  requestAnimationFrame(() => setFeed(PV.feed || 0));
+  return el;
+}
+function setFeed(f){
+  PV.feed = f < 0.002 ? 0 : f > 0.998 ? 1 : f;
+  const el = document.getElementById('pvFeed'), home = document.getElementById('pvHome'); if (!el) return;
+  el.style.display = PV.feed > 0 ? 'flex' : 'none';
+  el.style.transform = `translateX(${(PV.feed - 1) * 100}%)`;
+  if (home) home.style.opacity = PV.feed > 0 ? 1 - PV.feed : '';
+}
+function openFeed(open){
+  if (!PV.m.ui.feedOn) return;
+  animate('feed', PV.feed || 0, open ? 1 : 0, 300 / T.speed, setFeed);
+}
+
 function goBack(){
   if (PV.launchEl) return goHome();
+  if (PV.feed > 0 && !PV.overlay) return openFeed(false);
   if (PV.overlay) return closeOverlay();
   if (PV.sheetY < H) return openSheet(false);
 }
@@ -1252,7 +1286,8 @@ function attachGestures(){
         g = null; return;
       }
       g.axis = Math.abs(tx) > Math.abs(ty) ? 'x' : 'y';
-      if (g.inSheet) {
+      if (PV.feed > 0 && !g.inSheet) { g.mode = g.axis === 'x' ? 'feed' : (g.scroller ? 'scroll' : 'none'); g.homeDrag = 0; }
+      else if (g.inSheet) {
         if (g.axis === 'x') g.mode = PV.query ? 'none' : 'tab';
         else g.mode = g.head || (ty > 0 && (!g.scroller || g.scroller.scrollTop <= 0)) ? 'sheet' : 'scroll';
       } else if (g.axis === 'x' && g.stack && (tx < 0 ? (PV.stackIdx[g.stack.dataset.stack] || 0) < +g.stack.dataset.n - 1 : (PV.stackIdx[g.stack.dataset.stack] || 0) > 0)) {
@@ -1263,8 +1298,11 @@ function attachGestures(){
       } else g.mode = g.axis === 'x' ? (g.stack && performance.now() < (PV.stackGuard || 0) ? 'none' : 'page') : 'sheet';   // widgetSwipeGuardMs
       g.homeDrag = 0;
     }
-    if (g.mode === 'page') {
+    if (g.mode === 'feed') { stopAnim('feed'); setFeed(PV.feed + dx / W); }
+    else if (g.mode === 'page') {
       const raw = (g.raw == null ? PV.pos : g.raw) - dx / W; g.raw = raw;
+      if (raw < 0 && PV.m.ui.feedOn) { setPos(0); edgeGlow(0); setFeed(-raw); return; }   // Mitt Flöde glider ut från vänster
+      if (PV.feed > 0) setFeed(0);
       setPos(Math.max(0, Math.min(PV.m.pages - 1, raw)));
       edgeGlow(raw < 0 ? -raw : raw > PV.m.pages - 1 ? raw - (PV.m.pages - 1) : 0, raw < 0 ? 'l' : 'r');
     }
@@ -1305,6 +1343,8 @@ function attachGestures(){
       const el = g.app; el.style.transition = 'transform .25s cubic-bezier(.3,1.6,.5,1)'; el.style.transform = '';
       if (g.lift > 36) launch(g.dockApp.swipe, el);
     }
+    else if (g.mode === 'feed') openFeed(PV.feed > 0.65 && vx > -0.35 || vx > 0.35);
+    else if (g.mode === 'page' && PV.feed > 0) openFeed(PV.feed > 0.35 || vx > 0.35);
     else if (g.mode === 'page') {
       edgeGlow(0);
       let t = Math.round(PV.pos); if (vx < -0.35) t = Math.ceil(PV.pos); if (vx > 0.35) t = Math.floor(PV.pos);
@@ -1364,7 +1404,10 @@ function attachGestures(){
     if (now < wheelLock) return;
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 15) {
       wheelLock = now + 350;
-      if (PV.sheetY < H) goTab(Math.round(PV.tabPos) + Math.sign(e.deltaX)); else goPage(Math.round(PV.pos) + Math.sign(e.deltaX));
+      if (PV.sheetY < H) goTab(Math.round(PV.tabPos) + Math.sign(e.deltaX));
+      else if (PV.feed > 0) { if (e.deltaX > 0) openFeed(false); }
+      else if (e.deltaX < 0 && Math.round(PV.pos) === 0 && PV.m.ui.feedOn) openFeed(true);
+      else goPage(Math.round(PV.pos) + Math.sign(e.deltaX));
     } else if (Math.abs(e.deltaY) > 15) {
       wheelLock = now + 400;
       if (e.deltaY > 0 && PV.sheetY >= H) openSheet(true);
@@ -1378,6 +1421,8 @@ document.addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input, select, textarea') && e.target.id !== 'pvSearch') return;
   if (e.key === 'Escape') { goBack(); e.preventDefault(); }
   else if (e.target.id === 'pvSearch') return;
+  else if (e.key === 'ArrowLeft' && PV.sheetY >= H && Math.round(PV.pos) === 0 && !PV.feed) openFeed(true);
+  else if (e.key === 'ArrowRight' && PV.feed > 0) openFeed(false);
   else if (e.key === 'ArrowLeft') { PV.sheetY < H ? goTab(Math.round(PV.tabPos) - 1) : goPage(Math.round(PV.pos) - 1); }
   else if (e.key === 'ArrowRight') { PV.sheetY < H ? goTab(Math.round(PV.tabPos) + 1) : goPage(Math.round(PV.pos) + 1); }
   else if (e.key === 'ArrowUp') openSheet(true);
@@ -1434,6 +1479,8 @@ function renderPanel(){
       <label><span class="lbl">Låda kol × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
       <label>${chk('sheenOn', 'Glasglans', ui.sheenOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.sheenStrength}" ${ui.sheenOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('sheenStrength', Number(this.value), true)"><output>${ui.sheenStrength} %</output></div></label>
       <label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${PV.sheenStill ? '' : 'checked'} onchange="pvSheenMouse(this.checked)"> <span>Glansen följer musen</span></label>
+      <label>${chk('feedOn', 'Mitt Flöde (svep höger på första sidan)', ui.feedOn)} ${ui.feedOn ? `<button class="pill" style="margin-top:6px" onclick="pvFeed()">Visa</button>` : ''}</label>
+      ${ui.feedOn ? rng('feedDim', 'Flödets toning', ui.feedDim, 0, 100, ' %') : ''}
       <label>${chk('homeLabels', 'Namn på hemskärmen', ui.homeLabels)}</label>
       <label><span class="lbl">Notisprickar</span>${sel('dotStyle', [['antal','Antal'],['prick','Prick']], ui.dotStyle)}</label>
       ${rng('dotSize', 'Prickarnas storlek', ui.dotSize, 50, 150, ' %')}
@@ -1502,6 +1549,7 @@ window.pvTry = (k, v, live) => {
   if (!live) renderPanel();
   else { clearTimeout(window.pvTry._t); window.pvTry._t = setTimeout(renderPanel, 600); }
 };
+window.pvFeed = () => { if (PV.sheetY < H) openSheet(false); goPage(0); openFeed(true); };
 window.pvSheenMouse = on => { PV.sheenStill = !on; if (!on && scr) { scr.style.removeProperty('--sx'); scr.style.removeProperty('--sy'); } };
 window.pvTheme = id => {
   const d = themeDefaults(id);

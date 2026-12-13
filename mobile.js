@@ -50,6 +50,11 @@ const GROUPS = [
     { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']] },
     { k:'dockBlurDp', label:'Oskärpa bakom lådan', type:'range', min:0, max:40, step:2, unit:' dp' },
   ], note:'Med ett kort bakom dockan dras lådan upp ur kortet. Kortet får lådans genomskinlighet (under Låda). Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
+  { id:'flode', title:'Mitt Flöde', ic:'✦', items:[
+    { k:'feedOn', label:'Mitt Flöde', type:'bool', hint:'svep åt höger på första sidan' },
+    { k:'feedDim', label:'Svart toning', type:'range', min:0, max:100, step:5, unit:' %' },
+    { k:'feedTitle', label:'Rubrik', type:'text', maxLen:40, placeholder:'Mitt Flöde', hint:'högst 40 tecken' },
+  ], note:'Panelen glider ut över hemskärmen från vänster. Korten kommer från admin-sidan (data från dina projekt och API:er).' },
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
     { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
@@ -99,10 +104,10 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700,
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
-const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
+const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda']]];
 let TAB = 'utseende';
 window.mobTab = t => { TAB = t; renderMobile(); };
 let MOB = '';   // '' = alla telefoner, annars telefonens id
@@ -171,7 +176,7 @@ function field(it, t){
         <div class="muted" style="margin-top:4px">${has ? '' : 'Telefonen bestämmer · '}${esc(cur)} (${Number(lat).toFixed(2)}, ${Number(lon).toFixed(2)})</div><div id="mobPlaceHits" class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:6px"></div>`;
       break;
     }
-    case 'text': ctl = `<div class="row" style="justify-content:flex-start;gap:6px"><input value="${has ? esc(cur) : ''}" placeholder="${esc(it.placeholder || '')}" style="flex:1;min-width:0" onchange="mobSet('${it.k}', this.value.trim() || undefined)"></div>`; break;
+    case 'text': ctl = `<div class="row" style="justify-content:flex-start;gap:6px"><input value="${has ? esc(cur) : ''}" ${it.maxLen ? `maxlength="${it.maxLen}"` : ''} placeholder="${esc(it.placeholder || '')}" style="flex:1;min-width:0" onchange="mobSet('${it.k}', this.value.trim() || undefined)"></div>`; break;
     case 'hue': {
       const P = [[0,'Blå'],[-25,'Turkos'],[-60,'Grön'],[60,'Indigo'],[80,'Lila'],[130,'Rosa'],[165,'Röd'],[-165,'Orange']];
       ctl = `<div class="swatches">${P.map(([h, l]) => `<button class="sw ${has && cur === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#0A3E53,#051C26);filter:hue-rotate(${h}deg)" onclick="mobSet('${it.k}', ${h})"></button>`).join('')}</div>
