@@ -52,7 +52,10 @@ const GROUPS = [
   ], note:'Med ett kort bakom dockan dras lådan upp ur kortet. Kortet får lådans genomskinlighet (under Låda). Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
   { id:'flode', title:'Mitt Flöde', ic:'✦', items:[
     { k:'feedOn', label:'Mitt Flöde', type:'bool', hint:'svep åt höger på första sidan' },
-    { k:'feedDim', label:'Svart toning', type:'range', min:0, max:100, step:5, unit:' %' },
+    { k:'feedGradient', label:'Toning som gradient', type:'bool', hint:'svart till genomskinligt, färgen blir inte ljusare' },
+    { k:'feedDim', label:'Svart toning', labelOn:['feedGradient','Toning vänster'], type:'range', min:0, max:100, step:5, unit:' %' },
+    { k:'feedDimRight', label:'Toning höger', type:'range', min:0, max:100, step:5, unit:' %' },
+    { k:'feedGradientWidth', label:'Gradientens bredd', type:'range', min:20, max:100, step:5, unit:' %' },
     { k:'feedTitle', label:'Rubrik', type:'text', maxLen:40, placeholder:'Mitt Flöde', hint:'högst 40 tecken' },
   ], note:'Panelen glider ut över hemskärmen från vänster. Korten kommer från admin-sidan (data från dina projekt och API:er).' },
   { id:'lada', title:'Låda', ic:'▤', items:[
@@ -136,7 +139,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
@@ -187,9 +190,10 @@ function field(it, t){
   const pu = window.pvBaseUi && window.pvBaseUi(), pk = it.k.replace('grid.', '');
   const cur = has ? v : (it.core ? (pu && pu[pk] !== undefined ? pu[pk] : getK(themeDefaults(t.themeId), it.k)) : OPTIONAL_DEFAULTS[it.k]);
   const arg = x => typeof x === 'string' ? `'${x}'` : x;
+  const lbl = it.labelOn && (t[it.labelOn[0]] ?? OPTIONAL_DEFAULTS[it.labelOn[0]]) ? it.labelOn[1] : it.label;
   const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
   const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
-  if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen') return `<label><span class="lbl">${esc(it.label)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
+  if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen') return `<label><span class="lbl">${esc(lbl)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
   let ctl;
   switch (it.type) {
     case 'seg': ctl = `<div class="seg">${it.opts.map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" onclick="mobSet('${it.k}', ${arg(x)})">${l}</button>`).join('')}</div>`; break;
@@ -228,7 +232,7 @@ function field(it, t){
       if (it.strength) { const s = getK(t, it.strength) ?? (pu || {})[it.strength] ?? OPTIONAL_DEFAULTS[it.strength] ?? 40; ctl += `<div class="slider" style="margin-top:6px"><input type="range" min="0" max="100" step="5" value="${s}" ${cur ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';mobLive('${it.strength}', Number(this.value))" onchange="mobSet('${it.strength}', Number(this.value))"><output>${s} %</output></div>`; }
       break;
   }
-  return `<label><span class="lbl">${esc(it.label)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;
+  return `<label><span class="lbl">${esc(lbl)}${it.hint ? ` <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--dim)">· ${esc(it.hint)}</span>` : ''}</span>${ctl}</label>`;
 }
 
 function renderMobile(){
