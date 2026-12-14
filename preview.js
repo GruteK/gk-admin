@@ -177,6 +177,8 @@ function buildModel(){
     widgetWebEdit: W_('widgetWebEdit') ?? true, widgetWebSnap: (W_('widgetWebSnap') || 'fin').toLowerCase(),
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
+    // App 0.9.56: övergångar (tydlighet + mjukhet).
+    transOn: W_('transOn') ?? true, transStrength: W_('transStrength') ?? 60, transSoftness: W_('transSoftness') ?? 60,
     // App 0.9.54: rörelseeffekter.
     sharedOn: W_('sharedOn') ?? true, sharedStrength: W_('sharedStrength') ?? 60,
     cascadeOn: W_('cascadeOn') ?? true, cascadeDelay: W_('cascadeDelay') ?? 30, cascadeRise: W_('cascadeRise') ?? 16,
@@ -762,6 +764,14 @@ function elastic(o, release){
   pg.style.transformOrigin = o > 0 ? '0 50%' : '100% 50%';
   pg.style.transform = o ? `translateX(${d.toFixed(1)}px) scaleX(${(1 + Math.abs(d) / W * 0.6).toFixed(4)})` : '';
 }
+// App 0.9.56 övergångar: tid = ms × (1 + 0,45·s) × (0,85 + 0,45·mjukhet), kurva cubic-bezier(0.2, 0, 0, 1).
+function trans(){ const ui = PV.m && PV.m.ui; return ui && ui.transOn ? { s: ui.transStrength / 100, soft: ui.transSoftness / 100 } : null; }
+function transMs(ms){ const t = trans(); return t ? ms * (1 + 0.45 * t.s) * (0.85 + 0.45 * t.soft) : ms; }
+function bezier(x1, y1, x2, y2){
+  const B = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+  return x => { let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (B(m, x1, x2) < x) lo = m; else hi = m; } return B((lo + hi) / 2, y1, y2); };
+}
+const TRANS_EASE = bezier(0.2, 0, 0, 1);
 function setPos(pos){
   PV.pos = pos;
   const t = PV.m.ui.homeTransition, ui = PV.m.ui;
@@ -774,8 +784,10 @@ function setPos(pos){
     el.style.visibility = '';
     const fx = pageFx(t, f);
     el.style.transformOrigin = `${fx.px}px ${fx.py}px`;
-    el.style.transform = `translateX(${f * W + fx.tx}px) scale(${fx.scale}) rotateY(${fx.rotY}deg) rotate(${fx.rotZ}deg)`;
-    el.style.opacity = Math.max(0, Math.min(1, fx.alpha));
+    // App 0.9.56: sidan krymper 8 %·s·|f| och tonas 45 %·s·|f| vid sidbyte.
+    const tr = trans(), af = Math.min(1, Math.abs(f)), ks = tr ? 1 - 0.08 * tr.s * af : 1, ka = tr ? 1 - 0.45 * tr.s * af : 1;
+    el.style.transform = `translateX(${f * W + fx.tx}px) scale(${fx.scale * ks}) rotateY(${fx.rotY}deg) rotate(${fx.rotZ}deg)`;
+    el.style.opacity = Math.max(0, Math.min(1, fx.alpha * ka));
     el.style.zIndex = t === 'STAPEL' ? (f > 0 ? 1 : 2) : 1;
   });
   document.querySelectorAll('#pvDots i').forEach((d, i) => {
@@ -796,7 +808,7 @@ function edgeGlow(amount, side){
 }
 function goPage(target, ms){
   target = Math.max(0, Math.min(PV.m.pages - 1, target));
-  animate('page', PV.pos, target, ms == null ? 300 : ms, setPos);
+  animate('page', PV.pos, target, transMs(ms == null ? 300 : ms), setPos, null, trans() ? TRANS_EASE : null);
 }
 
 function progress(y){ return Math.max(0, Math.min(1, 1 - (y - OPEN_Y) / (H - OPEN_Y))); }
@@ -817,7 +829,8 @@ function setSheet(y, over){
   if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
   else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
   else { const pr = PV.sheetY < OPEN_Y ? 1 + (OPEN_Y - PV.sheetY) / (H - OPEN_Y) : p;   // fjäderns översväng
-    sh.style.transform = `translateY(${OPEN_Y + (1 - pr) * (closedY() - OPEN_Y)}px)`; sh.style.opacity = 1; }
+    const tr = trans(), ks = tr ? 1 - 0.06 * tr.s * (1 - Math.min(1, p)) : 1;   // app 0.9.56: lådan växer från 1 − 6 %·s
+    sh.style.transformOrigin = '50% 0'; sh.style.transform = `translateY(${OPEN_Y + (1 - pr) * (closedY() - OPEN_Y)}px)${ks < 1 ? ` scale(${ks.toFixed(4)})` : ''}`; sh.style.opacity = 1; }
   if (T.dockCard) {
     const o = Math.min(1, p * 1.6); sh.querySelectorAll(':scope > *').forEach(c => c.style.opacity = o);
     const row = document.getElementById('pvDockRow'), gh = document.getElementById('pvDockGhost'), open = PV.sheetY < H;
@@ -913,8 +926,10 @@ function openOverlay(kind, el, opts){
   // Oskärpa bakom (app 0.9.16 folderBlurDp): tonas in med scrimmen på 220 ms och ut på 150 ms.
   if (opts && opts.blur) { scrim.style.backdropFilter = `blur(${opts.blur}px)`; scrim.style.webkitBackdropFilter = `blur(${opts.blur}px)`; }
   scrim.appendChild(el); l.appendChild(scrim);
-  const ms = 220 / T.speed;
-  el.animate([{ opacity:0, transform:`scale(${(opts && opts.from) || 0.85})` }, { opacity:1, transform:'scale(1)' }], { duration: ms, easing:'cubic-bezier(.4,0,.2,1)' });
+  // App 0.9.56: mappar och menyer startar vid base − (1 − base)·0,9·s (base 0,85) och mjuknar med kurvan.
+  const tr = trans(), ms = transMs(220) / T.speed;
+  const from = (opts && opts.from) || (tr ? 0.85 - 0.15 * 0.9 * tr.s : 0.85);
+  el.animate([{ opacity:0, transform:`scale(${from})` }, { opacity:1, transform:'scale(1)' }], { duration: ms, easing: tr ? 'cubic-bezier(.2,0,0,1)' : 'cubic-bezier(.4,0,.2,1)' });
   if (opts && opts.dim) scrim.animate([{ opacity:0 }, { opacity:1 }], { duration: ms });
 }
 
@@ -1189,7 +1204,7 @@ function openFolder(name){
   const list = E('div', 'pv-flist', `min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(${cols},1fr);gap:${ui.folderGapDp}px 0;scrollbar-width:none`);
   f.apps.forEach(a => { const cell = E('div', 'pv-cell'); cell.appendChild(appIcon(a, D.size, { label: ui.drawerLabels, where:'drawer' })); list.appendChild(cell); });
   box.appendChild(list);
-  openOverlay('folder', box, { dim:0.45, from: ui.sharedOn ? 0.15 + 0.5 * (1 - ui.sharedStrength / 100) : 0.85 });
+  openOverlay('folder', box, { dim:0.45, from: ui.sharedOn ? 0.15 + 0.5 * (1 - ui.sharedStrength / 100) : undefined });
   box.style.top = Math.max(60, (H - box.offsetHeight) / 2) + 'px';
   // App 0.9.54 delad övergång: mappen växer ut ur mappikonen.
   const fi = ui.sharedOn && scr.querySelector(`[data-folder="${CSS.escape(name)}"]`);
@@ -1691,6 +1706,10 @@ function renderPanel(){
       <label><span class="lbl">Animation</span>${sel('popupAnimation', [['vaxa','Växer ur ikonen'],['tona','Tona in'],['ingen','Ingen']], ui.popupAnimation)}</label>
       ${rng('popupWidth', 'Bredd', ui.popupWidth, 50, 100, ' %')}${rng('popupHeight', 'Höjd', ui.popupHeight, 100, 450, ' dp')}` : ''}`],
     ['rorelse', 'Rörelse', `
+      <div class="full pv-sub">Övergångar</div>
+      <label>${chk('transOn', 'Tydliga, mjuka övergångar', ui.transOn)}</label>
+      ${rng('transStrength', 'Tydlighet', ui.transStrength, 0, 100, ' %', !ui.transOn)}${rng('transSoftness', 'Mjukhet', ui.transSoftness, 0, 100, ' %', !ui.transOn)}
+      <div class="full pv-sub">Appar</div>
       <label><span class="lbl">När en app öppnas</span>${sel('appOpenAnimation', ENUMS.appOpenAnimation, ui.appOpenAnimation)}</label>
       <label><span class="lbl">Tillbaka till hem</span>${sel('returnAnimation', ENUMS.returnAnimation, ui.returnAnimation)}</label>
       <label><span class="lbl">Animationshastighet</span>${sel('animationSpeed', SPEEDS.map(s => [s, String(s).replace('.', ',') + '×']), ui.animationSpeed)}</label>
