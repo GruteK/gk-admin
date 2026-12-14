@@ -191,7 +191,7 @@ function buildModel(){
     // App 0.9.51–0.9.53: popup-widgetar och automatisk synk.
     popupOn: W_('popupOn') ?? true, popupWidth: W_('popupWidth') ?? 90, popupHeight: W_('popupHeight') ?? 200,
     popupAnimation: (W_('popupAnimation') || 'vaxa').toLowerCase(), popupGesture: (W_('popupGesture') || 'svep').toLowerCase(), autoSync: W_('autoSync') ?? true,
-    feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedTitle: W_('feedTitle') || 'Mitt Flöde',
+    feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedGradient: W_('feedGradient') ?? true, feedDimRight: W_('feedDimRight') ?? 0, feedGradientWidth: W_('feedGradientWidth') ?? 100, feedTitle: W_('feedTitle') || 'Mitt Flöde',
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
@@ -1366,7 +1366,10 @@ function feedCards(){
 }
 function renderFeed(){
   const ui = PV.m.ui, cards = feedCards();
-  const el = E('div', 'pv-feed', `background:rgba(0,0,0,${(ui.feedDim / 100).toFixed(2)})`); el.id = 'pvFeed';
+  // App 0.9.58: gradient svart(feedDim) → svart(feedDimRight) över feedGradientWidth % av bredden, sedan högervärdet.
+  const a = x => `rgba(0,0,0,${(x / 100).toFixed(2)})`;
+  const bgc = ui.feedGradient ? `linear-gradient(90deg, ${a(ui.feedDim)} 0%, ${a(ui.feedDimRight)} ${ui.feedGradientWidth}%, ${a(ui.feedDimRight)} 100%)` : a(ui.feedDim);
+  const el = E('div', 'pv-feed', `background:${bgc}`); el.id = 'pvFeed';
   let html = `<div class="pv-feed-h" style="font-size:${30*T.ts}px">${esc(String(ui.feedTitle).slice(0, 40))}</div><div class="pv-feed-list pv-scroll">`;
   if (!cards.length) html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px"><div class="ic">✦</div><div><div style="font-size:${16*T.ts}px;font-weight:600">Här kommer ditt flöde</div><div style="color:#C8C8CC;font-size:${12*T.ts}px;margin-top:2px">Data från dina andra projekt och API:er landar här.</div></div></div>`;
   cards.forEach(c => { html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">${c.icon ? `<div class="ic">${esc(c.icon)}</div>` : ''}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*T.ts}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*T.ts}px;font-weight:600">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*T.ts}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`; });
@@ -1671,7 +1674,7 @@ function renderPanel(){
       <p class="pv-note full">Platser och vilka appar som ligger i dockan väljs under Mobilinställningar och Appar.</p>`],
     ['flode', 'Mitt Flöde', `
       <label>${chk('feedOn', 'Mitt Flöde', ui.feedOn)}</label>
-      ${ui.feedOn ? `<label><button class="pill" onclick="pvFeed()">Visa flödet</button></label>${rng('feedDim', 'Svart toning', ui.feedDim, 0, 100, ' %')}` : ''}
+      ${ui.feedOn ? `<label><button class="pill" onclick="pvFeed()">Visa flödet</button></label><label>${chk('feedGradient', 'Toning som gradient', ui.feedGradient)}</label>${rng('feedDim', ui.feedGradient ? 'Toning vänster' : 'Svart toning', ui.feedDim, 0, 100, ' %')}${ui.feedGradient ? rng('feedDimRight', 'Toning höger', ui.feedDimRight, 0, 100, ' %') + rng('feedGradientWidth', 'Gradientens bredd', ui.feedGradientWidth, 20, 100, ' %') : ''}` : ''}
       <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>`],
     ['lada', 'Låda', `
       <label class="full"><span class="lbl">Färg</span>${swatches('drawerColor', [[null,'Temats'],['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']], ui.drawerColor, 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)', '#0E1E24')}</label>
