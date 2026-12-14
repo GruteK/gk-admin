@@ -177,6 +177,8 @@ function buildModel(){
     widgetWebEdit: W_('widgetWebEdit') ?? true, widgetWebSnap: (W_('widgetWebSnap') || 'fin').toLowerCase(),
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
+    // App 0.9.59: mest använda appar ovanför dockan.
+    recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
     transOn: W_('transOn') ?? true, transStrength: W_('transStrength') ?? 60, transSoftness: W_('transSoftness') ?? 60,
     // App 0.9.54: rörelseeffekter.
@@ -1333,6 +1335,21 @@ window.pvWsave = () => {
 };
 window.pvWundo = () => { PV.wmoved = {}; PV.sig = ''; window.pvRefresh(true); };
 
+// ---------- Mest använda appar (app 0.9.59) ----------
+// Liten rad utan etiketter, 44 dp ikoner, 8 dp ovanför dockan, lådans sheet-färg/kant/radie + skugga. Telefonen räknar
+// appstarterna själv (synkas inte), så previewn visar de första apparna som inte redan ligger i dockan.
+function recentRow(){
+  const m = PV.m, ui = m.ui, L = homeLayout();
+  const inDock = new Set(m.dock.filter(Boolean).map(a => a.pkg));
+  const apps = m.apps.filter(a => !inDock.has(a.pkg)).slice(0, ui.recentCount);
+  const box = E('div', 'pv-recent', `position:absolute;left:50%;bottom:${L.bottom + 8}px;transform:translateX(-50%);display:flex;gap:10px;padding:10px 12px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-radius:${Math.min(T.sheetRadius, 32)}px;box-shadow:0 10px 28px rgba(0,0,0,.5);transform-origin:50% 100%`);
+  apps.forEach(a => { const ic = appIcon(a, 44, {}); ic.style.padding = '0'; ic.addEventListener('click', ev => { ev.stopPropagation(); closeOverlay(); }); box.appendChild(ic); });
+  const wrap = E('div', 'pv-abs'); wrap.appendChild(box);
+  openOverlay('recent', wrap, { from: 1 });
+  box.animate([{ opacity:0, transform:'translateX(-50%) translateY(24px) scale(.85)' }, { opacity:1, transform:'translateX(-50%) translateY(0) scale(1)' }], { duration: transMs(240) / T.speed, easing:'cubic-bezier(.2,0,0,1)' });
+}
+window.pvRecent = () => { if (PV.overlay) closeOverlay(); recentRow(); };
+
 // ---------- Popup-widgetar (app 0.9.52) ----------
 // En widget växer upp ur app-ikonen (svep upp eller dubbeltryck). Vilken widget som hör till appen väljs bara på telefonen,
 // så previewn visar en ruta med appens namn.
@@ -1530,6 +1547,11 @@ function attachGestures(){
       let t = Math.round(PV.pos); if (vx < -0.35) t = Math.ceil(PV.pos); if (vx > 0.35) t = Math.floor(PV.pos);
       goPage(t);
     } else if (g.mode === 'sheet') {
+      // App 0.9.59: svep nedåt som börjar inom recentZoneDp ovanför dockan öppnar raden med mest använda appar.
+      if (!g.inSheet && g.homeDrag > 30 && PV.sheetY >= H && PV.m.ui.recentOn && PV.m.dock.length) {
+        const L = homeLayout(), dockTop = H - L.bottom;
+        if (g.y0 >= dockTop - PV.m.ui.recentZoneDp && g.y0 <= dockTop + 8) { g = null; setSheet(H); recentRow(); return; }
+      }
       if (!g.inSheet && g.homeDrag > 120 && PV.sheetY >= H && PV.m.ui.swipeDown === 'NOTISER') { g = null; shade(); return; }
       if (!g.inSheet && g.homeDrag > 120 && PV.sheetY >= H && PV.m.ui.swipeDown === 'SOK') { g = null; quickSearch(); return; }
       settleSheet(vy);
@@ -1669,6 +1691,11 @@ function renderPanel(){
       <label><span class="lbl">Notisprickar: stil</span>${sel('dotStyle', [['antal','Antal i bricka'],['prick','Prick']], ui.dotStyle)}</label>
       ${rng('dotSize', 'Notisprickar: storlek', ui.dotSize, 50, 150, ' %')}`],
     ['docka', 'Docka', `
+      <div class="full pv-sub">Mest använda appar</div>
+      <label>${chk('recentOn', 'Mest använda appar', ui.recentOn)}${ui.recentOn ? `<button class="pill" style="margin-top:6px" onclick="pvRecent()">Testa</button>` : ''}</label>
+      ${ui.recentOn ? `<label><span class="lbl">Antal appar</span>${sel('recentCount', [[5,'5'],[6,'6'],[7,'7']], ui.recentCount)}</label>${rng('recentZoneDp', 'Svepzon ovanför dockan', ui.recentZoneDp, 40, 160, ' dp')}` : ''}
+      <p class="pv-note full">Svep nedåt strax ovanför dockan. Telefonen räknar själv vilka appar du använder mest, så previewn visar exempelappar.</p>
+      <div class="full pv-sub">Kort bakom dockan</div>
       <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
       ${dockCard ? rng('dockBlurDp', 'Oskärpa bakom lådan', ui.dockBlurDp, 0, 40, ' dp') : ''}
       <p class="pv-note full">Platser och vilka appar som ligger i dockan väljs under Mobilinställningar och Appar.</p>`],
