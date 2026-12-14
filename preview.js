@@ -46,6 +46,7 @@ const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B
 
 // ---------- Tillstånd ----------
 const PV = {
+  wedit: false, wmoved: {},   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
   shownOnly: new Set(),   // provade värden som bara visas (temats egna värden), skickas inte
   phone: null,          // vald telefon (id) eller '' = delad layout
   backups: {},          // telefon-id → { loading, data, error, meta }
@@ -132,6 +133,8 @@ function effectiveTheme(id){
 }
 function effectiveWall(id){ return (id && phonePref(id, 'wallpaper')) || SHARED.wallpaper || null; }
 
+// Widget-id → temafält för positionen. Negativa id (inbyggda widgetar) blir w_n1 osv.
+function wKey(id){ return 'w_' + (Number(id) < 0 ? 'n' + (-Number(id)) : String(id).replace(/[^0-9a-zA-Z_]/g, '')); }
 function buildModel(){
   const id = currentPhone();
   const bk = id && PV.backups[id] && PV.backups[id].data;
@@ -171,6 +174,7 @@ function buildModel(){
     // App 0.9.44: inställningsvyn, mappar och widgetstaplar.
     settingsTint: W_('settingsTint') ?? null, settingsIconSize: W_('settingsIconSize') ?? 26, settingsTextWhite: W_('settingsTextWhite') ?? true,
     folderPreviewDensity: W_('folderPreviewDensity') ?? 100, folderGapDp: W_('folderGapDp') ?? 18, folderMaxHeight: W_('folderMaxHeight') ?? 80, folderShadow: W_('folderShadow') ?? 50,
+    widgetWebEdit: W_('widgetWebEdit') ?? true, widgetWebSnap: (W_('widgetWebSnap') || 'fin').toLowerCase(),
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
     // App 0.9.54: rörelseeffekter.
@@ -258,6 +262,11 @@ function buildModel(){
 
   // App 0.9.19: klockan är en widget (kind "clock", negativt id), inlagd en gång där den satt.
   if (!widgets.some(w => w.kind === 'clock')) widgets.push({ id:-1, kind:'clock', x:0, y:2.1, w:ui.homeCols, h:1.75, page:homeIndex, padding:0 });
+  // Widgetpositioner från webben (telefonens tema, fält w_<id> = "x,y,w,h,page"): ligger ovanpå kopians.
+  const phTheme = (id && phonePref(id, 'theme')) || {};
+  widgets.forEach(w => { const v = phTheme[wKey(w.id)]; if (typeof v !== 'string') return;
+    const [x, y, ww, hh, pg] = v.split(',').map(Number); if ([x, y, ww, hh].some(n => !isFinite(n))) return;
+    Object.assign(w, { x, y, w:ww, h:hh }); if (isFinite(pg)) w.page = pg; });
   apps.forEach(a => { if (invisible.has(a.pkg)) a.invisible = true; });
   return { id, ui: Object.assign({}, ui, VIEW === 'preview' ? PV.tryUi : {}), baseUi: ui, webCtl, apps, dock, home, widgets, pages, homeIndex, folders, hasBackup: hasP, P };
 }
@@ -593,14 +602,15 @@ function renderPage(p, L){
   // Widgetstaplar (app 0.9.21): widgets med samma stack delar ruta, sidsvep byter widget.
   const ws = m.widgets.filter(w => (w.page || 0) === p), seen = new Set();
   ws.forEach(w => {
-    if (w.stack == null) { page.appendChild(makeWidget(w, L)); return; }
+    if (w.stack == null) { const el = makeWidget(w, L); el.dataset.wid = w.id; if (PV.wedit) el.appendChild(E('div', 'pv-wh')); page.appendChild(el); return; }
     if (seen.has(w.stack)) return; seen.add(w.stack);
     const members = ws.filter(x => x.stack === w.stack);
     const pad = w.padding != null ? w.padding : 4, bw = L.cell * w.w - pad * 2, bh = L.cell * w.h - pad * 2;
     const box = E('div', 'pv-stack', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${bw}px;height:${bh}px`);
-    box.dataset.stack = w.stack; box.dataset.n = members.length;
+    box.dataset.stack = w.stack; box.dataset.n = members.length; box.dataset.wid = w.id;
     members.forEach((x, i) => { const el = makeWidget(Object.assign({}, x, { x:w.x, y:w.y, w:w.w, h:w.h, padding:w.padding }), L); el.style.left = '0'; el.style.top = '0'; el.dataset.si = i; box.appendChild(el); });
     const dots = E('div', 'pv-stdots'); members.forEach(() => dots.appendChild(E('i', '', `background:${css(T.text)}`))); box.appendChild(dots);
+    if (PV.wedit) box.appendChild(E('div', 'pv-wh'));
     page.appendChild(box); layoutStack(box, 0);
   });
   return page;
@@ -1266,6 +1276,48 @@ function goHome(){
   if (PV.sheetY < H) openSheet(false);
   if (Math.round(PV.pos) !== PV.m.homeIndex || PV.pos % 1) goPage(PV.m.homeIndex);
 }
+// ---------- Flytta och ändra storlek på widgetar från webben ----------
+// Positionen sparas i telefonens tema som w_<id> = "x,y,w,h,page" (rutnätsceller). Backend tidsstämplar fältet,
+// så senaste ändringen vinner mot det som görs på telefonen.
+const SNAP = { fin:0.25, halv:0.5, hel:1, fri:0.01 };
+function weditStart(el, p, resize){
+  const id = el.dataset.wid, w = PV.m.widgets.find(x => String(x.id) === String(id)); if (!w) return null;
+  const st = w.stack != null ? PV.m.widgets.filter(x => x.stack === w.stack && (x.page || 0) === (w.page || 0)) : [w];
+  el.classList.add('pv-wdrag');
+  return { mode:'wedit', el, w, group:st, resize, p0:p, x0:w.x, y0:w.y, w0:w.w, h0:w.h,
+    l0:parseFloat(el.style.left), t0:parseFloat(el.style.top), wd0:parseFloat(el.style.width), ht0:parseFloat(el.style.height), samples:[] };
+}
+function weditCalc(g, p){
+  const L = homeLayout(), ui = PV.m.ui, s = SNAP[ui.widgetWebSnap] || 0.25, q = v => Math.round(v / s) * s;
+  const dx = (p.x - g.p0.x) / L.cell, dy = (p.y - g.p0.y) / L.cell, rows = Math.floor((L.pagerH - 16) / L.cell * 4) / 4;
+  let { x0:x, y0:y, w0:w, h0:h } = g;
+  if (g.resize) { w = Math.max(s < 0.25 ? 0.5 : s, Math.min(ui.homeCols - x, q(g.w0 + dx))); h = Math.max(s < 0.25 ? 0.5 : s, Math.min(rows - y, q(g.h0 + dy))); }
+  else { x = Math.max(0, Math.min(ui.homeCols - w, q(g.x0 + dx))); y = Math.max(0, Math.min(rows - h, q(g.y0 + dy))); }
+  const r = v => Math.round(v * 100) / 100;
+  return { x:r(x), y:r(y), w:r(w), h:r(h) };
+}
+function weditMove(g, p){
+  const n = weditCalc(g, p), L = homeLayout();
+  g.el.style.left = (g.l0 + (n.x - g.x0) * L.cell) + 'px'; g.el.style.top = (g.t0 + (n.y - g.y0) * L.cell) + 'px';
+  g.el.style.width = (g.wd0 + (n.w - g.w0) * L.cell) + 'px'; g.el.style.height = (g.ht0 + (n.h - g.h0) * L.cell) + 'px';
+  g.n = n;
+}
+function weditEnd(g){
+  g.el.classList.remove('pv-wdrag');
+  const n = g.n; if (!n || (n.x === g.x0 && n.y === g.y0 && n.w === g.w0 && n.h === g.h0)) return;
+  g.group.forEach(w => { Object.assign(w, n); PV.wmoved[w.id] = `${n.x},${n.y},${n.w},${n.h},${w.page || 0}`; });
+  renderAll(); renderPanel();
+}
+window.pvWedit = on => { PV.wedit = on; if (on) { if (PV.sheetY < H) openSheet(false); if (PV.overlay) closeOverlay(); } renderAll(); renderPanel(); };
+window.pvWsave = () => {
+  const id = PV.m.id, keys = Object.keys(PV.wmoved); if (!id || !keys.length) return;
+  const t = clone(phonePref(id, 'theme')) || {};
+  keys.forEach(k => { t[wKey(k)] = PV.wmoved[k]; });
+  edit(id).theme = t; markDirty('phones');
+  PV.wmoved = {}; renderPanel(); toast('Tryck Spara uppe till höger, så flyttas widgetarna på telefonen vid nästa synk');
+};
+window.pvWundo = () => { PV.wmoved = {}; PV.sig = ''; window.pvRefresh(true); };
+
 // ---------- Popup-widgetar (app 0.9.52) ----------
 // En widget växer upp ur app-ikonen (svep upp eller dubbeltryck). Vilken widget som hör till appen väljs bara på telefonen,
 // så previewn visar en ruta med appens namn.
@@ -1346,6 +1398,9 @@ function attachGestures(){
     scr.setPointerCapture(e.pointerId);
     const p = toDp(e); pts.set(e.pointerId, p);
     if (pts.size === 2) { const [a, b] = Array.from(pts.values()); pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (g) clearTimeout(g.lp); g = null; return; }
+    // Redigera widgetar från webben: dra = flytta, handtaget nere till höger = ändra storlek.
+    const wel = PV.wedit && PV.sheetY >= H && e.target.closest('#pvPager [data-wid]');
+    if (wel) { g = weditStart(wel, p, !!e.target.closest('.pv-wh')); return; }
     const inSheet = PV.sheetY < H && p.y >= PV.sheetY;
     const app = e.target.closest('[data-app]'), folder = e.target.closest('[data-folder]');
     g = { x0:p.x, y0:p.y, x:p.x, y:p.y, t0:performance.now(), samples:[{ t:performance.now(), x:p.x, y:p.y }], axis:null, target:e.target, app, folder, inSheet,
@@ -1370,6 +1425,7 @@ function attachGestures(){
       return;
     }
     if (!g) return;
+    if (g.mode === 'wedit') { weditMove(g, p); return; }
     fingerLight(p);
     const dx = p.x - g.x, dy = p.y - g.y; g.x = p.x; g.y = p.y;
     g.samples.push({ t:performance.now(), x:p.x, y:p.y }); if (g.samples.length > 6) g.samples.shift();
@@ -1429,6 +1485,7 @@ function attachGestures(){
     if (pts.size) return;
     pinch0 = 0;
     fingerLight(null);
+    if (g && g.mode === 'wedit') { weditEnd(g); g = null; return; }
     if (!g) return;
     clearTimeout(g.lp); if (g.app) pressIcon(g.app, false);
     const s = g.samples, a = s[0], b = s[s.length - 1], dt = Math.max(1, b.t - a.t);
@@ -1619,6 +1676,13 @@ function renderPanel(){
       ${rng('folderShadow', 'Skugga', ui.folderShadow, 0, 100, ' %')}
       ${rng('folderBlurDp', 'Oskärpa bakom', ui.folderBlurDp, 0, 40, ' dp')}`],
     ['widgetar', 'Widgetar', `
+      <div class="full pv-sub">Redigera från webben</div>
+      <label>${chk('widgetWebEdit', 'Flytta och ändra storlek här', ui.widgetWebEdit)}</label>
+      <label><span class="lbl">Fäst mot rutnätet</span>${sel('widgetWebSnap', [['fin','Fin ¼ ruta'],['halv','Halv ruta'],['hel','Hel ruta'],['fri','Fritt']], ui.widgetWebSnap)}</label>
+      ${ui.widgetWebEdit ? `<div class="full row" style="gap:8px;flex-wrap:wrap">${PV.wedit ? `<button class="pill accent" onclick="pvWedit(false)">Klar</button>` : `<button class="pill" onclick="pvWedit(true)">Redigera widgetar</button>`}
+        ${Object.keys(PV.wmoved).length ? `<button class="pill accent" onclick="pvWsave()" ${m.id ? '' : 'disabled'}>Spara ${Object.keys(PV.wmoved).length} widget${Object.keys(PV.wmoved).length > 1 ? 'ar' : ''} till telefonen</button><button class="pill" onclick="pvWundo()">Ångra</button>` : ''}</div>
+      <p class="pv-note full">${PV.wedit ? 'Dra en widget för att flytta den, dra i hörnet nere till höger för att ändra storlek.' : 'Tryck Redigera widgetar för att flytta dem på telefonen till vänster.'} ${m.id ? 'Senaste ändringen vinner: ändrar du samma widget på telefonen efteråt gäller telefonens.' : 'Välj en telefon under Visa som för att kunna spara.'}</p>` : ''}
+      <div class="full pv-sub">Staplar</div>
       <label><span class="lbl">Bläddring i staplar</span>${sel('stackTransition', [['SAME','Som skärmbyten']].concat(ENUMS.homeTransition), ui.stackTransition)}</label>
       ${rng('widgetSwipeGuardMs', 'Spärr mot sidbyte', ui.widgetSwipeGuardMs, 0, 1500, ' ms')}
       <div class="full pv-sub">Popup-widgetar</div>
@@ -1736,7 +1800,7 @@ window.pvApplyTheme = () => {
   // eller previewns kopia av telefonens övriga val (backend tidsstämplar ändrade fält och appen tar bara nyare).
   const t = clone(own || SHARED.theme) || {};
   const MAP = { homeCols:'grid.homeCols', homeRows:'grid.homeRows', drawerCols:'grid.drawerCols', drawerRows:'grid.drawerRows', homeLabels:'grid.homeLabels', drawerLabels:'grid.drawerLabels' };
-  const LOWER = ['clockAnim', 'popupAnimation', 'popupGesture', 'stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
+  const LOWER = ['widgetWebSnap', 'clockAnim', 'popupAnimation', 'popupGesture', 'stackTransition', 'homeTransition', 'swipeAnimation', 'appOpenAnimation', 'returnAnimation', 'swipeDown', 'background'];
   Object.keys(PV.tryUi).filter(k => !PV.shownOnly.has(k)).forEach(k => {
     let v = u[k]; if (LOWER.includes(k)) v = String(v).toLowerCase();
     if (k === 'accent') v = v || null;

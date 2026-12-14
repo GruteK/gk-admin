@@ -242,3 +242,8 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-light { position:absolute; left:0; top:0; z-index:45; pointer-events:none; border-radius:50%; transition:opacity .25s; mix-blend-mode:screen; }
 .pv-dig { display:inline-block; }
 .pv-bg { transition:transform .1s linear; }
+
+/* Redigera widgetar från webben */
+.pv-wh { position:absolute; right:-6px; bottom:-6px; width:20px; height:20px; border-radius:50%; background:var(--acc, #e9a15b); border:2px solid #111; z-index:5; cursor:nwse-resize; }
+#pvPager [data-wid]:has(.pv-wh) { outline:2px dashed rgba(233,161,91,.8); outline-offset:2px; cursor:move; overflow:visible; }
+.pv-wdrag { z-index:20 !important; box-shadow:0 10px 30px rgba(0,0,0,.5); }
