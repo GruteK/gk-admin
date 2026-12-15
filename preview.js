@@ -181,6 +181,7 @@ function buildModel(){
     vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
     feedColumns: Number(W_('feedColumns') ?? 2), feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
     feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedSavings: W_('feedSavings') ?? true,
+    vrmAnalysis: W_('vrmAnalysis') ?? true, tibberAnalysis: W_('tibberAnalysis') ?? true,
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
@@ -1450,6 +1451,7 @@ function energySections(){
   const ui = PV.m.ui, E_ = ENERGY, out = [];
   if (ui.vrmOn) {
     const c = [];
+    if (ui.vrmAnalysis) c.push({ analysis:{ summary:'Solen täckte 71 % av elen i dag', parts:[['Sol', 10.1, '#FFD54F'], ['Batteri', 2.6, '#7CFC6A'], ['Nät', 1.5, '#90A4AE']], points:['Producerat 14,2 kWh, 18 % över veckosnittet', 'Batteriet laddades fullt 13:40', 'Från nätet bara 1,5 kWh, mest i morse', 'Bästa timmen 12–13 med 3,1 kWh'] } });
     if (ui.vrmSolar) c.push({ icon:'sun', title:'Solel nu', value:nf(E_.solarW / 1000, 1) + ' kW', subtitle:'max idag ' + nf(E_.maxW) + ' W' });
     if (ui.vrmBattery) c.push({ icon:'battery', title:'Batteri', value:E_.battery + ' %', subtitle:'laddar' });
     if (ui.vrmLoad) c.push({ icon:'home', title:'Förbrukning nu', value:nf(E_.loadW / 1000, 2) + ' kW' });
@@ -1459,6 +1461,7 @@ function energySections(){
   }
   if (ui.tibberOn) {
     const c = [];
+    if (ui.tibberAnalysis) c.push({ analysis:{ summary:'Månaden landar på ca 1 850 kr', parts:[['Hittills', 1120, css(T.accent), '1 120 kr'], ['Prognos resten', 730, css(T.text, 0.3), '730 kr']], points:['Snitt 75 kr per dag, i dag 8,40 kr hittills', 'Dagens takt ger 62 kr, under snittet', 'Pris nu 84 öre, 12 % över dagens snitt', 'Billigaste 3 timmarna framåt: 02–05 (41 öre)', 'Mest förbrukat 3 dec (24 kWh), minst 11 dec (9 kWh)', 'Dyraste dagen 7 dec, 2,10 kr/kWh i snitt', 'I morgon: snitt 68 öre, billigast 03–04'] } });
     if (ui.tibberPrice) c.push({ icon:'bolt', title:'Elpris nu', value:E_.priceOre + ' öre/kWh', subtitle:ui.tibberQuarter ? 'kvartspris' : 'timpris' });
     if (ui.tibberCheap) c.push({ icon:'clock', title:'Billigast idag', value:E_.cheap, subtitle:E_.cheapOre + ' öre/kWh' });
     if (ui.tibberUsage) c.push({ icon:'home', title:'Förbrukat idag', value:nf(E_.usedKwh, 1) + ' kWh', subtitle:nf(E_.krToday, 2) + ' kr' });
@@ -1526,6 +1529,16 @@ function fillFeed(list){
   if (PV.feedCollapsedSrc !== ui.feedCollapsed) { PV.feedCollapsedSrc = ui.feedCollapsed; PV.feedCollapsed = new Set(String(ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); }
   const iconSize = 22 * k * (cols > 1 ? 0.9 : 1);
   const card = (c, gk, i) => {
+    if (c.analysis) {
+      // App 0.9.63: analyskort överst i Victron/Tibber, accenttonad gradient, staplad fördelning och punkter.
+      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1;
+      return `<div class="pv-feed-card full pv-analysis" style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
+        <div style="flex:1;min-width:0"><div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys</div>
+        <div style="font-size:${16*k}px;font-weight:700;margin:2px 0 8px">${esc(A.summary)}</div>
+        <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
+        <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
+        <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+    }
     const id = gk + ':' + i, open = ui.feedExpand && PV.feedOpen === id && (gk === 'victron' || gk === 'tibber');
     const detail = open ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(c.rows || [['Senast', 'för 2 min sedan'], ['Källa', gk === 'victron' ? 'Victron VRM' : 'Tibber']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}<div class="pv-mini-bars">${Array.from({ length:24 }, (_, h) => `<i style="height:${(15 + 85 * Math.abs(Math.sin((h + i * 3) / 4))).toFixed(0)}%;background:${css(T.accent)}"></i>`).join('')}</div></div>` : '';
     return `<div class="pv-feed-card${c.full || open ? ' full' : ''}" ${(gk === 'victron' || gk === 'tibber') ? `data-fcard="${id}"` : ''} style="background:${css(T.card)};border:1px solid ${css(open ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px;flex-wrap:wrap">
@@ -1861,10 +1874,10 @@ function renderPanel(){
       <div class="full pv-sub">Ordning</div>
       <label class="full">${chk('vrmFirst', 'Victron och Tibber före admin-sidans kort', ui.vrmFirst)}</label>
       <div class="full pv-sub">Victron VRM (solceller)</div>
-      <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>
+      <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>${ui.vrmOn ? `<label>${chk('vrmAnalysis', 'Analys överst', ui.vrmAnalysis)}</label>` : ''}
       ${ui.vrmOn ? `${rng('vrmInterval', 'Hämta var', ui.vrmInterval, 1, 60, ' min')}<label>${chk('vrmSolar', 'Solel nu', ui.vrmSolar)}</label><label>${chk('vrmBattery', 'Batteri', ui.vrmBattery)}</label><label>${chk('vrmLoad', 'Förbrukning', ui.vrmLoad)}</label><label>${chk('vrmYield', 'Producerat idag', ui.vrmYield)}</label><label>${chk('vrmGrid', 'Från nätet', ui.vrmGrid)}</label>` : ''}
       <div class="full pv-sub">Tibber (el hemma)</div>
-      <label>${chk('tibberOn', 'Tibber', ui.tibberOn)}</label>
+      <label>${chk('tibberOn', 'Tibber', ui.tibberOn)}</label>${ui.tibberOn ? `<label>${chk('tibberAnalysis', 'Analys överst', ui.tibberAnalysis)}</label>` : ''}
       ${ui.tibberOn ? `${rng('tibberInterval', 'Hämta var', ui.tibberInterval, 5, 60, ' min')}<label>${chk('tibberQuarter', 'Kvartspriser (av = timpriser)', ui.tibberQuarter)}</label><label>${chk('tibberPrice', 'Pris nu', ui.tibberPrice)}</label><label>${chk('tibberCheap', 'Billigaste tiden', ui.tibberCheap)}</label><label>${chk('tibberUsage', 'Förbrukning idag', ui.tibberUsage)}</label><label>${chk('tibberMonth', 'Denna månad', ui.tibberMonth)}</label>` : ''}
       <p class="pv-note full">Siffrorna här är påhittade. Tokens och installationens id läggs in under Utseende → Mitt Flöde med en telefon vald, och de sparas bara på den telefonen.</p>` : ''}`],
     ['lada', 'Låda', `

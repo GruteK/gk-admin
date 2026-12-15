@@ -274,3 +274,8 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-feed-detail > div:not(.pv-mini-bars) { display:flex; justify-content:space-between; color:#C8C8CC; }
 .pv-mini-bars { display:flex; align-items:flex-end; gap:2px; height:40px; margin-top:6px; }
 .pv-mini-bars i { flex:1; background:var(--acc, #5fd0c8); border-radius:1px 1px 0 0; opacity:.85; }
+/* App 0.9.63: analyskort */
+.pv-an-bar { display:flex; height:10px; border-radius:5px; overflow:hidden; gap:2px; }
+.pv-an-leg { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 4px; color:#C8C8CC; }
+.pv-an-leg b { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+.pv-an-pts { margin:6px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:3px; color:#DADADF; }
