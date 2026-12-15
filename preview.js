@@ -197,6 +197,7 @@ function buildModel(){
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
+    chargeGlowAlways: W_('chargeGlowAlways') ?? true, chargeGlowIdle: W_('chargeGlowIdle') ?? 45, recentFlash: W_('recentFlash') ?? 70,
     searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
@@ -1114,9 +1115,17 @@ function chargeGlow(){
   const c = cv.getContext('2d'); c.scale(2, 2);
   const flares = [], t0 = performance.now();
   let nextFlare = 300;
+  // App 0.9.60 chargeGlowAlways: efter utbrottet ligger glöden kvar lugnare (chargeGlowIdle) tills laddaren dras ur.
+  // Previewn har ingen laddare: tryck på skärmen (eller vänta 10 s) så "dras den ur".
+  const always = ui.chargeGlowAlways, idle = ui.chargeGlowIdle / 100, IDLE_MS = 10000;
+  let unplug = 0; if (always) scr.addEventListener('pointerdown', () => { if (!unplug) unplug = performance.now() - t0; }, { once:true, capture:true });
+  const end = () => always ? (unplug || dur + IDLE_MS) : dur;
   const frame = now => {
-    const t = now - t0; if (t > dur || !cv.isConnected) { cv.remove(); return; }
-    const env = Math.min(1, t / 500, (dur - t) / 900), a = I * env, tt = t / 1000;
+    const t = now - t0, tEnd = end(); if ((always ? t > tEnd + 900 : t > dur) || !cv.isConnected) { cv.remove(); return; }
+    const burst = Math.min(1, t / 500, Math.max(0, (dur - t) / 900));
+    const env = always ? Math.min(1, t / 500, Math.max(0, (tEnd + 900 - t) / 900)) * (t < dur ? Math.max(burst, idle) : idle) : Math.min(1, t / 500, (dur - t) / 900);
+    const a = I * env, tt = t / (always && t > dur ? 1600 : 1000);
+    const calm = always && t > dur;
     c.clearRect(0, 0, W, H);
     c.globalCompositeOperation = 'lighter';
     // Ytan: kolumner med vågande höjd, som granulerna på solen.
@@ -1128,7 +1137,7 @@ function chargeGlow(){
       c.fillStyle = g; c.fillRect(x, H - hh, 10, hh);
     }
     // Solflammor: böjda bågar som växer upp och klingar av.
-    if (t > nextFlare && t < dur - 1200) { flares.push({ x:20 + Math.random() * (W - 40), t:t, life:900 + Math.random() * 700, top:h * (1.6 + Math.random() * 1.8), bend:(Math.random() - 0.5) * 90, w:20 + Math.random() * 40 }); nextFlare = t + 500 + Math.random() * 1400; }
+    if (t > nextFlare && (calm ? t < end() - 1200 : t < dur - 1200)) { flares.push({ x:20 + Math.random() * (W - 40), t:t, life:(900 + Math.random() * 700) * (calm ? 1.6 : 1), top:h * (calm ? 0.9 + Math.random() * 0.8 : 1.6 + Math.random() * 1.8), bend:(Math.random() - 0.5) * 90, w:20 + Math.random() * 40 }); nextFlare = t + (calm ? 1400 : 500) + Math.random() * 1400; }
     for (let i = flares.length - 1; i >= 0; i--) {
       const f = flares[i], p = (t - f.t) / f.life; if (p >= 1) { flares.splice(i, 1); continue; }
       const grow = Math.min(1, p * 2.2), fade = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, top = H - f.top * grow;
@@ -1343,10 +1352,26 @@ function recentRow(){
   const inDock = new Set(m.dock.filter(Boolean).map(a => a.pkg));
   const apps = m.apps.filter(a => !inDock.has(a.pkg)).slice(0, ui.recentCount);
   const box = E('div', 'pv-recent', `position:absolute;left:50%;bottom:${L.bottom + 8}px;transform:translateX(-50%);display:flex;gap:10px;padding:10px 12px;background:${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-radius:${Math.min(T.sheetRadius, 32)}px;box-shadow:0 10px 28px rgba(0,0,0,.5);transform-origin:50% 100%`);
-  apps.forEach(a => { const ic = appIcon(a, 44, {}); ic.style.padding = '0'; ic.addEventListener('click', ev => { ev.stopPropagation(); closeOverlay(); }); box.appendChild(ic); });
+  const icons = [];
+  apps.forEach(a => { const ic = appIcon(a, 44, {}); ic.style.padding = '0'; ic.addEventListener('click', ev => { ev.stopPropagation(); closeOverlay(); }); box.appendChild(ic); icons.push(ic); });
   const wrap = E('div', 'pv-abs'); wrap.appendChild(box);
   openOverlay('recent', wrap, { from: 1 });
-  box.animate([{ opacity:0, transform:'translateX(-50%) translateY(24px) scale(.85)' }, { opacity:1, transform:'translateX(-50%) translateY(0) scale(1)' }], { duration: transMs(240) / T.speed, easing:'cubic-bezier(.2,0,0,1)' });
+  const f = (ui.recentFlash || 0) / 100, sp = T.speed;
+  if (f <= 0) { box.animate([{ opacity:0, transform:'translateX(-50%) translateY(24px) scale(.85)' }, { opacity:1, transform:'translateX(-50%) translateY(0) scale(1)' }], { duration: transMs(240) / sp, easing:'cubic-bezier(.2,0,0,1)' }); return; }
+  // App 0.9.60 recentFlash: studsar upp ur dockan (damping 1 − 0,55·f, skala 1 − 0,45·f, 40 dp·f), ljust band sveper
+  // vänster→höger på ~560 ms, kanten glöder i accent och tonar ut, ikonerna poppar en i taget (45 ms) från 1 − 0,8·f.
+  const s0 = 1 - 0.45 * f, y0 = 40 * f, over = 0.12 * f * (1 - (1 - 0.55 * f)) / 0.55 + 0.02 * f;
+  box.animate([
+    { opacity:0, transform:`translateX(-50%) translateY(${y0}px) scale(${s0})` },
+    { opacity:1, transform:`translateX(-50%) translateY(${-y0 * 0.15}px) scale(${1 + over})`, offset:0.55 },
+    { transform:`translateX(-50%) translateY(${y0 * 0.04}px) scale(${1 - over * 0.35})`, offset:0.8 },
+    { opacity:1, transform:'translateX(-50%) translateY(0) scale(1)' }], { duration: (380 + 220 * f) / sp, easing:'cubic-bezier(.2,0,0,1)' });
+  box.style.overflow = 'hidden';
+  const band = E('div', '', `position:absolute;top:0;bottom:0;width:45%;left:0;pointer-events:none;background:linear-gradient(100deg, transparent, rgba(255,255,255,${0.35 * f}), ${css(T.accent, 0.45 * f)}, transparent);mix-blend-mode:screen`);
+  box.appendChild(band);
+  band.animate([{ transform:'translateX(-110%)' }, { transform:'translateX(240%)' }], { duration: 560 / sp, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards' });
+  box.animate([{ boxShadow:`0 10px 28px rgba(0,0,0,.5), 0 0 ${18 * f}px ${css(T.accent, 0.9 * f)}`, borderColor:css(T.accent, 0.9) }, { boxShadow:'0 10px 28px rgba(0,0,0,.5), 0 0 0 transparent', borderColor:css(T.sheetBorder) }], { duration: 900 / sp, easing:'ease-out' });
+  icons.forEach((ic, i) => ic.animate([{ opacity:0, transform:`scale(${1 - 0.8 * f})` }, { opacity:1, transform:`scale(${1 + 0.12 * f})`, offset:0.6 }, { opacity:1, transform:'scale(1)' }], { duration: 320 / sp, delay: (120 + 45 * i) / sp, easing:'cubic-bezier(.2,0,0,1)', fill:'backwards' }));
 }
 window.pvRecent = () => { if (PV.overlay) closeOverlay(); recentRow(); };
 
@@ -1693,7 +1718,7 @@ function renderPanel(){
     ['docka', 'Docka', `
       <div class="full pv-sub">Mest använda appar</div>
       <label>${chk('recentOn', 'Mest använda appar', ui.recentOn)}${ui.recentOn ? `<button class="pill" style="margin-top:6px" onclick="pvRecent()">Testa</button>` : ''}</label>
-      ${ui.recentOn ? `<label><span class="lbl">Antal appar</span>${sel('recentCount', [[5,'5'],[6,'6'],[7,'7']], ui.recentCount)}</label>${rng('recentZoneDp', 'Svepzon ovanför dockan', ui.recentZoneDp, 40, 160, ' dp')}` : ''}
+      ${ui.recentOn ? `<label><span class="lbl">Antal appar</span>${sel('recentCount', [[5,'5'],[6,'6'],[7,'7']], ui.recentCount)}</label>${rng('recentZoneDp', 'Svepzon ovanför dockan', ui.recentZoneDp, 40, 160, ' dp')}${rng('recentFlash', 'Flashig öppning', ui.recentFlash, 0, 100, ' %')}` : ''}
       <p class="pv-note full">Svep nedåt strax ovanför dockan. Telefonen räknar själv vilka appar du använder mest, så previewn visar exempelappar.</p>
       <div class="full pv-sub">Kort bakom dockan</div>
       <label><span class="lbl">Kort bakom dockan</span>${sel('dockStyle', [['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']], ui.dockStyle)}</label>
@@ -1758,7 +1783,8 @@ function renderPanel(){
       <label>${chk('unlockOn', 'Upplåsning', ui.unlockOn)}<div class="slider"><input type="range" min="0" max="100" step="5" value="${ui.unlockStrength}" ${ui.unlockOn ? '' : 'disabled'} oninput="this.nextElementSibling.textContent=this.value+' %';pvTry('unlockStrength', Number(this.value), true)"><output>${ui.unlockStrength} %</output></div><button class="pill" style="margin-top:6px" onclick="pvUnlock()">Testa</button></label>
       <div class="full pv-sub">Laddningsglöd</div>
       <label class="full">${chk('chargeGlow', 'Laddningsglöd', ui.chargeGlow)} <button class="pill" style="margin-top:6px" onclick="pvChargeGlow()">Testa</button></label>
-      ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}` : ''}`],
+      ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', ui.chargeGlowAlways ? 'Utbrottets längd' : 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}
+      <label>${chk('chargeGlowAlways', 'Lys hela tiden medan den laddar', ui.chargeGlowAlways)}</label>${ui.chargeGlowAlways ? rng('chargeGlowIdle', 'Styrka medan den laddar', ui.chargeGlowIdle, 10, 100, ' %') + '<p class="pv-note full">I previewn ligger glöden kvar i 10 s efter utbrottet, eller tills du trycker på skärmen.</p>' : ''}` : ''}`],
     ['prestanda', 'Prestanda', `
       <label>${chk('blur', 'Oskärpa', ui.blur)}</label>
       <p class="pv-note full">Bildfrekvens, förladdade ikoner och batterisparläge märks bara på telefonen. De ställs in under Mobilinställningar → System.</p>`],

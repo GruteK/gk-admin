@@ -51,6 +51,7 @@ const GROUPS = [
     { k:'recentOn', label:'Mest använda appar', type:'bool', hint:'svep nedåt strax ovanför dockan' },
     { k:'recentCount', label:'Antal appar', type:'sel', num:true, opts:[[5,'5'],[6,'6'],[7,'7']] },
     { k:'recentZoneDp', label:'Svepzon ovanför dockan', type:'range', min:40, max:160, step:5, unit:' dp' },
+    { k:'recentFlash', label:'Flashig öppning', type:'range', min:0, max:100, step:5, unit:' %', hint:'studs, ljusband och glöd, 0 = lugn' },
     { sub:'Kort bakom dockan' },
     { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']] },
     { k:'dockBlurDp', label:'Oskärpa bakom lådan', type:'range', min:0, max:40, step:2, unit:' dp' },
@@ -130,7 +131,9 @@ const GROUPS = [
     { k:'chargeGlow', label:'Laddningsglöd', type:'bool', hint:'Neongrön glöd när laddaren sätts i', test:'pvChargeGlow' },
     { k:'chargeGlowHeight', label:'Laddningsglöd: höjd', type:'range', min:30, max:200, step:5, unit:' dp' },
     { k:'chargeGlowIntensity', label:'Laddningsglöd: styrka', type:'range', min:10, max:100, step:5, unit:' %' },
-    { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', type:'range', min:2, max:20, step:1, unit:' s' },
+    { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', labelOn:['chargeGlowAlways','Utbrottets längd'], type:'range', min:2, max:20, step:1, unit:' s' },
+    { k:'chargeGlowAlways', label:'Lys hela tiden medan den laddar', type:'bool', hint:'lugnare flammor tills laddaren dras ur' },
+    { k:'chargeGlowIdle', label:'Styrka medan den laddar', type:'range', min:10, max:100, step:5, unit:' %' },
   ]},
   { id:'uppdatering', title:'Uppdateringar och admin', ic:'⟳', items:[
     { k:'autoSync', label:'Synka automatiskt', type:'bool', hint:'av = telefonen synkar bara när du trycker' },
@@ -144,7 +147,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
