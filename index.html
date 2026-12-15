@@ -64,6 +64,20 @@
   h1 { font-size:24px; margin:4px 0 18px; font-weight:700; }
   .pagehead { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:18px; }
+  .enkpis { margin:0 0 18px; border-top:1px solid var(--line); border-radius:16px; }
+  .engrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:0 18px; }
+  .enhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .enread { font-size:12px; font-weight:600; }
+  .enchart { display:flex; align-items:flex-end; gap:2px; height:170px; padding:6px 0 22px; border-bottom:1px solid var(--line); position:relative; }
+  .enb { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; position:relative; cursor:pointer; min-width:2px; }
+  .enb i { display:block; background:var(--acc); opacity:.75; border-radius:4px 4px 0 0; }
+  .enb.past i { opacity:.3; }
+  .enb.cur i { opacity:1; background:var(--acc2); box-shadow:0 0 0 2px var(--card), 0 0 0 3px var(--acc2); }
+  .enb.hov i { opacity:1; }
+  .enb span { position:absolute; bottom:-20px; left:0; font-size:10px; color:var(--muted); white-space:nowrap; }
+  .entbl { margin-top:10px; font-size:12px; } .entbl summary { cursor:pointer; }
+  .entable { border-collapse:collapse; margin-top:8px; } .entable td, .entable th { padding:3px 14px 3px 0; text-align:left; border-bottom:1px solid #222225; }
+  @media (max-width:720px){ .engrid { grid-template-columns:1fr; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 26px; margin-bottom:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
   .card h2 { margin:0 0 18px; font-size:13px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#d6d6d6; display:flex; align-items:center; gap:10px; }
   .card h2 .ic { color:var(--muted); }
@@ -188,7 +202,7 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-15.2">
+<link rel="stylesheet" href="preview.css?v=2026-12-15.3">
 </head>
 <body>
 
@@ -218,12 +232,17 @@
       <a data-grp="look">Appar <span class="caret">▾</span></a>
       <a data-v="preview">Förhandsvisning</a>
       <a data-v="enheter">Enheter</a>
+      <a data-grp="energi">Energi <span class="caret">▾</span></a>
       <a data-grp="backup">Backup <span class="caret">▾</span></a>
       <a data-grp="settings">Inställningar <span class="caret">▾</span></a>
     </nav>
     <div class="navmenu hidden" data-menu="look">
       <a data-v="appar">Appar</a>
       <a data-v="mappar">Mappar</a>
+    </div>
+    <div class="navmenu hidden" data-menu="energi">
+      <a data-v="solceller">Solceller</a>
+      <a data-v="elpris">Elpris</a>
     </div>
     <div class="navmenu hidden" data-menu="backup">
       <a data-v="kopior">Kopior</a>
@@ -332,6 +351,16 @@
       </div>
     </section>
 
+    <section data-view="solceller" class="hidden">
+      <h1>Solceller</h1>
+      <div id="solarBody"></div>
+    </section>
+
+    <section data-view="elpris" class="hidden">
+      <h1>Elpris</h1>
+      <div id="priceBody"></div>
+    </section>
+
     <section data-view="versioner" class="hidden">
       <h1>Versioner</h1>
       <div class="card">
@@ -397,7 +426,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-15.2';
+const PAGE_VERSION = '2026-12-15.3';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -653,6 +682,7 @@ function go(v){
   if (v === 'utseende') loadThumbs();
   if ((v === 'preview' || v === 'mobil' || v === 'utseende') && window.pvShow) pvShow();
   if (v === 'versioner') { refreshBuild(); refreshBackend(); }
+  if ((v === 'solceller' || v === 'elpris') && window.enShow) enShow();
 }
 // Undermenyer: Utseende (Tema & bakgrund, Appar, Mappar), Backup (Kopior, Logg), Inställningar (Allmänt, Versioner, Logg, Koppling).
 function closeNavMenu(){ document.querySelectorAll('.navmenu').forEach(m => m.classList.add('hidden')); }
@@ -1313,7 +1343,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-15.2"></script>
-<script src="preview.js?v=2026-12-15.2"></script>
+<script src="energy.js?v=2026-12-15.3"></script>
+<script src="mobile.js?v=2026-12-15.3"></script>
+<script src="preview.js?v=2026-12-15.3"></script>
 </body>
 </html>
