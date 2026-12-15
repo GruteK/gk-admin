@@ -177,6 +177,11 @@ function buildModel(){
     widgetWebEdit: W_('widgetWebEdit') ?? true, widgetWebSnap: (W_('widgetWebSnap') || 'fin').toLowerCase(),
     stackTransition: (W_('stackTransition') || 'same').toUpperCase(), widgetSwipeGuardMs: W_('widgetSwipeGuardMs') ?? 700,
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
+    // App 0.9.61: Victron VRM + Tibber i flödet, sol- och elpriswidget. Tokens visas aldrig här.
+    vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
+    vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
+    tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
+    solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
     recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
@@ -261,6 +266,11 @@ function buildModel(){
   const home = fromKeys(P.home);
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
+  // Previewn: "Visa exempel" lägger sol- och elpriswidgeten på en extra sida (sparas aldrig).
+  if (PV.energyDemo && !widgets.some(w => w.kind === 'solar' || w.kind === 'tibber')) {
+    const pg = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
+    widgets.push({ id:'demo-solar', kind:'solar', x:0, y:0, w:4, h:2, page:pg, demo:true }, { id:'demo-tibber', kind:'tibber', x:0, y:2.25, w:4, h:2, page:pg, demo:true });
+  }
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
   const folders = (layout.folders || []).map((f, i) => ({ name:f.name, tab: tabOf(f.tab) || 'FAVORITER', order: f.order || i + 1, color: f.color || null, hidden: !!f.hidden }));
@@ -511,6 +521,8 @@ function makeWidget(w, L){
       el.innerHTML = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
       return el;
     }
+    if (w.kind === 'solar') { el.dataset.kind = 'solar'; el.innerHTML = solarHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
+    if (w.kind === 'tibber') { el.dataset.kind = 'tibber'; el.innerHTML = tibberHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'weather') {
       el.classList.add('pv-weather'); el.dataset.kind = 'weather';
       el.innerHTML = weatherHtml();
@@ -1331,7 +1343,7 @@ function weditMove(g, p){
 function weditEnd(g){
   g.el.classList.remove('pv-wdrag');
   const n = g.n; if (!n || (n.x === g.x0 && n.y === g.y0 && n.w === g.w0 && n.h === g.h0)) return;
-  g.group.forEach(w => { Object.assign(w, n); PV.wmoved[w.id] = `${n.x},${n.y},${n.w},${n.h},${w.page || 0}`; });
+  g.group.forEach(w => { Object.assign(w, n); if (String(w.id).startsWith('demo-')) return; PV.wmoved[w.id] = `${n.x},${n.y},${n.w},${n.h},${w.page || 0}`; });
   renderAll(); renderPanel();
 }
 window.pvWedit = on => { PV.wedit = on; if (on) { if (PV.sheetY < H) openSheet(false); if (PV.overlay) closeOverlay(); } renderAll(); renderPanel(); };
@@ -1401,6 +1413,60 @@ window.pvPopupTest = () => {
 
 // ---------- Mitt Flöde (app 0.9.47) ----------
 // Kort från config.feed: [{title, value, subtitle, icon, source, updated, url}]. Utan data visas ett platshållarkort.
+// ---------- Energi (app 0.9.61): påhittade siffror, telefonen hämtar de riktiga från Victron VRM och Tibber ----------
+const ENERGY = { solarW:2380, maxW:4120, battery:78, loadW:1140, gridW:180, yieldKwh:14.2, usedKwh:9.8, priceOre:84, cheap:'03:15', cheapOre:41, krToday:8.4, monthKwh:212, monthKr:198 };
+const nf = (x, d) => Number(x).toLocaleString('sv-SE', { minimumFractionDigits:d || 0, maximumFractionDigits:d || 0 });
+function quarterPrices(){
+  const out = []; for (let i = 0; i < 96; i++) { const h = i / 4; out.push(Math.round(55 + 30 * Math.sin((h - 9) / 24 * Math.PI * 2) + 22 * Math.exp(-Math.pow(h - 18, 2) / 4) + 14 * Math.exp(-Math.pow(h - 8, 2) / 3) + 4 * Math.sin(i * 1.7))); }
+  return out;
+}
+function solarHtml(w, h){
+  const ui = PV.m.ui, E_ = ENERGY, r = Math.min(h * 0.36, w * 0.17), C = 2 * Math.PI * r, anim = ui.solarAnim;
+  const rows = [['Solel nu', nf(E_.solarW / 1000, 1) + ' kW'], ['Idag', nf(E_.yieldKwh, 1) + ' kWh']];
+  if (ui.solarShowMax) rows.push(['Max idag', nf(E_.maxW) + ' W']);
+  if (ui.solarShowGrid) rows.push(['Från nätet', nf(E_.gridW) + ' W']);
+  if (ui.solarShowUsage) rows.push(['Förbrukat', nf(E_.usedKwh, 1) + ' kWh']);
+  return `<div class="pv-energy" style="color:${css(T.text)}">
+    <svg width="${r * 2 + 12}" height="${r * 2 + 12}" viewBox="0 0 ${r * 2 + 12} ${r * 2 + 12}" style="flex:none">
+      <circle cx="${r + 6}" cy="${r + 6}" r="${r}" fill="none" stroke="${css(T.text, 0.12)}" stroke-width="7"/>
+      <circle class="${anim ? 'pv-ring-anim' : ''}" cx="${r + 6}" cy="${r + 6}" r="${r}" fill="none" stroke="#7CFC6A" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - E_.battery / 100)}" transform="rotate(-90 ${r + 6} ${r + 6})" style="--c:${C}"/>
+      <text x="${r + 6}" y="${r + 4}" text-anchor="middle" fill="currentColor" font-size="${r * 0.5}" font-weight="600">${E_.battery}%</text>
+      <text x="${r + 6}" y="${r + 6 + r * 0.42}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="${r * 0.26}">batteri</text>
+    </svg>
+    <div class="pv-energy-rows" style="font-size:${12 * T.ts}px">${rows.map(([k, v], i) => `<div><span style="opacity:.65">${i === 0 ? `<span class="${anim ? 'pv-sun' : ''}">☀</span> ` : ''}${k}</span><b>${v}</b></div>`).join('')}</div></div>`;
+}
+function tibberHtml(w, h){
+  const ui = PV.m.ui, E_ = ENERGY, q = quarterPrices(), now = new Date(), cur = now.getHours() * 4 + Math.floor(now.getMinutes() / 15);
+  const mx = Math.max(...q), mn = Math.min(...q), bh = Math.max(24, h - 64 * T.ts);
+  const col = v => v <= mn + (mx - mn) * 0.33 ? '#7CFC6A' : v >= mn + (mx - mn) * 0.7 ? '#FF8A65' : css(T.accent);
+  return `<div style="display:flex;flex-direction:column;height:100%;padding:10px 12px;box-sizing:border-box;color:${css(T.text)}">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:${22 * T.ts}px;font-weight:600">${E_.priceOre} <small style="font-size:${12 * T.ts}px;opacity:.7">öre/kWh</small></span><span style="font-size:${11 * T.ts}px;opacity:.65">${nf(E_.usedKwh, 1)} kWh · ${nf(E_.krToday, 2)} kr idag</span></div>
+    <div class="pv-bars" style="height:${bh}px">${q.map((v, i) => `<i class="${i === cur && ui.tibberAnim ? 'now pulse' : i === cur ? 'now' : ''}" style="height:${(8 + 92 * (v - mn) / (mx - mn)).toFixed(1)}%;background:${col(v)};opacity:${i < cur ? 0.45 : 1};${ui.tibberAnim ? `animation-delay:${(i * 6)}ms` : 'animation:none'}"></i>`).join('')}</div>
+    <div style="display:flex;justify-content:space-between;font-size:${9 * T.ts}px;opacity:.5"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>`;
+}
+function energySections(){
+  const ui = PV.m.ui, E_ = ENERGY, out = [];
+  if (ui.vrmOn) {
+    const c = [];
+    if (ui.vrmSolar) c.push({ icon:'☀', title:'Solel nu', value:nf(E_.solarW / 1000, 1) + ' kW', subtitle:'max idag ' + nf(E_.maxW) + ' W' });
+    if (ui.vrmBattery) c.push({ icon:'🔋', title:'Batteri', value:E_.battery + ' %', subtitle:'laddar' });
+    if (ui.vrmLoad) c.push({ icon:'⌂', title:'Förbrukning nu', value:nf(E_.loadW / 1000, 2) + ' kW' });
+    if (ui.vrmYield) c.push({ icon:'∑', title:'Producerat idag', value:nf(E_.yieldKwh, 1) + ' kWh' });
+    if (ui.vrmGrid) c.push({ icon:'⚡', title:'Från nätet', value:nf(E_.gridW) + ' W' });
+    if (c.length) out.push({ head:'Solceller · Victron', cards:c });
+  }
+  if (ui.tibberOn) {
+    const c = [];
+    if (ui.tibberPrice) c.push({ icon:'⚡', title:'Elpris nu', value:E_.priceOre + ' öre/kWh', subtitle:ui.tibberQuarter ? 'kvartspris' : 'timpris' });
+    if (ui.tibberCheap) c.push({ icon:'↓', title:'Billigast idag', value:E_.cheap, subtitle:E_.cheapOre + ' öre/kWh' });
+    if (ui.tibberUsage) c.push({ icon:'⌂', title:'Förbrukat idag', value:nf(E_.usedKwh, 1) + ' kWh', subtitle:nf(E_.krToday, 2) + ' kr' });
+    if (ui.tibberMonth) c.push({ icon:'▦', title:'Denna månad', value:E_.monthKwh + ' kWh', subtitle:E_.monthKr + ' kr' });
+    if (c.length) out.push({ head:'El hemma · Tibber', cards:c });
+  }
+  return out;
+}
+window.pvEnergyDemo = on => { PV.energyDemo = on; PV.sig = ''; window.pvRefresh(true); if (on) setTimeout(() => goPage(PV.m.pages - 1), 50); };
+
 function feedCards(){
   const D = typeof DATA !== 'undefined' ? DATA : null, S = typeof SHARED !== 'undefined' ? SHARED : null;
   const f = (D && (D.feed || (D.config && D.config.feed))) || (S && S.feed) || [];
@@ -1413,8 +1479,14 @@ function renderFeed(){
   const bgc = ui.feedGradient ? `linear-gradient(90deg, ${a(ui.feedDim)} 0%, ${a(ui.feedDimRight)} ${ui.feedGradientWidth}%, ${a(ui.feedDimRight)} 100%)` : a(ui.feedDim);
   const el = E('div', 'pv-feed', `background:${bgc}`); el.id = 'pvFeed';
   let html = `<div class="pv-feed-h" style="font-size:${30*T.ts}px">${esc(String(ui.feedTitle).slice(0, 40))}</div><div class="pv-feed-list pv-scroll">`;
-  if (!cards.length) html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px"><div class="ic">✦</div><div><div style="font-size:${16*T.ts}px;font-weight:600">Här kommer ditt flöde</div><div style="color:#C8C8CC;font-size:${12*T.ts}px;margin-top:2px">Data från dina andra projekt och API:er landar här.</div></div></div>`;
-  cards.forEach(c => { html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">${c.icon ? `<div class="ic">${esc(c.icon)}</div>` : ''}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*T.ts}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*T.ts}px;font-weight:600">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*T.ts}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`; });
+ const secs = energySections();
+  const card = c => `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">${c.icon ? `<div class="ic">${esc(c.icon)}</div>` : ''}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*T.ts}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*T.ts}px;font-weight:600">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*T.ts}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*T.ts}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
+  const secHtml = secs.map(x => `<div class="pv-feed-sec" style="font-size:${13*T.ts}px;border-bottom:1px solid ${css(T.cardBorder)}">${esc(x.head)}</div>` + x.cards.map(card).join('')).join('');
+  if (ui.vrmFirst) html += secHtml;
+  if (!cards.length && !secs.length) html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px"><div class="ic">✦</div><div><div style="font-size:${16*T.ts}px;font-weight:600">Här kommer ditt flöde</div><div style="color:#C8C8CC;font-size:${12*T.ts}px;margin-top:2px">Data från dina andra projekt och API:er landar här.</div></div></div>`;
+  if (cards.length && secs.length) html += `<div class="pv-feed-sec" style="font-size:${13*T.ts}px;border-bottom:1px solid ${css(T.cardBorder)}">Från admin-sidan</div>`;
+  cards.forEach(c => { html += card(c); });
+  if (!ui.vrmFirst) html += secHtml;
   el.innerHTML = html + '</div>';
   requestAnimationFrame(() => setFeed(PV.feed || 0));
   return el;
@@ -1727,7 +1799,15 @@ function renderPanel(){
     ['flode', 'Mitt Flöde', `
       <label>${chk('feedOn', 'Mitt Flöde', ui.feedOn)}</label>
       ${ui.feedOn ? `<label><button class="pill" onclick="pvFeed()">Visa flödet</button></label><label>${chk('feedGradient', 'Toning som gradient', ui.feedGradient)}</label>${rng('feedDim', ui.feedGradient ? 'Toning vänster' : 'Svart toning', ui.feedDim, 0, 100, ' %')}${ui.feedGradient ? rng('feedDimRight', 'Toning höger', ui.feedDimRight, 0, 100, ' %') + rng('feedGradientWidth', 'Gradientens bredd', ui.feedGradientWidth, 20, 100, ' %') : ''}` : ''}
-      <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>`],
+      <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>
+      ${ui.feedOn ? `<label class="full">${chk('vrmFirst', 'Victron och Tibber före admin-sidans kort', ui.vrmFirst)}</label>
+      <div class="full pv-sub">Victron VRM (solceller)</div>
+      <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>
+      ${ui.vrmOn ? `${rng('vrmInterval', 'Hämta var', ui.vrmInterval, 1, 60, ' min')}<label>${chk('vrmSolar', 'Solel nu', ui.vrmSolar)}</label><label>${chk('vrmBattery', 'Batteri', ui.vrmBattery)}</label><label>${chk('vrmLoad', 'Förbrukning', ui.vrmLoad)}</label><label>${chk('vrmYield', 'Producerat idag', ui.vrmYield)}</label><label>${chk('vrmGrid', 'Från nätet', ui.vrmGrid)}</label>` : ''}
+      <div class="full pv-sub">Tibber (el hemma)</div>
+      <label>${chk('tibberOn', 'Tibber', ui.tibberOn)}</label>
+      ${ui.tibberOn ? `${rng('tibberInterval', 'Hämta var', ui.tibberInterval, 5, 60, ' min')}<label>${chk('tibberQuarter', 'Kvartspriser (av = timpriser)', ui.tibberQuarter)}</label><label>${chk('tibberPrice', 'Pris nu', ui.tibberPrice)}</label><label>${chk('tibberCheap', 'Billigaste tiden', ui.tibberCheap)}</label><label>${chk('tibberUsage', 'Förbrukning idag', ui.tibberUsage)}</label><label>${chk('tibberMonth', 'Denna månad', ui.tibberMonth)}</label>` : ''}
+      <p class="pv-note full">Siffrorna här är påhittade. Tokens och installationens id läggs in under Utseende → Mitt Flöde med en telefon vald, och de sparas bara på den telefonen.</p>` : ''}`],
     ['lada', 'Låda', `
       <label class="full"><span class="lbl">Färg</span>${swatches('drawerColor', [[null,'Temats'],['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']], ui.drawerColor, 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)', '#0E1E24')}</label>
       ${orange('drawerTransparency', 'Egen genomskinlighet', ui.drawerTransparency, ui.transparency, 'som korten', 0, 100, ' %')}
@@ -1746,6 +1826,12 @@ function renderPanel(){
       ${rng('folderShadow', 'Skugga', ui.folderShadow, 0, 100, ' %')}
       ${rng('folderBlurDp', 'Oskärpa bakom', ui.folderBlurDp, 0, 40, ' dp')}`],
     ['widgetar', 'Widgetar', `
+      <div class="full pv-sub">Solcellswidget</div>
+      <label>${chk('solarAnim', 'Animation', ui.solarAnim)}</label><label>${chk('solarShowMax', 'Visa max W', ui.solarShowMax)}</label><label>${chk('solarShowGrid', 'Visa från nätet', ui.solarShowGrid)}</label><label>${chk('solarShowUsage', 'Visa förbrukat', ui.solarShowUsage)}</label>
+      <div class="full pv-sub">Elpriswidget</div>
+      <label>${chk('tibberAnim', 'Animation', ui.tibberAnim)}</label>
+      <label class="full"><button class="pill" onclick="pvEnergyDemo(${!PV.energyDemo})">${PV.energyDemo ? 'Dölj exemplen' : 'Visa sol- och elpriswidget på en extra sida'}</button></label>
+      <p class="pv-note full">Widgetarna läggs till på telefonen som vanliga widgetar. Siffrorna i previewn är påhittade.</p>
       <div class="full pv-sub">Redigera från webben</div>
       <label>${chk('widgetWebEdit', 'Flytta och ändra storlek här', ui.widgetWebEdit)}</label>
       <label><span class="lbl">Fäst mot rutnätet</span>${sel('widgetWebSnap', [['fin','Fin ¼ ruta'],['halv','Halv ruta'],['hel','Hel ruta'],['fri','Fritt']], ui.widgetWebSnap)}</label>

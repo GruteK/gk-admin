@@ -247,3 +247,18 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-wh { position:absolute; right:-6px; bottom:-6px; width:20px; height:20px; border-radius:50%; background:var(--acc, #e9a15b); border:2px solid #111; z-index:5; cursor:nwse-resize; }
 #pvPager [data-wid]:has(.pv-wh) { outline:2px dashed rgba(233,161,91,.8); outline-offset:2px; cursor:move; overflow:visible; }
 .pv-wdrag { z-index:20 !important; box-shadow:0 10px 30px rgba(0,0,0,.5); }
+/* App 0.9.61: sol- och elpriswidget, energisektioner i flödet */
+.pv-energy { display:flex; align-items:center; gap:12px; height:100%; padding:8px 12px; box-sizing:border-box; }
+.pv-energy-rows { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.pv-energy-rows div { display:flex; justify-content:space-between; gap:8px; }
+.pv-ring-anim { animation: pvRing 1.2s cubic-bezier(.2,0,0,1) both; }
+@keyframes pvRing { from { stroke-dashoffset: var(--c); } }
+.pv-sun { display:inline-block; color:#FFD54F; animation: pvSun 3s ease-in-out infinite; }
+@keyframes pvSun { 50% { transform: rotate(45deg) scale(1.15); filter: drop-shadow(0 0 4px #FFD54F); } }
+.pv-bars { display:flex; align-items:flex-end; gap:1px; margin:8px 0 3px; }
+.pv-bars i { flex:1; border-radius:1px 1px 0 0; transform-origin:bottom; animation: pvBar .5s cubic-bezier(.2,0,0,1) both; }
+.pv-bars i.now { outline:1px solid #fff; }
+.pv-bars i.pulse { animation: pvBar .5s cubic-bezier(.2,0,0,1) both, pvPulse 1.4s ease-in-out .8s infinite; }
+@keyframes pvBar { from { transform: scaleY(0); } }
+@keyframes pvPulse { 50% { filter: brightness(1.6); box-shadow: 0 0 8px currentColor; } }
+.pv-feed-sec { font-weight:600; color:#C8C8CC; padding:10px 4px 6px; margin:4px 0 2px; letter-spacing:.02em; }
