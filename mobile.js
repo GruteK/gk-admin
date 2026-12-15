@@ -63,6 +63,15 @@ const GROUPS = [
     { k:'feedDimRight', label:'Toning höger', type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'feedGradientWidth', label:'Gradientens bredd', type:'range', min:20, max:100, step:5, unit:' %' },
     { k:'feedTitle', label:'Rubrik', type:'text', maxLen:40, placeholder:'Mitt Flöde', hint:'högst 40 tecken' },
+    { sub:'Utseende i flödet' },
+    { k:'feedColumns', label:'Kolumner', type:'sel', num:true, opts:[[1,'1'],[2,'2'],[3,'3']] },
+    { k:'feedTextSize', label:'Textstorlek', type:'range', min:60, max:130, step:5, unit:' %' },
+    { k:'feedIconStyle', label:'Ikoner', type:'sel', opts:[['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']] },
+    { k:'feedExpand', label:'Öppna kort vid tryck', type:'bool', hint:'Victron/Tibber visar detaljer och staplar' },
+    { k:'feedSavings', label:'Besparingskort överst', type:'bool', hint:'total solproduktion × dagens elpris' },
+    { k:'feedCollapsible', label:'Hopfällbara grupper', type:'bool', hint:'tryck på rubriken' },
+    { k:'feedCollapsed', label:'Dolda från start', type:'csvset', opts:[['besparing','Besparing'],['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']] },
+    { sub:'Ordning' },
     { k:'vrmFirst', label:'Victron och Tibber före admin-sidans kort', type:'bool' },
     { sub:'Victron VRM (solceller)' },
     { k:'vrmOn', label:'Victron VRM', type:'bool', hint:'solceller och batteri i flödet' },
@@ -175,7 +184,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedColumns:2, feedTextSize:85, feedIconStyle:'linje', feedExpand:true, feedCollapsible:true, feedCollapsed:'', feedSavings:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
@@ -202,6 +211,7 @@ window.mobSet = (k, v) => {
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
 window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
 window.mobScopeId = () => MOB;
+window.mobCsv = (k, x, on, order) => { const t = own() || {}; const set = new Set(String(getK(t, k) ?? OPTIONAL_DEFAULTS[k] ?? '').split(',').map(v => v.trim()).filter(Boolean)); if (on) set.add(x); else set.delete(x); mobSet(k, order.split(',').filter(v => set.has(v)).join(',')); };
 // Tokens (vrmToken, tibberToken): skrivs bara i vald telefons eget tema. Tomt fält skickar ingenting.
 const SECRET_RE = /^[^<>"`\\\s]{1,80}$/;
 window.mobSecret = (k, v) => setTimeout(() => secretSet(k, v), 0);   // efter blur, så omritningen inte krockar
@@ -267,6 +277,12 @@ function field(it, t){
       const P = [[0,'Blå'],[-25,'Turkos'],[-60,'Grön'],[60,'Indigo'],[80,'Lila'],[130,'Rosa'],[165,'Röd'],[-165,'Orange']];
       ctl = `<div class="swatches">${P.map(([h, l]) => `<button class="sw ${has && cur === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#0A3E53,#051C26);filter:hue-rotate(${h}deg)" onclick="mobSet('${it.k}', ${h})"></button>`).join('')}</div>
         <div class="slider" style="margin-top:6px"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`;
+      break;
+    }
+    case 'csvset': {
+      // Kommaseparerad lista (feedCollapsed): en kryssruta per nyckel. Orörd = telefonen bestämmer.
+      const set = new Set(String(cur || '').split(',').map(x => x.trim()).filter(Boolean)), order = it.opts.map(o => o[0]);
+      ctl = `<span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${it.opts.map(([x, l]) => `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${set.has(x) ? 'checked' : ''} onchange="mobCsv('${it.k}', '${x}', this.checked, '${order.join(',')}')"> ${l}</label>`).join('')}${has ? `<button class="pill" onclick="mobSet('${it.k}', undefined)">Telefonen bestämmer</button>` : ''}</span>`;
       break;
     }
     case 'secret': {
