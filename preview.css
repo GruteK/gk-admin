@@ -283,3 +283,7 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-analysis[data-fan] { cursor:pointer; }
 .pv-an-hint { margin-top:8px; opacity:.6; }
 .pv-an-more { margin:10px 0 6px; letter-spacing:.08em; font-weight:600; color:#C8C8CC; }
+/* App 0.9.64: öppnat kort över flödet */
+.pv-feed-ov { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; }
+.pv-feed-ov-in.pv-scroll { position:relative; inset:auto; max-height:100%; overflow-y:auto; scrollbar-width:none; padding:60px 14px; box-sizing:border-box; }
+.pv-feed-ov-in::-webkit-scrollbar { display:none; }

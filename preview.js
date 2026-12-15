@@ -46,7 +46,7 @@ const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B
 
 // ---------- Tillstånd ----------
 const PV = {
-  wedit: false, wmoved: {}, anOpen: new Set(),   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
+  wedit: false, wmoved: {}, anOpenK: null,   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
   shownOnly: new Set(),   // provade värden som bara visas (temats egna värden), skickas inte
   phone: null,          // vald telefon (id) eller '' = delad layout
   backups: {},          // telefon-id → { loading, data, error, meta }
@@ -180,7 +180,7 @@ function buildModel(){
     // App 0.9.61: Victron VRM + Tibber i flödet, sol- och elpriswidget. Tokens visas aldrig här.
     vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
     feedColumns: Number(W_('feedColumns') ?? 2), feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
-    feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedAnalysisOnly: W_('feedAnalysisOnly') ?? true,
+    feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedAnalysisOnly: W_('feedAnalysisOnly') ?? true, feedDetailOpacity: W_('feedDetailOpacity') ?? 96, feedDetailBlur: W_('feedDetailBlur') ?? 14,
     vrmAnalysis: W_('vrmAnalysis') ?? true, tibberAnalysis: W_('tibberAnalysis') ?? true,
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
@@ -1520,33 +1520,41 @@ function feedTap(t){
   const list = document.querySelector('#pvFeed .pv-feed-list'); if (!list) return false;
   const h = t.closest('[data-fgroup]');
   if (h && PV.m.ui.feedCollapsible) { const k = h.dataset.fgroup; if (PV.feedCollapsed.has(k)) PV.feedCollapsed.delete(k); else PV.feedCollapsed.add(k); fillFeed(list); return true; }
+  // App 0.9.64: öppnat kort ligger över flödet (temats surface, mörk dimning, flödet bakom suddas).
+  const ov = t.closest('.pv-feed-ov');
+  if (ov) {
+    const inner = PV.anOpenK && t.closest('[data-fcard]');
+    if (inner) { const k = inner.dataset.fcard; PV.feedOpen = PV.feedOpen === k ? null : k; }
+    else { PV.anOpenK = null; PV.feedOpen = null; }
+    fillFeed(list); return true;
+  }
   const c = t.closest('[data-fcard]');
-  if (c && PV.m.ui.feedExpand) { const k = c.dataset.fcard; PV.feedOpen = PV.feedOpen === k ? null : k; fillFeed(list); return true; }
+  if (c && PV.m.ui.feedExpand) { PV.anOpenK = null; PV.feedOpen = c.dataset.fcard; fillFeed(list); return true; }
   const an = t.closest('[data-fan]');
-  if (an) { const k = an.dataset.fan; if (PV.anOpen.has(k)) PV.anOpen.delete(k); else PV.anOpen.add(k); fillFeed(list); return true; }
+  if (an && PV.m.ui.feedExpand) { PV.anOpenK = an.dataset.fan; PV.feedOpen = null; fillFeed(list); return true; }
   return false;
 }
 function fillFeed(list){
   const ui = PV.m.ui, k = (ui.feedTextSize || 85) / 100 * T.ts, cols = Math.max(1, Math.min(3, ui.feedColumns || 2)), groups = feedGroups();
   if (PV.feedCollapsedSrc !== ui.feedCollapsed) { PV.feedCollapsedSrc = ui.feedCollapsed; PV.feedCollapsed = new Set(String(ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); }
   const iconSize = 22 * k * (cols > 1 ? 0.9 : 1);
-  const card = (c, gk, i) => {
+  const card = (c, gk, i, ovl) => {
     if (c.analysis) {
       // App 0.9.63: analyskort överst i Victron/Tibber, accenttonad gradient, staplad fördelning och punkter.
       // App 0.9.64: med "Bara analyskorten" visas bara det; tryck öppnar detaljrader och "MER DATA" med gruppens övriga kort.
-      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, only = c.rest, aopen = only && PV.anOpen.has(gk);
+      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, only = c.rest, aopen = ovl && only && PV.anOpenK === gk;
       const more = aopen ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(A.rows || []).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
-        <div class="pv-an-more" style="font-size:${10*k}px">MER DATA</div><div class="pv-feed-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${c.rest.map((x, j) => card(x, gk, j + 1)).join('')}</div>` : '';
-      return `<div class="pv-feed-card full pv-analysis" ${only ? `data-fan="${gk}"` : ''} style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
+        <div class="pv-an-more" style="font-size:${10*k}px">MER DATA</div><div class="pv-feed-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${c.rest.map((x, j) => card(x, gk, j + 1, true)).join('')}</div>` : '';
+      return `<div class="pv-feed-card full pv-analysis" ${only ? `data-fan="${gk}"` : ''} style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${aopen ? css(T.surface, ui.feedDetailOpacity / 100) : css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
         <div style="flex:1;min-width:0"><div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys</div>
         <div style="font-size:${16*k}px;font-weight:700;margin:2px 0 8px">${esc(A.summary)}</div>
         <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
         <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
         <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${only && !aopen ? `<div class="pv-an-hint" style="font-size:${10*k}px">Tryck för mer · ${c.rest.length} kort</div>` : ''}${more}</div></div>`;
     }
-    const id = gk + ':' + i, open = ui.feedExpand && PV.feedOpen === id && (gk === 'victron' || gk === 'tibber');
+    const id = gk + ':' + i, open = ovl && ui.feedExpand && PV.feedOpen === id && (gk === 'victron' || gk === 'tibber'), solo = open && !PV.anOpenK;
     const detail = open ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(c.rows || [['Senast', 'för 2 min sedan'], ['Källa', gk === 'victron' ? 'Victron VRM' : 'Tibber']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}<div class="pv-mini-bars">${Array.from({ length:24 }, (_, h) => `<i style="height:${(15 + 85 * Math.abs(Math.sin((h + i * 3) / 4))).toFixed(0)}%;background:${css(T.accent)}"></i>`).join('')}</div></div>` : '';
-    return `<div class="pv-feed-card${c.full || open ? ' full' : ''}" ${(gk === 'victron' || gk === 'tibber') ? `data-fcard="${id}"` : ''} style="background:${css(T.card)};border:1px solid ${css(open ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px;flex-wrap:wrap">
+    return `<div class="pv-feed-card${c.full || open ? ' full' : ''}" ${(gk === 'victron' || gk === 'tibber') ? `data-fcard="${id}"` : ''} style="background:${solo ? css(T.surface, ui.feedDetailOpacity / 100) : css(T.card)};border:1px solid ${css(open ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px;flex-wrap:wrap">
       ${feedIcon(c.icon, iconSize)}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*k}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*k}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*k}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*k}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div>${detail}</div>`;
   };
   let html = '';
@@ -1559,6 +1567,16 @@ function fillFeed(list){
     if (!shut) html += `<div class="pv-feed-grid" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${gc.map((c, i) => card(c, g.key, i)).join('')}</div>`;
   });
   list.innerHTML = html;
+  // Öppnat kort eller öppnad analys: lager över flödet.
+  const feed = list.parentElement, old = feed && feed.querySelector('.pv-feed-ov'); if (old) old.remove();
+  let ovCard = '';
+  if (ui.feedExpand && PV.anOpenK) { const g = groups.find(x => x.key === PV.anOpenK); if (g && g.cards[0] && g.cards[0].analysis) ovCard = card(Object.assign({}, g.cards[0], { rest: g.cards.slice(1) }), g.key, 0, true); else PV.anOpenK = null; }
+  else if (ui.feedExpand && PV.feedOpen) { const [gk, ix] = PV.feedOpen.split(':'), g = groups.find(x => x.key === gk); if (g && g.cards[+ix]) ovCard = card(g.cards[+ix], gk, +ix, true); else PV.feedOpen = null; }
+  if (ovCard && feed) {
+    const ov = E('div', 'pv-feed-ov', `background:rgba(0,0,0,${0.45 + 0.25 * ui.feedDetailOpacity / 100});backdrop-filter:blur(${ui.feedDetailBlur}px);-webkit-backdrop-filter:blur(${ui.feedDetailBlur}px)`);
+    ov.innerHTML = `<div class="pv-feed-ov-in pv-scroll">${ovCard}</div>`; feed.appendChild(ov);
+    ov.firstChild.animate([{ opacity:0, transform:'scale(.94)' }, { opacity:1, transform:'scale(1)' }], { duration: transMs(220) / T.speed, easing:'cubic-bezier(.2,0,0,1)' });
+  }
 }
 function setFeed(f){
   PV.feed = f < 0.002 ? 0 : f > 0.998 ? 1 : f;
@@ -1874,7 +1892,7 @@ function renderPanel(){
       <label><span class="lbl">Kolumner</span>${sel('feedColumns', [[1,'1'],[2,'2'],[3,'3']], ui.feedColumns)}</label>
       ${rng('feedTextSize', 'Textstorlek', ui.feedTextSize, 60, 130, ' %')}
       <label><span class="lbl">Ikoner</span>${sel('feedIconStyle', [['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']], ui.feedIconStyle)}</label>
-      <label>${chk('feedExpand', 'Öppna kort vid tryck', ui.feedExpand)}</label>
+      <label>${chk('feedExpand', 'Öppna kort vid tryck', ui.feedExpand)}</label>${ui.feedExpand ? rng('feedDetailOpacity', 'Öppnat kort, täckning', ui.feedDetailOpacity, 50, 100, ' %') + rng('feedDetailBlur', 'Sudda flödet bakom', ui.feedDetailBlur, 0, 30, ' dp') : ''}
       <label>${chk('feedAnalysisOnly', 'Bara analyskorten', ui.feedAnalysisOnly)}</label>
       <label>${chk('feedCollapsible', 'Hopfällbara grupper', ui.feedCollapsible)}</label>
       ${ui.feedCollapsible ? `<label class="full"><span class="lbl">Dolda från start</span><span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${[['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']].map(([k, l]) => { const on = String(ui.feedCollapsed || '').split(',').includes(k); return `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${on ? 'checked' : ''} onchange="pvFeedCollapsed('${k}', this.checked)"> ${l}</label>`; }).join('')}</span></label>` : ''}
