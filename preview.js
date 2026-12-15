@@ -46,7 +46,7 @@ const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B
 
 // ---------- Tillstånd ----------
 const PV = {
-  wedit: false, wmoved: {},   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
+  wedit: false, wmoved: {}, anOpen: new Set(),   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
   shownOnly: new Set(),   // provade värden som bara visas (temats egna värden), skickas inte
   phone: null,          // vald telefon (id) eller '' = delad layout
   backups: {},          // telefon-id → { loading, data, error, meta }
@@ -180,7 +180,7 @@ function buildModel(){
     // App 0.9.61: Victron VRM + Tibber i flödet, sol- och elpriswidget. Tokens visas aldrig här.
     vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
     feedColumns: Number(W_('feedColumns') ?? 2), feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
-    feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedSavings: W_('feedSavings') ?? true,
+    feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedAnalysisOnly: W_('feedAnalysisOnly') ?? true,
     vrmAnalysis: W_('vrmAnalysis') ?? true, tibberAnalysis: W_('tibberAnalysis') ?? true,
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
@@ -1451,7 +1451,7 @@ function energySections(){
   const ui = PV.m.ui, E_ = ENERGY, out = [];
   if (ui.vrmOn) {
     const c = [];
-    if (ui.vrmAnalysis) c.push({ analysis:{ summary:'Solen täckte 71 % av elen i dag', parts:[['Sol', 10.1, '#FFD54F'], ['Batteri', 2.6, '#7CFC6A'], ['Nät', 1.5, '#90A4AE']], points:['Producerat 14,2 kWh, 18 % över veckosnittet', 'Batteriet laddades fullt 13:40', 'Från nätet bara 1,5 kWh, mest i morse', 'Bästa timmen 12–13 med 3,1 kWh'] } });
+    if (ui.vrmAnalysis) c.push({ analysis:{ summary:'Solen täckte 71 % av elen i dag', parts:[['Sol', 10.1, '#FFD54F'], ['Batteri', 2.6, '#7CFC6A'], ['Nät', 1.5, '#90A4AE']], rows:[['Sol idag', '10,1 kWh'], ['Batteri ut', '2,6 kWh'], ['Från nätet', '1,5 kWh'], ['Uppdaterad', 'för 2 min sedan']], points:['Producerat 14,2 kWh, 18 % över veckosnittet', 'Batteriet laddades fullt 13:40', 'Från nätet bara 1,5 kWh, mest i morse', 'Bästa timmen 12–13 med 3,1 kWh'] } });
     if (ui.vrmSolar) c.push({ icon:'sun', title:'Solel nu', value:nf(E_.solarW / 1000, 1) + ' kW', subtitle:'max idag ' + nf(E_.maxW) + ' W' });
     if (ui.vrmBattery) c.push({ icon:'battery', title:'Batteri', value:E_.battery + ' %', subtitle:'laddar' });
     if (ui.vrmLoad) c.push({ icon:'home', title:'Förbrukning nu', value:nf(E_.loadW / 1000, 2) + ' kW' });
@@ -1461,7 +1461,7 @@ function energySections(){
   }
   if (ui.tibberOn) {
     const c = [];
-    if (ui.tibberAnalysis) c.push({ analysis:{ summary:'Månaden landar på ca 1 850 kr', parts:[['Hittills', 1120, css(T.accent), '1 120 kr'], ['Prognos resten', 730, css(T.text, 0.3), '730 kr']], points:['Snitt 75 kr per dag, i dag 8,40 kr hittills', 'Dagens takt ger 62 kr, under snittet', 'Pris nu 84 öre, 12 % över dagens snitt', 'Billigaste 3 timmarna framåt: 02–05 (41 öre)', 'Mest förbrukat 3 dec (24 kWh), minst 11 dec (9 kWh)', 'Dyraste dagen 7 dec, 2,10 kr/kWh i snitt', 'I morgon: snitt 68 öre, billigast 03–04'] } });
+    if (ui.tibberAnalysis) c.push({ analysis:{ summary:'Månaden landar på ca 1 850 kr', parts:[['Hittills', 1120, css(T.accent), '1 120 kr'], ['Prognos resten', 730, css(T.text, 0.3), '730 kr']], rows:[['Hittills i december', '1 120 kr · 1 210 kWh'], ['Prognos resten', '730 kr'], ['Snittpris', '92 öre/kWh'], ['Uppdaterad', 'för 4 min sedan']], points:['Snitt 75 kr per dag, i dag 8,40 kr hittills', 'Dagens takt ger 62 kr, under snittet', 'Pris nu 84 öre, 12 % över dagens snitt', 'Billigaste 3 timmarna framåt: 02–05 (41 öre)', 'Mest förbrukat 3 dec (24 kWh), minst 11 dec (9 kWh)', 'Dyraste dagen 7 dec, 2,10 kr/kWh i snitt', 'I morgon: snitt 68 öre, billigast 03–04'] } });
     if (ui.tibberPrice) c.push({ icon:'bolt', title:'Elpris nu', value:E_.priceOre + ' öre/kWh', subtitle:ui.tibberQuarter ? 'kvartspris' : 'timpris' });
     if (ui.tibberCheap) c.push({ icon:'clock', title:'Billigast idag', value:E_.cheap, subtitle:E_.cheapOre + ' öre/kWh' });
     if (ui.tibberUsage) c.push({ icon:'home', title:'Förbrukat idag', value:nf(E_.usedKwh, 1) + ' kWh', subtitle:nf(E_.krToday, 2) + ' kr' });
@@ -1470,7 +1470,7 @@ function energySections(){
   }
   return out;
 }
-window.pvFeedCollapsed = (k, on) => { const set = new Set(String(PV.m.ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); if (on) set.add(k); else set.delete(k); pvTry('feedCollapsed', ['besparing','victron','tibber','admin'].filter(x => set.has(x)).join(',')); };
+window.pvFeedCollapsed = (k, on) => { const set = new Set(String(PV.m.ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); if (on) set.add(k); else set.delete(k); pvTry('feedCollapsed', ['victron','tibber','admin'].filter(x => set.has(x)).join(',')); };
 window.pvEnergyDemo = on => { PV.energyDemo = on; PV.sig = ''; window.pvRefresh(true); if (on) setTimeout(() => goPage(PV.m.pages - 1), 50); };
 
 function feedCards(){
@@ -1497,7 +1497,7 @@ function feedIcon(key, size){
 }
 function feedGroups(){
   const ui = PV.m.ui, E_ = ENERGY, groups = [], energy = energySections(), cards = feedCards();
-  if (ui.feedSavings && ui.vrmOn && ui.tibberOn) groups.push({ key:'besparing', head:'Besparing', cards:[{ icon:'chart', title:'Sparat med solcellerna', value:'≈ ' + nf(E_.totalMwh * 1000 * E_.priceOre / 100) + ' kr', subtitle:`${nf(E_.totalMwh, 1)} MWh totalt × ${E_.priceOre} öre/kWh (dagens pris)`, full:true }] });
+  // App 0.9.64: besparingskortet är borttaget.
   const adm = cards.length ? { key:'admin', head:'Från admin-sidan', cards } : null;
   if (!ui.vrmFirst && adm) groups.push(adm);
   energy.forEach(g => groups.push(g));
@@ -1522,6 +1522,8 @@ function feedTap(t){
   if (h && PV.m.ui.feedCollapsible) { const k = h.dataset.fgroup; if (PV.feedCollapsed.has(k)) PV.feedCollapsed.delete(k); else PV.feedCollapsed.add(k); fillFeed(list); return true; }
   const c = t.closest('[data-fcard]');
   if (c && PV.m.ui.feedExpand) { const k = c.dataset.fcard; PV.feedOpen = PV.feedOpen === k ? null : k; fillFeed(list); return true; }
+  const an = t.closest('[data-fan]');
+  if (an) { const k = an.dataset.fan; if (PV.anOpen.has(k)) PV.anOpen.delete(k); else PV.anOpen.add(k); fillFeed(list); return true; }
   return false;
 }
 function fillFeed(list){
@@ -1531,13 +1533,16 @@ function fillFeed(list){
   const card = (c, gk, i) => {
     if (c.analysis) {
       // App 0.9.63: analyskort överst i Victron/Tibber, accenttonad gradient, staplad fördelning och punkter.
-      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1;
-      return `<div class="pv-feed-card full pv-analysis" style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
+      // App 0.9.64: med "Bara analyskorten" visas bara det; tryck öppnar detaljrader och "MER DATA" med gruppens övriga kort.
+      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, only = c.rest, aopen = only && PV.anOpen.has(gk);
+      const more = aopen ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(A.rows || []).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
+        <div class="pv-an-more" style="font-size:${10*k}px">MER DATA</div><div class="pv-feed-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${c.rest.map((x, j) => card(x, gk, j + 1)).join('')}</div>` : '';
+      return `<div class="pv-feed-card full pv-analysis" ${only ? `data-fan="${gk}"` : ''} style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
         <div style="flex:1;min-width:0"><div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys</div>
         <div style="font-size:${16*k}px;font-weight:700;margin:2px 0 8px">${esc(A.summary)}</div>
         <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
         <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
-        <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`;
+        <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${only && !aopen ? `<div class="pv-an-hint" style="font-size:${10*k}px">Tryck för mer · ${c.rest.length} kort</div>` : ''}${more}</div></div>`;
     }
     const id = gk + ':' + i, open = ui.feedExpand && PV.feedOpen === id && (gk === 'victron' || gk === 'tibber');
     const detail = open ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(c.rows || [['Senast', 'för 2 min sedan'], ['Källa', gk === 'victron' ? 'Victron VRM' : 'Tibber']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}<div class="pv-mini-bars">${Array.from({ length:24 }, (_, h) => `<i style="height:${(15 + 85 * Math.abs(Math.sin((h + i * 3) / 4))).toFixed(0)}%;background:${css(T.accent)}"></i>`).join('')}</div></div>` : '';
@@ -1549,7 +1554,9 @@ function fillFeed(list){
   groups.forEach(g => {
     const shut = ui.feedCollapsible && PV.feedCollapsed.has(g.key);
     html += `<div class="pv-feed-sec" data-fgroup="${g.key}" style="font-size:${13*k}px;border-bottom:1px solid ${css(T.cardBorder)};cursor:${ui.feedCollapsible ? 'pointer' : 'default'}"><span>${esc(g.head)}</span>${ui.feedCollapsible ? `<span class="pv-feed-arrow">${shut ? `<small>${g.cards.length} kort</small> ▸` : '▾'}</span>` : ''}</div>`;
-    if (!shut) html += `<div class="pv-feed-grid" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${g.cards.map((c, i) => card(c, g.key, i)).join('')}</div>`;
+    let gc = g.cards;
+    if (ui.feedAnalysisOnly && gc[0] && gc[0].analysis) gc = [Object.assign({}, gc[0], { rest: gc.slice(1) })];
+    if (!shut) html += `<div class="pv-feed-grid" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${gc.map((c, i) => card(c, g.key, i)).join('')}</div>`;
   });
   list.innerHTML = html;
 }
@@ -1868,9 +1875,9 @@ function renderPanel(){
       ${rng('feedTextSize', 'Textstorlek', ui.feedTextSize, 60, 130, ' %')}
       <label><span class="lbl">Ikoner</span>${sel('feedIconStyle', [['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']], ui.feedIconStyle)}</label>
       <label>${chk('feedExpand', 'Öppna kort vid tryck', ui.feedExpand)}</label>
-      <label>${chk('feedSavings', 'Besparingskort överst', ui.feedSavings)}</label>
+      <label>${chk('feedAnalysisOnly', 'Bara analyskorten', ui.feedAnalysisOnly)}</label>
       <label>${chk('feedCollapsible', 'Hopfällbara grupper', ui.feedCollapsible)}</label>
-      ${ui.feedCollapsible ? `<label class="full"><span class="lbl">Dolda från start</span><span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${[['besparing','Besparing'],['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']].map(([k, l]) => { const on = String(ui.feedCollapsed || '').split(',').includes(k); return `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${on ? 'checked' : ''} onchange="pvFeedCollapsed('${k}', this.checked)"> ${l}</label>`; }).join('')}</span></label>` : ''}
+      ${ui.feedCollapsible ? `<label class="full"><span class="lbl">Dolda från start</span><span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${[['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']].map(([k, l]) => { const on = String(ui.feedCollapsed || '').split(',').includes(k); return `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${on ? 'checked' : ''} onchange="pvFeedCollapsed('${k}', this.checked)"> ${l}</label>`; }).join('')}</span></label>` : ''}
       <div class="full pv-sub">Ordning</div>
       <label class="full">${chk('vrmFirst', 'Victron och Tibber före admin-sidans kort', ui.vrmFirst)}</label>
       <div class="full pv-sub">Victron VRM (solceller)</div>

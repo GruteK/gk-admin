@@ -279,3 +279,7 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-an-leg { display:flex; flex-wrap:wrap; gap:4px 12px; margin:6px 0 4px; color:#C8C8CC; }
 .pv-an-leg b { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:middle; }
 .pv-an-pts { margin:6px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:3px; color:#DADADF; }
+/* App 0.9.64: bara analyskorten */
+.pv-analysis[data-fan] { cursor:pointer; }
+.pv-an-hint { margin-top:8px; opacity:.6; }
+.pv-an-more { margin:10px 0 6px; letter-spacing:.08em; font-weight:600; color:#C8C8CC; }
