@@ -63,6 +63,26 @@ const GROUPS = [
     { k:'feedDimRight', label:'Toning höger', type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'feedGradientWidth', label:'Gradientens bredd', type:'range', min:20, max:100, step:5, unit:' %' },
     { k:'feedTitle', label:'Rubrik', type:'text', maxLen:40, placeholder:'Mitt Flöde', hint:'högst 40 tecken' },
+    { k:'vrmFirst', label:'Victron och Tibber före admin-sidans kort', type:'bool' },
+    { sub:'Victron VRM (solceller)' },
+    { k:'vrmOn', label:'Victron VRM', type:'bool', hint:'solceller och batteri i flödet' },
+    { k:'vrmToken', label:'VRM-token', type:'secret', hint:'sparas bara på vald telefon' },
+    { k:'vrmInterval', label:'Hämta var', type:'range', min:1, max:60, step:1, unit:' min' },
+    { k:'vrmSite', label:'Installation (site-id)', type:'num', min:0, max:99999999, hint:'0 = första installationen' },
+    { k:'vrmSolar', label:'Kort: solel nu', type:'bool' },
+    { k:'vrmBattery', label:'Kort: batteri', type:'bool' },
+    { k:'vrmLoad', label:'Kort: förbrukning', type:'bool' },
+    { k:'vrmYield', label:'Kort: producerat idag', type:'bool' },
+    { k:'vrmGrid', label:'Kort: från nätet', type:'bool' },
+    { sub:'Tibber (el hemma)' },
+    { k:'tibberOn', label:'Tibber', type:'bool', hint:'elpris och förbrukning i flödet' },
+    { k:'tibberToken', label:'Tibber-token', type:'secret', hint:'sparas bara på vald telefon' },
+    { k:'tibberInterval', label:'Hämta var', type:'range', min:5, max:60, step:5, unit:' min' },
+    { k:'tibberQuarter', label:'Kvartspriser', type:'bool', hint:'av = timpriser' },
+    { k:'tibberPrice', label:'Kort: pris nu', type:'bool' },
+    { k:'tibberCheap', label:'Kort: billigaste tiden', type:'bool' },
+    { k:'tibberUsage', label:'Kort: förbrukning idag', type:'bool' },
+    { k:'tibberMonth', label:'Kort: denna månad', type:'bool' },
   ], note:'Panelen glider ut över hemskärmen från vänster. Korten kommer från admin-sidan (data från dina projekt och API:er).' },
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
@@ -88,6 +108,14 @@ const GROUPS = [
     { k:'folderBlurDp', label:'Oskärpa bakom', type:'range', min:0, max:40, step:2, unit:' dp' },
   ], note:'"Telefonen bestämmer" på kolumner betyder samma som lådan. En egen färg per mapp sätts på telefonen (håll inne på mappen).' },
   { id:'widgetar', title:'Widgetar', ic:'▣', items:[
+    { sub:'Solcellswidget' },
+    { k:'solarAnim', label:'Animation', type:'bool', hint:'batteriringen och solen rör sig' },
+    { k:'solarShowMax', label:'Visa max W', type:'bool' },
+    { k:'solarShowGrid', label:'Visa från nätet', type:'bool' },
+    { k:'solarShowUsage', label:'Visa förbrukat', type:'bool' },
+    { sub:'Elpriswidget' },
+    { k:'tibberAnim', label:'Animation', type:'bool', hint:'prisstaplarna växer fram, aktuell stapel pulserar' },
+    { sub:'Allmänt' },
     { k:'allowOverlappingWidgets', label:'Tillåt överlappande widgetar', type:'bool' },
     { k:'weatherPlace', label:'Väder: plats', type:'place' },
     { k:'widgetSnap', label:'Snäpp för nya widgetar', type:'sel', opts:[['fin','Fin ¼'],['halv','Halv ½'],['hel','Hel ruta'],['fri','Fri']] },
@@ -147,7 +175,7 @@ const GROUPS = [
 ];
 window.MOBILE_SETTINGS = GROUPS;
 const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
@@ -174,6 +202,16 @@ window.mobSet = (k, v) => {
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
 window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
 window.mobScopeId = () => MOB;
+// Tokens (vrmToken, tibberToken): skrivs bara i vald telefons eget tema. Tomt fält skickar ingenting.
+const SECRET_RE = /^[^<>"`\\\s]{1,80}$/;
+window.mobSecret = (k, v) => setTimeout(() => secretSet(k, v), 0);   // efter blur, så omritningen inte krockar
+function secretSet(k, v){
+  if (!MOB) return;
+  if (v === null) { const t = clone(own()); if (!t) return; delete t[k]; put(t); toast('Nyckeln tas bort från telefonen när du trycker Spara'); return; }
+  v = String(v || '').trim(); if (!v) return;
+  if (!SECRET_RE.test(v)) { toast('Nyckeln får vara högst 80 tecken, utan mellanslag eller < > " ` \\'); return; }
+  const t = clone(own()) || {}; t[k] = v; put(t); toast('Nyckeln skickas till telefonen när du trycker Spara');
+}
 // Väderplats: sök med Open-Meteos geokodning (samma källa som appen), spara plats + koordinater.
 window.mobPlace = hit => { const t = clone(own()); if (!t) return; if (hit) { t.weatherPlace = hit.name; t.weatherLat = Math.round(hit.latitude * 100) / 100; t.weatherLon = Math.round(hit.longitude * 100) / 100; } else { delete t.weatherPlace; delete t.weatherLat; delete t.weatherLon; } put(t); };
 window.mobPlaceSearch = () => {
@@ -229,6 +267,13 @@ function field(it, t){
       const P = [[0,'Blå'],[-25,'Turkos'],[-60,'Grön'],[60,'Indigo'],[80,'Lila'],[130,'Rosa'],[165,'Röd'],[-165,'Orange']];
       ctl = `<div class="swatches">${P.map(([h, l]) => `<button class="sw ${has && cur === h ? 'on' : ''}" title="${l}" style="background:linear-gradient(#0A3E53,#051C26);filter:hue-rotate(${h}deg)" onclick="mobSet('${it.k}', ${h})"></button>`).join('')}</div>
         <div class="slider" style="margin-top:6px"><input type="range" min="${it.min}" max="${it.max}" step="${it.step}" value="${cur}" oninput="this.nextElementSibling.textContent=this.value+'${it.unit}';mobLive('${it.k}', Number(this.value))" onchange="mobSet('${it.k}', Number(this.value))"><output>${cur}${it.unit}</output></div>`;
+      break;
+    }
+    case 'secret': {
+      // Token: bara telefonens EGET tema, skickas bara när något skrivits in, värdet visas aldrig igen.
+      const saved = MOB && typeof getK(own() || {}, it.k) === 'string';
+      ctl = !MOB ? `<span class="muted">Välj en telefon under Gäller. Nyckeln sparas bara på den telefonen, aldrig för alla.</span>`
+        : `<div class="row" style="justify-content:flex-start;gap:6px"><input type="password" autocomplete="new-password" maxlength="80" placeholder="${saved ? '•••••••• sparad, skriv in en ny för att byta' : 'klistra in token'}" style="flex:1;min-width:0" onchange="mobSecret('${it.k}', this.value)">${saved ? `<button class="pill" onclick="mobSecret('${it.k}', null)">Ta bort</button>` : ''}</div>`;
       break;
     }
     case 'num': ctl = `<input type="number" min="${it.min}" max="${it.max}" value="${cur}" style="width:80px" onchange="mobSet('${it.k}', Math.max(${it.min}, Math.min(${it.max}, Number(this.value) || ${cur})))">`; break;
