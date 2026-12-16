@@ -185,7 +185,7 @@ function buildModel(){
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
-    energyAnim: W_('energyAnim') ?? true, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
+    energyAnim: W_('energyAnim') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
     recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
@@ -498,7 +498,7 @@ function loadWeather(){
   fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ui.weatherLat}&longitude=${ui.weatherLon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)
     .then(r => r.json()).then(d => {
       PV.weather = { key, temp:d.current.temperature_2m, code:d.current.weather_code, max:d.daily.temperature_2m_max[0], min:d.daily.temperature_2m_min[0] };
-      document.querySelectorAll('#pvPager .pv-weather').forEach(e => e.innerHTML = weatherHtml());
+      document.querySelectorAll('#pvPager .pv-weather').forEach(e => (e.querySelector('.pv-wmain') || e).innerHTML = weatherHtml());
     }).catch(() => {}).finally(() => { PV.weatherLoading = null; });
 }
 
@@ -518,6 +518,9 @@ function makeWidget(w, L){
     const el = E('div', 'pv-widget', `left:${12 + L.cell * w.x + pad}px;top:${16 + L.cell * w.y + pad}px;width:${L.cell * w.w - pad * 2}px;height:${L.cell * w.h - pad * 2}px;
       background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;${T.blurOn && T.card.a < 1 ? 'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);' : ''}`);
     el.dataset.widget = w.id;
+    // App 0.9.69: större widget = mer innehåll. Extra visas när höjden når basen × widgetAdaptiveAt/100 + 70 dp.
+    const hpx = L.cell * w.h - pad * 2, wpx = L.cell * w.w - pad * 2, ad = adaptBase(w.kind, hpx);
+    if (ad) { const r = adaptWidget(el, w, wpx, hpx, ad); if (r) return r; }
     if (w.kind === 'clock') {
       el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = '';
       const wd = L.cell * w.w, ht = L.cell * w.h, ts = Math.min(ht * 0.62, wd * 0.36);
@@ -537,6 +540,46 @@ function makeWidget(w, L){
     el.innerHTML = w.demo ? (w.title ? `<div class="t" style="font-size:${15*T.ts}px">${esc(w.title)}</div><div class="s" style="font-size:${12*T.ts}px">${esc(w.sub || '')}</div>` : `<div class="t" style="font-size:${15*T.ts}px">Väddö · 3°</div><div class="s" style="font-size:${12*T.ts}px">Mulet, svag vind</div>`)
       : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
     return el;
+}
+const ADAPT_BASE = { clock:150, weather:110, solar:180, tibber:160, energy:210, vrmanalysis:200, tibberanalysis:200 };
+function adaptBase(kind, hpx){
+  const ui = PV.m.ui, b = ADAPT_BASE[kind]; if (!ui.widgetAdaptive || !b) return 0;
+  const base = b * ui.widgetAdaptiveAt / 100; return hpx >= base + 70 ? base : 0;
+}
+function adaptWidget(el, w, wpx, hpx, base){
+  const k = T.ts * 0.9, sec = css(T.textSecondary), acc = css(T.accent);
+  const row = (a, b) => `<div class="pv-xr"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
+  const bars = (vals, col, labels) => { const mx = Math.max(...vals); return `<div class="pv-xbars">${vals.map((v, i) => `<div><i style="height:${(12 + 88 * v / mx).toFixed(0)}%;background:${col}"></i><small>${labels ? labels[i] : ''}</small></div>`).join('')}</div>`; };
+  let main = '', extra = '';
+  const days5 = ['fre', 'lör', 'sön', 'mån', 'i dag'];
+  switch (w.kind) {
+    case 'solar': main = solarHtml(wpx, base);
+      extra = `<div class="pv-xt">Solel senaste 5 dagarna</div>${bars([11.2, 6.4, 13.8, 9.1, 14.2], '#FFC94D', days5)}${row('Snitt', '10,9 kWh')}${row('Bästa dag', 'sön 13,8 kWh')}${row('Totalt', '54,7 kWh')}${row('Förbrukat · nät · batteri', '71 · 18 · 22 kWh')}`; break;
+    case 'tibber': main = tibberHtml(wpx, base);
+      extra = `<div class="pv-xt">I morgon per timme</div>${bars(Array.from({ length:24 }, (_, h) => 40 + 30 * Math.sin((h - 8) / 24 * 6.28) + 15 * Math.exp(-Math.pow(h - 18, 2) / 4)), acc)}${row('December', '212 kWh · 198 kr')}${row('Prognos', '1 850 kr')}`; break;
+    case 'energy': main = energyHtml(wpx, base);
+      extra = `${row('Bästa soldag', '13 dec · 15,1 kWh')}${row('Mest köpt', '3 dec · 24 kWh')}${row('Dyraste dag', '7 dec · 61 kr')}${row('Snitt per dag', '17,8 kWh · 52 kr')}`; break;
+    case 'weather': main = `<div class="pv-wmain">${weatherHtml()}</div>`;
+      extra = `<div class="pv-xdays">${[['tor', '🌧', '3/-1'], ['fre', '⛅', '2/-2'], ['lör', '☀️', '1/-5'], ['sön', '❄️', '-1/-6'], ['mån', '⛅', '0/-3']].map(([d, e, t]) => `<div><small>${d}</small><span>${e}</span><small>${t}°</small></div>`).join('')}</div>${row('Känns som', '−4°')}${row('Vind', '7 m/s SV')}`; break;
+    case 'clock': {
+      const wk = (() => { const d = new Date(); const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7); })();
+      const doy = Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 864e5), ts = Math.min(base * 0.62, wpx * 0.36);
+      el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = '';
+      el.classList.add('pv-clock'); el.style.color = css(T.text); el.dataset.kind = 'clock';
+      main = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
+      extra = `<div class="pv-xclock">Vecka ${wk} · dag ${doy} · ⏰ 06:30</div>`; break;
+    }
+    case 'vrmanalysis': case 'tibberanalysis': {
+      const A = w.kind === 'tibberanalysis' ? tibberAnalysisData() : vrmAnalysisData();
+      main = analysisWidgetHtml(w.kind); extra = (A.rows || []).map(([a, b]) => row(a, b)).join(''); break;
+    }
+    default: return null;
+  }
+  if (w.kind !== 'clock') { el.dataset.kind = w.kind; if (w.kind === 'weather') el.classList.add('pv-weather'); }
+  el.innerHTML = `<div class="pv-amain" style="height:${w.kind === 'clock' || /analysis$/.test(w.kind) ? 'auto' : base + 'px'}">${main}</div><div class="pv-extra" style="font-size:${11 * k}px;color:${css(T.text)};--sec:${sec};border-top:1px solid ${css(T.cardBorder)}">${extra}</div>`;
+  if (w.kind === 'weather') loadWeather();
+  if (w.kind === 'energy' && PV.m.ui.energyAnim) countUp(el);
+  return el;
 }
 function layoutStack(box, off, anim){
   const n = +box.dataset.n, idx = PV.stackIdx[box.dataset.stack] || 0, bw = box.clientWidth || parseFloat(box.style.width);
@@ -2016,6 +2059,9 @@ function renderPanel(){
       ${rng('folderShadow', 'Skugga', ui.folderShadow, 0, 100, ' %')}
       ${rng('folderBlurDp', 'Oskärpa bakom', ui.folderBlurDp, 0, 40, ' dp')}`],
     ['widgetar', 'Widgetar', `
+      <div class="full pv-sub">Storlek och innehåll</div>
+      <label>${chk('widgetAdaptive', 'Mer innehåll i större widgetar', ui.widgetAdaptive)}</label>${ui.widgetAdaptive ? rng('widgetAdaptiveAt', 'Visa extra från storlek', ui.widgetAdaptiveAt, 70, 150, ' %') : ''}
+      <p class="pv-note full">Gör en widget högre med Redigera widgetar så syns extrainnehållet. Lägre värde = extra visas tidigare.</p>
       <div class="full pv-sub">Solcellswidget</div>
       <label>${chk('solarAnim', 'Animation', ui.solarAnim)}</label><label>${chk('solarShowMax', 'Visa max W', ui.solarShowMax)}</label><label>${chk('solarShowGrid', 'Visa från nätet', ui.solarShowGrid)}</label><label>${chk('solarShowUsage', 'Visa förbrukat', ui.solarShowUsage)}</label>
       <div class="full pv-sub">Elpriswidget</div>
