@@ -39,6 +39,16 @@ nav a:hover { color:#e8e8e8; }
 .navmenu .exti svg.li { width:13px; height:13px; }
 .navmenu .vipbox { margin:6px 8px; }
 
+/* Logga i skrivstil (Damion som SVG, samma som Savidden Hub). All annan text är Inter. */
+.logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 30px -14px -6px; cursor:pointer; display:flex; align-items:center; }
+.logga img { display:block; height:46px; width:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5)); transition:filter .2s; }
+.logga:hover img { filter:drop-shadow(0 0 10px rgba(255,255,255,.25)); }
+.logga:focus-visible { outline:2px solid var(--gron); outline-offset:4px; border-radius:8px; }
+.login-logga { margin:0 0 22px; text-align:center; } .login-logga img { height:48px; width:auto; max-width:100%; }
+@media (max-width:1150px) { .logga { margin-right:18px; } .logga img { height:34px; } }
+@media (max-width:1500px) { nav a + a::before { margin:0 13px; } .logga { margin-right:20px; } }
+@media (max-width:1250px) { nav a + a::before { margin:0 9px; } nav a { letter-spacing:1.2px; } }
+
 /* Avdelning: samma som Savidden Hubs toppmeny (web/styles.css, "Avdelning") */
 .avdgrupp { position:relative; display:flex; align-items:center; height:100%; margin-right:6px; }
 .avdgrupp::before { content:""; width:1px; height:22px; margin-right:18px; background:rgba(255,255,255,.22); }
@@ -81,7 +91,7 @@ button:hover { background:#1c1c1c; border-color:#3a3a3a; }
 @media (max-width:720px){
   .topwrap { top:8px; margin-top:8px; padding-left:10px; gap:8px; }
   .ball { flex-basis:42px; width:42px; height:42px; }
-  .ball:first-child, .top .gear, .avdgrupp { display:none; }
+  .ball:first-child, .top .gear, .avdgrupp, .logga { display:none; }
   .navmenu .mob-avd { display:flex; }
   .top #saveBtn { padding:5px 10px; font-size:10px; }
   .ibtn { width:30px; }
