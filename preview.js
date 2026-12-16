@@ -46,7 +46,7 @@ const PV_ACCENTS = [[null,'Temats'],['#5FD0C8','Turkos'],['#7FB3FF','Blå'],['#B
 
 // ---------- Tillstånd ----------
 const PV = {
-  wedit: false, wmoved: {}, anOpenK: null,   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
+  wedit: false, wmoved: {}, anOpenK: null, chargeLevel: 40,   // widgetredigering från webben: på/av och ändrade positioner (id → "x,y,w,h,page")
   shownOnly: new Set(),   // provade värden som bara visas (temats egna värden), skickas inte
   phone: null,          // vald telefon (id) eller '' = delad layout
   backups: {},          // telefon-id → { loading, data, error, meta }
@@ -206,7 +206,7 @@ function buildModel(){
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
-    chargeGlowAlways: W_('chargeGlowAlways') ?? true, chargeGlowIdle: W_('chargeGlowIdle') ?? 45, recentFlash: W_('recentFlash') ?? 70,
+    chargeGlowAlways: W_('chargeGlowAlways') ?? true, chargeColorByLevel: W_('chargeColorByLevel') ?? true, chargeBgFollow: W_('chargeBgFollow') ?? true, chargeBgStrength: W_('chargeBgStrength') ?? 100, chargeGlowIdle: W_('chargeGlowIdle') ?? 45, recentFlash: W_('recentFlash') ?? 70,
     searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
@@ -1125,6 +1125,11 @@ function settingsInfo(){
 
 // App 0.9.41 Laddningsglöd: neongrön (#39FF14, kärna #D9FFD0) som flammar längst ner som solens yta,
 // med enstaka böjda solflammor som skjuter upp 1,6–3,4 gånger höjden. Startar när laddaren sätts i, här via Testa.
+function hsvRgb(h, sat, v){
+  const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * sat * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return [f(5), f(3), f(1)];
+}
+window.pvChargeLevel = v => { PV.chargeLevel = +v; };
 function chargeGlow(){
   if (!scr) return;
   const ui = PV.m.ui, h = ui.chargeGlowHeight, I = ui.chargeGlowIntensity / 100, dur = ui.chargeGlowSeconds * 1000;
@@ -1133,13 +1138,26 @@ function chargeGlow(){
   const c = cv.getContext('2d'); c.scale(2, 2);
   const flares = [], t0 = performance.now();
   let nextFlare = 300;
+  // App 0.9.68: färg efter batterinivå (färgton 120° × nivå, HSV-mättnad 0,92, ljushet 1), annars neongrön.
+  const lvl = PV.chargeLevel, hue = 120 * lvl / 100;
+  const [R, G, B] = ui.chargeColorByLevel ? hsvRgb(hue, 0.92, 1) : [57, 255, 20];
+  const [r2, g2, b2] = [R, G, B].map(v => Math.round(v + (255 - v) * 0.75));
+  const glowCol = `rgb(${R},${G},${B})`, rgba = a2 => `rgba(${R},${G},${B},${a2})`, core = a2 => `rgba(${r2},${g2},${b2},${a2})`;
+  // Bakgrunden följer laddningsfärgen (bara den levande): vrid mot samma färgton, tillbaka när laddaren dras ur.
+  const bg = scr.querySelector('.pv-bg'), bgOn = ui.chargeBgFollow && ui.background === 'LEVANDE' && bg;
+  if (bgOn) {
+    let d = ((ui.chargeColorByLevel ? hue : 105) - 197 - (ui.liveBgHue || 0)) % 360; if (d > 180) d -= 360; if (d < -180) d += 360;
+    bg.dataset.anim = bg.style.animation; bg.style.animation = 'none'; bg.style.transition = 'filter 1.2s ease';
+    bg.style.filter = `hue-rotate(${(ui.liveBgHue || 0) + d * ui.chargeBgStrength / 100}deg) saturate(${1 + 0.6 * ui.chargeBgStrength / 100})`;
+  }
+  const restoreBg = () => { if (!bgOn || !bg.isConnected) return; bg.style.filter = `hue-rotate(${ui.liveBgHue || 0}deg)`; setTimeout(() => { if (bg.isConnected) { bg.style.transition = ''; bg.style.filter = ''; bg.style.animation = bg.dataset.anim || ''; } }, 1300); };
   // App 0.9.60 chargeGlowAlways: efter utbrottet ligger glöden kvar lugnare (chargeGlowIdle) tills laddaren dras ur.
   // Previewn har ingen laddare: tryck på skärmen (eller vänta 10 s) så "dras den ur".
   const always = ui.chargeGlowAlways, idle = ui.chargeGlowIdle / 100, IDLE_MS = 10000;
   let unplug = 0; if (always) scr.addEventListener('pointerdown', () => { if (!unplug) unplug = performance.now() - t0; }, { once:true, capture:true });
   const end = () => always ? (unplug || dur + IDLE_MS) : dur;
   const frame = now => {
-    const t = now - t0, tEnd = end(); if ((always ? t > tEnd + 900 : t > dur) || !cv.isConnected) { cv.remove(); return; }
+    const t = now - t0, tEnd = end(); if ((always ? t > tEnd + 900 : t > dur) || !cv.isConnected) { cv.remove(); restoreBg(); return; }
     const burst = Math.min(1, t / 500, Math.max(0, (dur - t) / 900));
     const env = always ? Math.min(1, t / 500, Math.max(0, (tEnd + 900 - t) / 900)) * (t < dur ? Math.max(burst, idle) : idle) : Math.min(1, t / 500, (dur - t) / 900);
     const a = I * env, tt = t / (always && t > dur ? 1600 : 1000);
@@ -1151,7 +1169,7 @@ function chargeGlow(){
       const n = Math.sin(x * 0.045 + tt * 2.1) * 0.5 + Math.sin(x * 0.11 - tt * 3.3) * 0.3 + Math.sin(x * 0.023 + tt * 1.3) * 0.4;
       const hh = h * (0.55 + 0.3 * n + 0.08 * Math.sin(tt * 9 + x));
       const g = c.createLinearGradient(0, H, 0, H - hh);
-      g.addColorStop(0, `rgba(217,255,208,${0.9 * a})`); g.addColorStop(0.25, `rgba(57,255,20,${0.55 * a})`); g.addColorStop(1, 'rgba(57,255,20,0)');
+      g.addColorStop(0, core(0.9 * a)); g.addColorStop(0.25, rgba(0.55 * a)); g.addColorStop(1, rgba(0));
       c.fillStyle = g; c.fillRect(x, H - hh, 10, hh);
     }
     // Solflammor: böjda bågar som växer upp och klingar av.
@@ -1159,10 +1177,10 @@ function chargeGlow(){
     for (let i = flares.length - 1; i >= 0; i--) {
       const f = flares[i], p = (t - f.t) / f.life; if (p >= 1) { flares.splice(i, 1); continue; }
       const grow = Math.min(1, p * 2.2), fade = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, top = H - f.top * grow;
-      c.lineCap = 'round'; c.shadowColor = '#39FF14'; c.shadowBlur = 18;
-      c.strokeStyle = `rgba(57,255,20,${0.55 * a * fade})`; c.lineWidth = 7;
+      c.lineCap = 'round'; c.shadowColor = glowCol; c.shadowBlur = 18;
+      c.strokeStyle = rgba(0.55 * a * fade); c.lineWidth = 7;
       c.beginPath(); c.moveTo(f.x - f.w / 2, H - h * 0.3); c.bezierCurveTo(f.x - f.w / 2 + f.bend, top, f.x + f.w / 2 + f.bend, top, f.x + f.w / 2, H - h * 0.3); c.stroke();
-      c.strokeStyle = `rgba(217,255,208,${0.8 * a * fade})`; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = core(0.8 * a * fade); c.lineWidth = 2; c.stroke();
       c.shadowBlur = 0;
     }
     c.globalCompositeOperation = 'source-over';
@@ -2044,6 +2062,9 @@ function renderPanel(){
       <div class="full pv-sub">Laddningsglöd</div>
       <label class="full">${chk('chargeGlow', 'Laddningsglöd', ui.chargeGlow)} <button class="pill" style="margin-top:6px" onclick="pvChargeGlow()">Testa</button></label>
       ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', ui.chargeGlowAlways ? 'Utbrottets längd' : 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}
+      <label>${chk('chargeColorByLevel', 'Färg efter batterinivå', ui.chargeColorByLevel)}</label>
+      <label>${chk('chargeBgFollow', 'Bakgrunden följer laddningsfärgen', ui.chargeBgFollow)}</label>${ui.chargeBgFollow ? rng('chargeBgStrength', 'Hur mycket bakgrunden färgas', ui.chargeBgStrength, 10, 100, ' %') : ''}
+      ${ui.chargeColorByLevel ? `<label><span class="lbl">Påhittad nivå i previewn</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${PV.chargeLevel}" oninput="this.nextElementSibling.textContent=this.value+' %';pvChargeLevel(this.value)"><output>${PV.chargeLevel} %</output></div></label>` : ''}
       <label>${chk('chargeGlowAlways', 'Lys hela tiden medan den laddar', ui.chargeGlowAlways)}</label>${ui.chargeGlowAlways ? rng('chargeGlowIdle', 'Styrka medan den laddar', ui.chargeGlowIdle, 10, 100, ' %') + '<p class="pv-note full">I previewn ligger glöden kvar i 10 s efter utbrottet, eller tills du trycker på skärmen.</p>' : ''}` : ''}`],
     ['prestanda', 'Prestanda', `
       <label>${chk('blur', 'Oskärpa', ui.blur)}</label>
