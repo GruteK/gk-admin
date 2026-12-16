@@ -1,0 +1,72 @@
+/* Fordonshanterings designspråk (tema Mörkgrå), samma som Savidden Hub.
+   Läggs efter sidans egna stilar och skriver bara över utseendet. */
+:root { --bg:#171717; --card:#0f0f0f; --card2:#141414; --line:#2b2b2b; --ink:#e8e8e8; --muted:#9b9b9b; --dim:#6b6b6b; --gron:#39ff88;
+  --skugga:0 18px 44px rgba(0,0,0,.75), 0 6px 14px rgba(0,0,0,.55); }
+html, body { background:
+  radial-gradient(900px 500px at 15% -10%, rgba(255,255,255,.04), transparent 60%),
+  radial-gradient(700px 500px at 100% 10%, rgba(255,255,255,.025), transparent 60%),
+  linear-gradient(170deg, #232323 0%, #1b1b1b 30%, #141414 64%, #0a0a0a 100%) fixed; }
+body { font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+svg.li { width:16px; height:16px; display:block; }
+
+/* Flytande toppmeny: runda bollar till vänster, listen går ut i högerkanten */
+.topwrap { position:sticky; top:14px; z-index:10; display:flex; align-items:center; gap:10px; padding:0 0 0 22px; margin-top:14px; }
+.ball { flex:0 0 50px; width:50px; height:50px; padding:0; border-radius:50%; display:grid; place-items:center;
+  background:var(--card); border:1px solid var(--line); box-shadow:var(--skugga); color:var(--muted); }
+.ball:hover { color:#fff; background:var(--card); border-color:#3a3a3a; }
+.ball svg.li { width:18px; height:18px; }
+.top { position:static; flex:1; min-width:0; height:50px; padding:0 14px 0 22px; gap:0;
+  background:var(--card); border:1px solid var(--line); border-right:0; border-radius:25px 0 0 25px; box-shadow:var(--skugga);
+  backdrop-filter:none; }
+.top .logo { font-size:15px; font-weight:700; letter-spacing:.02em; margin-right:20px; }
+.top .logo span { color:var(--muted); font-weight:500; }
+nav { flex:0 1 auto; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; align-items:center; }
+nav::-webkit-scrollbar { display:none; }
+nav a { font:600 11.5px/1 Inter, system-ui, sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:var(--muted);
+  padding:6px 0; border-left:0; white-space:nowrap; display:flex; align-items:center; }
+nav a + a::before { content:""; width:1px; height:16px; background:rgba(255,255,255,.12); margin:0 18px; display:inline-block; }
+nav a.on { color:#fff; font-weight:800; }
+nav a:hover { color:#e8e8e8; }
+.top .grow { flex:1; }
+.top .verbox { margin-right:10px; }
+.top #saveBtn { margin-right:6px; padding:6px 14px; }
+.ibtn { width:36px; height:36px; padding:0; border:0; border-radius:50%; display:grid; place-items:center; color:var(--muted); background:transparent; }
+.ibtn:hover { color:#fff; background:rgba(255,255,255,.06); border:0; }
+.navmenu { background:var(--card); border-color:var(--line); border-radius:14px; box-shadow:var(--skugga); }
+.navmenu a { font:600 11.5px/1.2 Inter, system-ui, sans-serif; letter-spacing:1.6px; display:flex; align-items:center; gap:8px; text-decoration:none; }
+.navmenu a.on, .navmenu a.cur { color:#fff; font-weight:800; }
+.navmenu .mhead { font-size:10px; letter-spacing:1.6px; text-transform:uppercase; color:var(--dim); padding:8px 14px 4px; }
+.navmenu .exti svg.li { width:13px; height:13px; }
+.navmenu .vipbox { margin:6px 8px; }
+
+/* Nyckeltal blir ett eget kort under menyn */
+.kpis { margin:18px 22px 0; border:1px solid var(--line); border-radius:14px; background:var(--card); box-shadow:var(--skugga); }
+.kpi .ic { color:var(--muted); }
+.kpi .ic svg.li { width:18px; height:18px; }
+
+/* Kort */
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; box-shadow:var(--skugga); }
+.card h2 { font-size:12.5px; font-weight:600; letter-spacing:1px; color:var(--muted); margin-bottom:16px; }
+.card h2 .ic { display:inline-grid; color:var(--muted); }
+.phone, .stat { background:var(--card2); border-color:var(--line); }
+.enkpis { box-shadow:none; margin:0 0 18px; }
+h1 { font-size:13px; font-weight:600; letter-spacing:1.6px; text-transform:uppercase; color:var(--muted); margin:6px 0 16px; }
+input, select, .tbl textarea, code, .logrow pre { background:#0a0a0a; border-color:var(--line); }
+button:hover { background:#1c1c1c; border-color:#3a3a3a; }
+.toast.ok, .ver.new { color:var(--gron); }
+
+/* Inloggning och uppstart: samma kort */
+#login .logo span, #boot .logo span { color:var(--muted); font-weight:500; }
+
+@media (max-width:900px){ .top .logo { display:none; } nav a + a::before { margin:0 12px; } }
+@media (max-width:720px){
+  .topwrap { top:8px; margin-top:8px; padding-left:10px; gap:8px; }
+  .ball { flex-basis:42px; width:42px; height:42px; }
+  .ball:first-child, .top .gear { display:none; }
+  .top #saveBtn { padding:5px 10px; font-size:10px; }
+  .ibtn { width:30px; }
+  .top { height:42px; padding:0 6px 0 16px; flex-wrap:nowrap; }
+  .top .ver, .top .verbox .muted { display:none; }
+  nav { order:0; flex:1 1 auto; }
+  .kpis { margin:14px 10px 0; }
+}

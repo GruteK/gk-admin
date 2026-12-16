@@ -202,7 +202,9 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-16.11">
+<link rel="stylesheet" href="preview.css?v=2026-12-16.12">
+<link rel="stylesheet" href="design.css?v=2026-12-16.12">
+<script src="icons.js?v=2026-12-16.12"></script>
 </head>
 <body>
 
@@ -223,8 +225,10 @@
 </div>
 
 <div id="app" class="hidden">
-  <div class="top">
-    <button class="iconbtn" title="Ladda om" onclick="load()">↻</button>
+  <div class="topwrap">
+    <button class="ball" title="Ladda om" onclick="load()"><span data-icon="refresh"></span></button>
+    <button class="ball" id="deptBtn" data-grp="dept" title="Avdelningar"><span data-icon="apps"></span></button>
+    <div class="top">
     <div class="logo">GK <span>Launcher</span></div>
     <nav id="nav">
       <a data-v="oversikt" class="on">Översikt</a>
@@ -254,10 +258,23 @@
       <a data-v="logg">Logg</a>
       <a data-v="koppling">Koppling</a>
     </div>
-    <span id="vipBox" class="vipbox hidden" onclick="go('enheter')" title="Min telefon"></span>
+    <div class="navmenu hidden" data-menu="dept">
+      <div class="mhead">Avdelningar</div>
+      <a href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+      <a class="cur">Mobil administration</a>
+      <a href="https://grutek.github.io/Ronnyhub/?familj=1" target="_blank" rel="noopener">Ronnys hub <span data-icon="ext" class="exti"></span></a>
+    </div>
+    <div class="navmenu hidden" data-menu="more">
+      <span id="vipBox" class="vipbox hidden" onclick="go('enheter')" title="Min telefon"></span>
+      <a data-v="enheter">Enheter</a>
+      <a onclick="logout()">Logga ut</a>
+    </div>
+    <span class="grow"></span>
     <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
-    <button class="pill" onclick="logout()">Logga ut</button>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
+    <button class="ibtn" id="moreBtn" data-grp="more" title="Mer"><span data-icon="dots"></span></button>
+    <button class="ibtn gear" title="Inställningar" onclick="go('installningar')"><span data-icon="gear"></span></button>
+    </div>
   </div>
   <div class="kpis" id="kpis"></div>
 
@@ -426,7 +443,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-16.11';
+const PAGE_VERSION = '2026-12-16.12';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -674,7 +691,7 @@ function render(){
 }
 function go(v){
   VIEW = v;
-  document.querySelectorAll('#nav a[data-v], .navmenu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('#nav a[data-v], .navmenu a[data-v]').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   document.querySelectorAll('#nav a[data-grp]').forEach(a => a.classList.toggle('on', !!document.querySelector('.navmenu[data-menu="' + a.dataset.grp + '"] a[data-v="' + v + '"]')));
   closeNavMenu();
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
@@ -696,8 +713,9 @@ function toggleNavMenu(e){
   m.style.left = Math.max(8, Math.min(r.left, innerWidth - 216)) + 'px'; m.style.top = (r.bottom + 6) + 'px';
   m.classList.remove('hidden'); NAV_OPENED = Date.now();
 }
-document.querySelectorAll('#nav a[data-v], .navmenu a').forEach(a => a.onclick = () => go(a.dataset.v));
-document.querySelectorAll('#nav a[data-grp]').forEach(a => a.onclick = toggleNavMenu);
+document.querySelectorAll('#nav a[data-v], .navmenu a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v));
+document.querySelectorAll('#nav a[data-grp], #deptBtn, #moreBtn').forEach(a => a.onclick = toggleNavMenu);
+if (window.fixIcons) fixIcons();
 document.addEventListener('click', e => { if (!e.target.closest('.navmenu')) closeNavMenu(); });
 let NAV_OPENED = 0;
 addEventListener('scroll', () => { if (Date.now() - NAV_OPENED > 400) closeNavMenu(); }, true); addEventListener('resize', closeNavMenu);
@@ -709,7 +727,7 @@ function dockSize(){
   const row = S.settingsRows.find(x => x.key === 'dockSize');
   return Math.max(1, Number(row && row.value) || 6);
 }
-function kpi(ic, n, l, s){ return `<div class="kpi"><span class="ic">${ic}</span><span class="n">${esc(n)}</span><div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div></div>`; }
+function kpi(ic, n, l, s){ return `<div class="kpi"><span class="ic">${window.ICON ? ICON(ic) : ic}</span><span class="n">${esc(n)}</span><div><div class="l">${esc(l)}</div><div class="s">${esc(s)}</div></div></div>`; }
 function recentCrashes(){ return (DATA.log || []).filter(l => (l.level === 'crash' || l.level === 'error') && Date.now() - new Date(l.time) < 7 * 864e5).length; }
 function renderKpis(){
   const shared = LAYOUTS[''];
@@ -1343,8 +1361,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-16.11"></script>
-<script src="mobile.js?v=2026-12-16.11"></script>
-<script src="preview.js?v=2026-12-16.11"></script>
+<script src="energy.js?v=2026-12-16.12"></script>
+<script src="mobile.js?v=2026-12-16.12"></script>
+<script src="preview.js?v=2026-12-16.12"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@
   const LEVEL = { VERY_CHEAP: 'Mycket billigt', CHEAP: 'Billigt', NORMAL: 'Normalt', EXPENSIVE: 'Dyrt', VERY_EXPENSIVE: 'Mycket dyrt' };
   const STATE = { Off: 'av', Bulk: 'bulk', Absorption: 'absorption', Float: 'underhåll', Storage: 'lagring', Equalize: 'utjämning' };
 
-  function tile(ic, n, l, s){ return `<div class="kpi"><span class="ic">${ic}</span><div><div class="n">${n}</div><div class="l">${esc(l)}</div>${s ? `<div class="s">${esc(s)}</div>` : ''}</div></div>`; }
+  function tile(ic, n, l, s){ return `<div class="kpi"><span class="ic">${window.ICON ? ICON(ic) : ic}</span><div><div class="n">${n}</div><div class="l">${esc(l)}</div>${s ? `<div class="s">${esc(s)}</div>` : ''}</div></div>`; }
 
   // Stapeldiagram: en serie, en färg. Markerad stapel (nu) i full accent, passerade dämpade.
   // Hover visar värdet i raden ovanför. Tabellvy under "Visa som tabell".
@@ -43,7 +43,7 @@
     const help = vrm
       ? 'Skapa en åtkomsttoken i VRM: din profil → Preferences → Integrations → Access tokens.'
       : 'Hämta din token på <a href="https://developer.tibber.com/settings/access-token" target="_blank" rel="noopener" style="color:var(--acc)">developer.tibber.com</a>.';
-    return `<div class="card"><h2><span class="ic">🔑</span>${vrm ? 'VRM-nyckel' : 'Tibber-nyckel'}</h2>
+    return `<div class="card"><h2><span class="ic">${window.ICON ? ICON('key') : ''}</span>${vrm ? 'VRM-nyckel' : 'Tibber-nyckel'}</h2>
       <p class="muted" style="margin-top:-8px">${has && EN.keys[kind + 'Phone'] ? 'Använder nyckeln från telefonens inställningar. Klistra in en här om webben ska ha en egen.' : has ? 'Nyckeln är sparad i backend och visas aldrig här. Klistra in en ny för att byta, eller ta bort den.' : help + ' Nyckeln sparas bara i backend (skriptets egenskaper) och skickas aldrig tillbaka hit.'}</p>
       <div class="row"><input id="${kind}Key" type="password" autocomplete="off" placeholder="${has ? 'Ny nyckel…' : 'Klistra in nyckeln'}" style="flex:1;min-width:220px">
         <button class="accent pill" onclick="enSaveKey('${kind}')">Spara</button>
