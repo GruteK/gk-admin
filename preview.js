@@ -529,7 +529,7 @@ function makeWidget(w, L){
       return el;
     }
     if (w.kind === 'solar') { el.dataset.kind = 'solar'; el.innerHTML = solarHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
-    if (w.kind === 'vrmanalysis' || w.kind === 'tibberanalysis') { el.dataset.kind = w.kind; el.innerHTML = analysisWidgetHtml(w.kind); return el; }
+    if (w.kind === 'vrmanalysis' || w.kind === 'tibberanalysis') { el.dataset.kind = w.kind; el.innerHTML = analysisWidgetHtml(w.kind, hpx); return el; }
     if (w.kind === 'energy') { el.dataset.kind = 'energy'; el.innerHTML = energyHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); if (PV.m.ui.energyAnim) countUp(el); return el; }
     if (w.kind === 'tibber') { el.dataset.kind = 'tibber'; el.innerHTML = tibberHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'weather') {
@@ -541,7 +541,7 @@ function makeWidget(w, L){
       : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
     return el;
 }
-const ADAPT_BASE = { clock:150, weather:110, solar:180, tibber:160, energy:210, vrmanalysis:200, tibberanalysis:200 };
+const ADAPT_BASE = { clock:150, weather:110, solar:180, tibber:160, energy:210 };
 function adaptBase(kind, hpx){
   const ui = PV.m.ui, b = ADAPT_BASE[kind]; if (!ui.widgetAdaptive || !b) return 0;
   const base = b * ui.widgetAdaptiveAt / 100; return hpx >= base + 70 ? base : 0;
@@ -568,10 +568,6 @@ function adaptWidget(el, w, wpx, hpx, base){
       el.classList.add('pv-clock'); el.style.color = css(T.text); el.dataset.kind = 'clock';
       main = `<div class="pv-time" style="font-size:${ts}px;line-height:1.05">--:--</div><div class="pv-date" style="font-size:${ts * 0.21}px">&nbsp;</div>`;
       extra = `<div class="pv-xclock">Vecka ${wk} · dag ${doy} · ⏰ 06:30</div>`; break;
-    }
-    case 'vrmanalysis': case 'tibberanalysis': {
-      const A = w.kind === 'tibberanalysis' ? tibberAnalysisData() : vrmAnalysisData();
-      main = analysisWidgetHtml(w.kind); extra = (A.rows || []).map(([a, b]) => row(a, b)).join(''); break;
     }
     default: return null;
   }
@@ -1543,14 +1539,26 @@ function countUp(el){
 function vrmAnalysisData(){ return { summary:'Solen täckte 71 % av elen i dag', parts:[['Sol', 10.1, '#FFD54F'], ['Batteri', 2.6, '#7CFC6A'], ['Nät', 1.5, '#90A4AE']], rows:[['Sol idag', '10,1 kWh'], ['Batteri ut', '2,6 kWh'], ['Från nätet', '1,5 kWh'], ['Uppdaterad', 'för 2 min sedan']], points:['Producerat 14,2 kWh, 18 % över veckosnittet', 'Batteriet laddades fullt 13:40', 'Från nätet bara 1,5 kWh, mest i morse', 'Bästa timmen 12–13 med 3,1 kWh'] }; }
 function tibberAnalysisData(){ return { summary:'Månaden landar på ca 1 850 kr', parts:[['Hittills', 1120, css(T.accent), '1 120 kr'], ['Prognos resten', 730, css(T.text, 0.3), '730 kr']], rows:[['Hittills i december', '1 120 kr · 1 210 kWh'], ['Prognos resten', '730 kr'], ['Snittpris', '92 öre/kWh'], ['Uppdaterad', 'för 4 min sedan']], points:['Snitt 75 kr per dag, i dag 8,40 kr hittills', 'Dagens takt ger 62 kr, under snittet', 'Pris nu 84 öre, 12 % över dagens snitt', 'Billigaste 3 timmarna framåt: 02–05 (41 öre)', 'Mest förbrukat 3 dec (24 kWh), minst 11 dec (9 kWh)', 'Dyraste dagen 7 dec, 2,10 kr/kWh i snitt', 'I morgon: snitt 68 öre, billigast 03–04'] }; }
 // App 0.9.67: analyskorten som egna widgetar (kind vrmanalysis / tibberanalysis), 2.75 rader på hemskärmen, 250 dp i flödet.
-function analysisWidgetHtml(kind){
-  const A = kind === 'tibberanalysis' ? tibberAnalysisData() : vrmAnalysisData(), tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, k = T.ts * 0.9;
+// App 0.9.69: kortet fyller widgeten; h = höjd × 100 / widgetAdaptiveAt, punkter = (h − 130) / 26 (0–7),
+// nyckelvärden två per rad = ((h − 130 − punkter × 26) / 40) × 2 (0–12).
+const AN_KEYS = { vrmanalysis:[['Sol idag', '10,1 kWh'], ['Batteri', '78 %'], ['Från nätet', '1,5 kWh'], ['Förbrukat', '9,8 kWh'], ['Max idag', '4 120 W'], ['Egen andel', '71 %'], ['Vecka', '84 kWh'], ['Månad', '212 kWh'], ['Batteri ut', '2,6 kWh'], ['Till nätet', '0,4 kWh'], ['Bästa timme', '12–13'], ['Totalt', '4,3 MWh']],
+  tibberanalysis:[['Pris nu', '84 öre'], ['Dagens snitt', '75 öre'], ['Idag', '8,40 kr'], ['Månaden', '1 120 kr'], ['Prognos', '1 850 kr'], ['Snitt/dag', '75 kr'], ['Billigast', '02–05'], ['Dyrast', '17–19'], ['I morgon', '68 öre'], ['Förbrukat', '1 210 kWh'], ['Snittpris', '92 öre'], ['Dyraste dag', '7 dec']] };
+const AN_MORE = ['Solen täckte hela förbrukningen 10–14', 'Batteriet räcker till ca 03:00 i natt', 'Veckan 18 % bättre än förra'];
+function analysisWidgetHtml(kind, hpx){
+  const ui = PV.m.ui, A = kind === 'tibberanalysis' ? tibberAnalysisData() : vrmAnalysisData(), tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, k = T.ts * 0.9;
+  let pts = A.points, keys = [];
+  if (hpx && ui.widgetAdaptive) {
+    const h = hpx * 100 / ui.widgetAdaptiveAt, n = Math.max(0, Math.min(7, Math.floor((h - 130) / 26)));
+    pts = A.points.concat(AN_MORE).slice(0, n);
+    keys = AN_KEYS[kind].slice(0, Math.max(0, Math.min(12, Math.floor((h - 130 - n * 26) / 40) * 2)));
+  }
+  const keyHtml = keys.length ? `<div class="pv-ankeys" style="font-size:${10.5*k}px">${keys.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>` : '';
   return `<div class="pv-anw" style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, transparent 70%);color:${css(T.text)}">
     <div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys · ${kind === 'tibberanalysis' ? 'Tibber' : 'Victron'}</div>
     <div style="font-size:${15*k}px;font-weight:700;margin:2px 0 6px">${esc(A.summary)}</div>
     <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
     <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
-    <ul class="pv-an-pts" style="font-size:${11*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    ${pts.length ? `<ul class="pv-an-pts" style="font-size:${11*k}px">${pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${keyHtml}</div>`;
 }
 function energySections(){
   const ui = PV.m.ui, E_ = ENERGY, out = [];
@@ -1664,7 +1672,7 @@ function fillFeed(list){
     }
     if (c.widget) {
       const ww = 300, an = /analysis$/.test(c.widget), hh = an ? 250 : 150;
-      return `<div class="pv-feed-card full pv-feed-widget" style="padding:0;background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;height:${an ? 'auto' : hh + 'px'};min-height:${an ? hh * 0.75 : 0}px;display:block">${an ? analysisWidgetHtml(c.widget) : c.widget === 'tibber' ? tibberHtml(ww, hh) : solarHtml(ww, hh)}</div>`;
+      return `<div class="pv-feed-card full pv-feed-widget" style="padding:0;background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;height:${an ? 'auto' : hh + 'px'};min-height:${an ? hh * 0.75 : 0}px;display:block">${an ? analysisWidgetHtml(c.widget, 250) : c.widget === 'tibber' ? tibberHtml(ww, hh) : solarHtml(ww, hh)}</div>`;
     }
     if (c.analysis) {
       // App 0.9.63: analyskort överst i Victron/Tibber, accenttonad gradient, staplad fördelning och punkter.
