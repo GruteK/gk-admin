@@ -202,11 +202,11 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-16.17">
-<link rel="stylesheet" href="kort.css?v=2026-12-16.17">
-<link rel="stylesheet" href="design.css?v=2026-12-16.17">
-<script src="kort.js?v=2026-12-16.17"></script>
-<script src="icons.js?v=2026-12-16.17"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-16.18">
+<link rel="stylesheet" href="kort.css?v=2026-12-16.18">
+<link rel="stylesheet" href="design.css?v=2026-12-16.18">
+<script src="kort.js?v=2026-12-16.18"></script>
+<script src="icons.js?v=2026-12-16.18"></script>
 </head>
 <body>
 
@@ -229,8 +229,8 @@
 <div id="app" class="hidden">
   <div class="topwrap">
     <button class="ball" title="Ladda om" onclick="load()"><span data-icon="refresh"></span></button>
-    <div class="top">
     <button type="button" class="logga" title="GK Launcher" aria-label="GK Launcher, till översikten" onclick="go('oversikt')"><span class="logo">GK <span>Launcher</span></span></button>
+    <div class="top">
     <nav id="nav">
       <a data-v="oversikt" class="on">Översikt</a>
       <a data-v="mobil">Utseende</a>
@@ -447,7 +447,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-16.17';
+const PAGE_VERSION = '2026-12-16.18';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1371,8 +1371,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-16.17"></script>
-<script src="mobile.js?v=2026-12-16.17"></script>
-<script src="preview.js?v=2026-12-16.17"></script>
+<script src="energy.js?v=2026-12-16.18"></script>
+<script src="mobile.js?v=2026-12-16.18"></script>
+<script src="preview.js?v=2026-12-16.18"></script>
 </body>
 </html>
