@@ -330,3 +330,12 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-ankeys { display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,.12); }
 .pv-ankeys div { display:flex; justify-content:space-between; gap:6px; }
 .pv-ankeys span { opacity:.65; }
+/* App 0.9.70: widgetar i flödet, halv/hel bredd, handtag */
+.pv-fw-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.pv-fw-cell { min-width:0; display:flex; flex-direction:column; gap:6px; }
+.pv-fw-handle { position:absolute; left:0; right:0; bottom:0; height:34px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px; box-sizing:border-box; background:linear-gradient(transparent, rgba(0,0,0,.6)); cursor:ns-resize; touch-action:none; }
+.pv-fw-handle i { width:44px; height:6px; border-radius:3px; display:block; }
+.pv-fw-lbl { position:absolute; bottom:16px; right:10px; font-size:11px; font-weight:600; opacity:0; transition:opacity .15s; }
+.pv-fw-handle.drag .pv-fw-lbl { opacity:1; }
+.pv-fw-btns { display:flex; flex-wrap:wrap; gap:4px; }
+.pv-fwb { padding:3px 8px; border-radius:999px; color:#DADADF; cursor:pointer; user-select:none; }
