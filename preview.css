@@ -327,3 +327,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-xdays > div { display:flex; flex-direction:column; align-items:center; gap:1px; }
 .pv-clock .pv-extra { border-top:0 !important; text-align:center; }
 .pv-xclock { opacity:.75; }
+.pv-ankeys { display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; margin-top:8px; padding-top:6px; border-top:1px solid rgba(255,255,255,.12); }
+.pv-ankeys div { display:flex; justify-content:space-between; gap:6px; }
+.pv-ankeys span { opacity:.65; }
