@@ -202,11 +202,11 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-16.14">
-<link rel="stylesheet" href="kort.css?v=2026-12-16.14">
-<link rel="stylesheet" href="design.css?v=2026-12-16.14">
-<script src="kort.js?v=2026-12-16.14"></script>
-<script src="icons.js?v=2026-12-16.14"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-16.15">
+<link rel="stylesheet" href="kort.css?v=2026-12-16.15">
+<link rel="stylesheet" href="design.css?v=2026-12-16.15">
+<script src="kort.js?v=2026-12-16.15"></script>
+<script src="icons.js?v=2026-12-16.15"></script>
 </head>
 <body>
 
@@ -229,7 +229,6 @@
 <div id="app" class="hidden">
   <div class="topwrap">
     <button class="ball" title="Ladda om" onclick="load()"><span data-icon="refresh"></span></button>
-    <button class="ball" id="deptBtn" data-grp="dept" title="Avdelningar"><span data-icon="apps"></span></button>
     <div class="top">
     <div class="logo">GK <span>Launcher</span></div>
     <nav id="nav">
@@ -260,18 +259,23 @@
       <a data-v="logg">Logg</a>
       <a data-v="koppling">Koppling</a>
     </div>
-    <div class="navmenu hidden" data-menu="dept">
-      <div class="mhead">Avdelningar</div>
-      <a href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
-      <a class="cur">Mobil administration</a>
-      <a href="https://grutek.github.io/Ronnyhub/?familj=1" target="_blank" rel="noopener">Ronnys hub <span data-icon="ext" class="exti"></span></a>
-    </div>
     <div class="navmenu hidden" data-menu="more">
       <span id="vipBox" class="vipbox hidden" onclick="go('enheter')" title="Min telefon"></span>
       <a data-v="enheter">Enheter</a>
       <a onclick="logout()">Logga ut</a>
+      <div class="mhead mob-avd">Avdelning</div>
+      <a class="mob-avd" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+      <a class="mob-avd" href="https://grutek.github.io/Ronnyhub/?familj=1" target="_blank" rel="noopener">Ronnys hub</a>
     </div>
     <span class="grow"></span>
+    <div class="avdgrupp">
+      <button type="button" class="avd" id="avd-knapp" aria-haspopup="true" aria-expanded="false"><span>Avdelning</span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="rull" role="menu">
+          <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+          <a role="menuitem" class="rv aktiv" href="./" aria-current="page">Mobil administration</a>
+          <a role="menuitem" class="rv" href="https://grutek.github.io/Ronnyhub/?familj=1" target="_blank" rel="noopener">Ronnys hub <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></a>
+      </div>
+    </div>
     <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
     <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
     <button class="ibtn" id="moreBtn" data-grp="more" title="Mer"><span data-icon="dots"></span></button>
@@ -443,7 +447,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-16.14';
+const PAGE_VERSION = '2026-12-16.15';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -714,8 +718,13 @@ function toggleNavMenu(e){
   m.classList.remove('hidden'); NAV_OPENED = Date.now();
 }
 document.querySelectorAll('#nav a[data-v], .navmenu a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v));
-document.querySelectorAll('#nav a[data-grp], #deptBtn, #moreBtn').forEach(a => a.onclick = toggleNavMenu);
+document.querySelectorAll('#nav a[data-grp], #moreBtn').forEach(a => a.onclick = toggleNavMenu);
 if (window.fixIcons) fixIcons();
+// Avdelning: samma val och plats som i Savidden Hubs toppmeny.
+(function(){ const k = document.getElementById('avd-knapp'), g = k.parentElement;
+  k.addEventListener('click', e => { e.stopPropagation(); closeNavMenu(); const ut = !g.classList.contains('oppen'); g.classList.toggle('oppen', ut); k.setAttribute('aria-expanded', String(ut)); });
+  document.addEventListener('click', e => { if (!e.target.closest('.avdgrupp')) { g.classList.remove('oppen'); k.setAttribute('aria-expanded', 'false'); } });
+})();
 if (window.HubKort) HubKort.init('gk-oversikt', document.getElementById('ovRut'));
 document.addEventListener('click', e => { if (!e.target.closest('.navmenu')) closeNavMenu(); });
 let NAV_OPENED = 0;
@@ -1362,8 +1371,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-16.14"></script>
-<script src="mobile.js?v=2026-12-16.14"></script>
-<script src="preview.js?v=2026-12-16.14"></script>
+<script src="energy.js?v=2026-12-16.15"></script>
+<script src="mobile.js?v=2026-12-16.15"></script>
+<script src="preview.js?v=2026-12-16.15"></script>
 </body>
 </html>
