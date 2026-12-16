@@ -111,6 +111,11 @@ const GROUPS = [
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
     { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
+    { k:'drawerBg', label:'Bakgrund på lådan', type:'bool', hint:'av = inget kort, bara en toning' },
+    { k:'drawerGradColor', label:'Toningens färg', type:'color', opts:[['#000000','Svart']].concat(DRAWER_COLORS.slice(1)), onlyIf:['drawerBg', false] },
+    { k:'drawerGradBottom', label:'Toning i botten', type:'range', min:0, max:100, step:5, unit:' %', onlyIf:['drawerBg', false] },
+    { k:'drawerGradTop', label:'Toning upptill', type:'range', min:0, max:100, step:5, unit:' %', onlyIf:['drawerBg', false] },
+    { k:'drawerTopNoBg', label:'Lådans överkant utan bakgrund', type:'range', min:24, max:160, step:4, unit:' dp', onlyIf:['drawerBg', false] },
     { k:'blurDp', label:'Oskärpa bakom lådan', lockDock:'dockans oskärpa', type:'range', core:true, min:0, max:40, step:2, unit:' dp' },
     { k:'grid.drawerCols', label:'Kolumner', type:'num', core:true, min:3, max:6 },
     { k:'grid.drawerRows', label:'Rader', type:'num', core:true, min:4, max:8 },
@@ -210,7 +215,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { drawerBg:true, drawerGradColor:'#000000', drawerGradBottom:80, drawerGradTop:0, drawerTopNoBg:44, liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'zooma', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, chargeColorByLevel:true, chargeBgFollow:true, chargeBgStrength:100, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedColumns:2, feedTextSize:85, feedIconStyle:'linje', feedExpand:true, feedCollapsible:true, feedCollapsed:'', feedAnalysisOnly:true, smhiOn:true, smhiMessages:false, smhiInterval:15, feedWidgetsOn:true, feedWidgetsFirst:false, feedVrmGroup:true, feedTibberGroup:true, feedWidgetHandle:true, feedWidgetStep:20, feedDetailOpacity:96, feedDetailBlur:14, vrmAnalysis:true, tibberAnalysis:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, energyAnim:true, widgetAdaptive:true, widgetAdaptiveAt:100, energyShowSolar:true, energyShowGrid:true, energyShowCost:true, energyShowForecast:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
@@ -276,6 +281,7 @@ function field(it, t){
   const lbl = it.labelOn && (t[it.labelOn[0]] ?? OPTIONAL_DEFAULTS[it.labelOn[0]]) ? it.labelOn[1] : it.label;
   const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
   const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
+  if (it.onlyIf && (t[it.onlyIf[0]] ?? OPTIONAL_DEFAULTS[it.onlyIf[0]]) !== it.onlyIf[1]) return '';
   if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen') return `<label><span class="lbl">${esc(lbl)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
   let ctl;
   switch (it.type) {

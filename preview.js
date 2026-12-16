@@ -9,7 +9,8 @@
 (function () {
 'use strict';
 
-const W = 360, H = 780, ST = 28, NAV = 24, OPEN_Y = 96;
+const W = 360, H = 780, ST = 28, NAV = 24;
+let OPEN_Y = 96;   // app 0.9.71: drawerTopNoBg när lådan saknar bakgrund
 const CATS = [['FAVORITER', 'Favoriter'], ['JOBB', 'Jobb'], ['OVRIGA', 'Övriga']];
 
 // ---------- Teman (theme/Theme.kt) ----------
@@ -212,6 +213,7 @@ function buildModel(){
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
     dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockOpacity: W_('dockOpacity') ?? P.dock_opacity ?? 95, dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
+    drawerBg: W_('drawerBg') ?? true, drawerGradColor: W_('drawerGradColor') || '#000000', drawerGradBottom: W_('drawerGradBottom') ?? 80, drawerGradTop: W_('drawerGradTop') ?? 0, drawerTopNoBg: W_('drawerTopNoBg') ?? 44,
     folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
     folderShape: (W_('folderShape') || 'rundad').toLowerCase(), folderPreview: (W_('folderPreview') || 'fyra').toLowerCase(), folderColumns: W_('folderColumns') ?? null, folderBlurDp: W_('folderBlurDp') ?? P.folder_blur_dp ?? 0,
     notificationDots: W_('notificationDots') ?? P.notification_dots ?? true,
@@ -309,6 +311,11 @@ function theme(){
     T.sheet = ui.dockStyle === 'webb' ? { r:0x16, g:0x16, b:0x17, a:da } : Object.assign({}, T.sheet, { a:da });
     if (ui.dockStyle === 'webb') T.sheetBorder = { r:0x2A, g:0x2A, b:0x2D, a:1 };
   }
+  // App 0.9.71: lådan utan bakgrund = inget kort, ingen kant, ingen glans, bara en toning fäst vid skärmen.
+  T.noBg = ui.drawerBg === false;
+  OPEN_Y = T.noBg ? Math.max(24, Math.min(160, Number(ui.drawerTopNoBg) || 44)) : 96;
+  if (T.noBg) { const gc = hexColor(ui.drawerGradColor || '#000000'), bt = (ui.drawerGradBottom ?? 80) / 100, tp = (ui.drawerGradTop ?? 0) / 100;
+    T.drawerGrad = `linear-gradient(to bottom, ${css(gc, tp)} 0%, ${css(gc, 0)} 28%, ${css(gc, 0)} 38%, ${css(gc, bt)} 100%)`; }
   T.blurPx = T.dockCard ? ui.dockBlurDp : ui.blurDp;
   T.blurOn = ui.blur && T.blurPx > 0;
   T.ts = ui.textScale; T.is = ui.iconScale; T.speed = ui.animationSpeed || 1;
@@ -680,7 +687,7 @@ function renderPage(p, L){
 
 function renderSheet(){
   const m = PV.m, ui = m.ui;
-  const sh = E('div', 'pv-sheet', `height:${H - OPEN_Y}px;background:${sheenBg()}${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;padding-bottom:${NAV}px;box-shadow:0 60px 0 ${css(T.sheet)}`);   // skuggan fyller under kortet när fjädern svänger över
+  const sh = E('div', 'pv-sheet', T.noBg ? `height:${H - OPEN_Y}px;background:transparent;border:0;padding-bottom:${NAV}px` : `height:${H - OPEN_Y}px;background:${sheenBg()}${css(T.sheet)};border:1px solid ${css(T.sheetBorder)};border-bottom:0;border-radius:${T.sheetRadius}px ${T.sheetRadius}px 0 0;padding-bottom:${NAV}px;box-shadow:0 60px 0 ${css(T.sheet)}`);   // skuggan fyller under kortet när fjädern svänger över
   sh.id = 'pvSheet';
   const head = E('div', 'pv-shead'); head.id = 'pvSheetHead';
   head.appendChild(E('div', 'pv-handle', `background:${css(T.text, 0.4)}`));
@@ -884,7 +891,7 @@ function setSheet(y, over){
   if (!sh) return;
   if (PV.sheetY > H - 1) PV.sheetY = H;   // stängd = helt gömd, annars täcker lådan dockans ikoner
   sh.style.display = PV.sheetY < H ? '' : 'none';
-  dim.style.opacity = 0.35 * p;
+  if (T.noBg) { dim.style.background = T.drawerGrad; dim.style.opacity = p; } else { dim.style.background = ''; dim.style.opacity = 0.35 * p; }
   const a = ui.swipeAnimation;
   if (a === 'TONA') { sh.style.transform = `translateY(${OPEN_Y}px)`; sh.style.opacity = p; }
   else if (a === 'SKALA') { sh.style.transform = `translateY(${OPEN_Y}px) scale(${0.9 + 0.1 * p})`; sh.style.opacity = p; }
@@ -2106,6 +2113,10 @@ function renderPanel(){
     ['lada', 'Låda', `
       <label class="full"><span class="lbl">Färg</span>${swatches('drawerColor', [[null,'Temats'],['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']], ui.drawerColor, 'conic-gradient(#0D4A5A,#16181A,#0D4A5A)', '#0E1E24')}</label>
       ${orange('drawerTransparency', 'Egen genomskinlighet', ui.drawerTransparency, ui.transparency, 'som korten', 0, 100, ' %')}
+      <label class="full">${chk('drawerBg', 'Bakgrund på lådan', ui.drawerBg)}</label>
+      ${ui.drawerBg ? '' : `<label class="full"><span class="lbl">Toningens färg</span>${swatches('drawerGradColor', [['#000000','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']], ui.drawerGradColor, '#000', '#000')}</label>
+      ${rng('drawerGradBottom', 'Toning i botten', ui.drawerGradBottom, 0, 100, ' %')}${rng('drawerGradTop', 'Toning upptill', ui.drawerGradTop, 0, 100, ' %')}
+      ${rng('drawerTopNoBg', 'Lådans överkant', ui.drawerTopNoBg, 24, 160, ' dp')}`}
       ${dockCard ? '' : rng('blurDp', 'Oskärpa bakom lådan', ui.blurDp, 0, 40, ' dp')}
       <label><span class="lbl">Kolumner × rader</span><div class="row">${num('drawerCols', ui.drawerCols, 3, 6)} × ${num('drawerRows', ui.drawerRows, 4, 8)}</div></label>
       <label>${chk('drawerLabels', 'Visa appnamn', ui.drawerLabels)}</label>
