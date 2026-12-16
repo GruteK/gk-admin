@@ -310,3 +310,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-feed-wedit { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
 .pv-feed-wedit > span:first-child { align-self:flex-end; }
 .pv-feed-add { text-align:center; padding:10px; color:#C8C8CC; }
+/* App 0.9.67: analyswidgetar */
+.pv-anw { height:100%; padding:10px 12px; box-sizing:border-box; overflow:hidden; border-radius:inherit; }
+.pv-anw .pv-an-pts { gap:2px; }
