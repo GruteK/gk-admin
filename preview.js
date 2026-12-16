@@ -2435,7 +2435,7 @@ function ensureDom(){
   const sec = document.querySelector('section[data-view="preview"]'); if (!sec) return false;
   if (sec.dataset.built) return true;
   sec.dataset.built = '1';
-  sec.innerHTML = `<div class="pagehead"><h1>Förhandsvisning</h1></div>
+  sec.innerHTML = `<div class="pagehead"><h1>Betatest</h1></div>
     <div class="pv-wrap">
       <div class="pv-slot" id="pvHomeSlot"><div class="pv-stage" id="pvStage">
         <div class="pv-device"><div class="pv-clip" id="pvClip"><div class="pv-screen" id="pvScreen"></div></div></div>
@@ -2469,7 +2469,7 @@ async function loadBackup(id){
 }
 
 const LIVE_VIEWS = ['preview', 'mobil', 'utseende'];
-/** Telefonen flyttas till vyn som visas: Förhandsvisning, eller bredvid Mobilinställningar och Utseende. */
+/** Telefonen flyttas till vyn som visas: Betatest, eller bredvid Mobilinställningar och Utseende. */
 function mountStage(){
   const stage = document.getElementById('pvStage'); if (!stage) return;
   let slot;

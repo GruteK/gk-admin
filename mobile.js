@@ -251,7 +251,7 @@ const OPTIONAL_DEFAULTS = { chargeInfo:true, chargeInfoAmps:true, chargeInfoWatt
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
-// Niklas 2026-12-13: en stor ruta med en flik per kategori (samma som appens inställningar och Förhandsvisningen).
+// Niklas 2026-12-13: en stor ruta med en flik per kategori (samma som appens inställningar och Betatest).
 let TAB = 'tema';
 window.mobTab = t => { const old = TABS.find(x => x[0] === t); TAB = old ? old[2][0] : (GROUPS.some(g => g.id === t) ? t : 'tema'); renderMobile(); };
 let MOB = '';   // '' = alla telefoner, annars telefonens id
@@ -394,7 +394,7 @@ function renderMobile(){
     // Bakgrundsbild och bilderna i Drive (från den gamla Utseende-sidan) hamnar här, så allt finns på ett ställe.
     ['wallpaper', 'thumbs'].forEach(id => { const el = document.getElementById(id); const card = el && el.closest('.card'); if (card) document.getElementById('mobWall').appendChild(card); });
   }
-  const top = `<div class="pagehead"><h1>Utseende och inställningar</h1><button class="pill" onclick="go('preview')">Prova i förhandsvisningen →</button></div>${scope}${head}
+  const top = `<div class="pagehead"><h1>Utseende och inställningar</h1><button class="pill" onclick="go('preview')">Öppna Betatest →</button></div>${scope}${head}
     <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns under fliken Bakgrund. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
   document.getElementById('mobTop').innerHTML = top;
   document.getElementById('mobBody').innerHTML = body;
