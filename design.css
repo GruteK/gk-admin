@@ -19,7 +19,7 @@ svg.li { width:16px; height:16px; display:block; }
   background:var(--card); border:1px solid var(--line); border-right:0; border-radius:25px 0 0 25px; box-shadow:var(--skugga);
   backdrop-filter:none; }
 .top .logo { font-size:15px; font-weight:700; letter-spacing:.02em; margin-right:20px; }
-.top .logo span { color:var(--muted); font-weight:500; }
+
 nav { flex:0 1 auto; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; align-items:center; }
 nav::-webkit-scrollbar { display:none; }
 nav a { font:600 11.5px/1 Inter, system-ui, sans-serif; letter-spacing:1.6px; text-transform:uppercase; color:var(--muted);
@@ -39,13 +39,13 @@ nav a:hover { color:#e8e8e8; }
 .navmenu .exti svg.li { width:13px; height:13px; }
 .navmenu .vipbox { margin:6px 8px; }
 
-/* Logga i skrivstil (Damion som SVG, samma som Savidden Hub). All annan text är Inter. */
+/* Loggan GK Launcher (den egna, i Inter) på samma plats som Bonway i Fordonshantering och skrivstilsloggan i Savidden Hub. */
 .logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 30px -14px -6px; cursor:pointer; display:flex; align-items:center; }
-.logga img { display:block; height:46px; width:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.5)); transition:filter .2s; }
-.logga:hover img { filter:drop-shadow(0 0 10px rgba(255,255,255,.25)); }
+.logga .logo { display:block; font:800 30px/1 Inter, system-ui, sans-serif; letter-spacing:-.02em; color:#fff; white-space:nowrap; text-shadow:0 4px 10px rgba(0,0,0,.5); margin:0; transition:text-shadow .2s; }
+.logga .logo span { color:var(--acc); font-weight:800; }
+.logga:hover .logo { text-shadow:0 0 10px rgba(255,255,255,.25); }
 .logga:focus-visible { outline:2px solid var(--gron); outline-offset:4px; border-radius:8px; }
-.login-logga { margin:0 0 22px; text-align:center; } .login-logga img { height:48px; width:auto; max-width:100%; }
-@media (max-width:1150px) { .logga { margin-right:18px; } .logga img { height:34px; } }
+@media (max-width:1150px) { .logga { margin-right:18px; } .logga .logo { font-size:22px; } }
 @media (max-width:1500px) { nav a + a::before { margin:0 13px; } .logga { margin-right:20px; } }
 @media (max-width:1250px) { nav a + a::before { margin:0 9px; } nav a { letter-spacing:1.2px; } }
 
@@ -85,7 +85,7 @@ button:hover { background:#1c1c1c; border-color:#3a3a3a; }
 .toast.ok, .ver.new { color:var(--gron); }
 
 /* Inloggning och uppstart: samma kort */
-#login .logo span, #boot .logo span { color:var(--muted); font-weight:500; }
+
 
 @media (max-width:900px){ .top .logo { display:none; } nav a + a::before { margin:0 12px; } }
 @media (max-width:720px){
