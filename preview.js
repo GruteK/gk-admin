@@ -186,7 +186,7 @@ function buildModel(){
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
-    energyAnim: W_('energyAnim') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
+    energyAnim: W_('energyAnim') ?? true, elTipHours: Number(W_('elTipHours') ?? 3), elTipAvoid: W_('elTipAvoid') ?? true, elTipBattery: W_('elTipBattery') ?? true, elTipAnim: W_('elTipAnim') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
     recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
@@ -273,9 +273,9 @@ function buildModel(){
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
   // Previewn: "Visa exempel" lägger sol- och elpriswidgeten på en extra sida (sparas aldrig).
-  if (PV.energyDemo && !widgets.some(w => w.kind === 'solar' || w.kind === 'tibber' || w.kind === 'energy' || /analysis$/.test(w.kind || ''))) {
+  if (PV.energyDemo && !widgets.some(w => w.kind === 'solar' || w.kind === 'tibber' || w.kind === 'energy' || w.kind === 'eltips' || /analysis$/.test(w.kind || ''))) {
     const pg = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
-    widgets.push({ id:'demo-solar', kind:'solar', x:0, y:0, w:4, h:2, page:pg, demo:true }, { id:'demo-tibber', kind:'tibber', x:0, y:2.25, w:4, h:2, page:pg, demo:true }, { id:'demo-energy', kind:'energy', x:0, y:0, w:4, h:2.25, page:pg + 1, demo:true }, { id:'demo-vrman', kind:'vrmanalysis', x:0, y:0, w:4, h:2.75, page:pg + 2, demo:true }, { id:'demo-tibman', kind:'tibberanalysis', x:0, y:0, w:4, h:2.75, page:pg + 3, demo:true });
+    widgets.push({ id:'demo-solar', kind:'solar', x:0, y:0, w:4, h:2, page:pg, demo:true }, { id:'demo-tibber', kind:'tibber', x:0, y:2.25, w:4, h:2, page:pg, demo:true }, { id:'demo-energy', kind:'energy', x:0, y:0, w:4, h:2.25, page:pg + 1, demo:true }, { id:'demo-vrman', kind:'vrmanalysis', x:0, y:0, w:4, h:2.75, page:pg + 2, demo:true }, { id:'demo-tibman', kind:'tibberanalysis', x:0, y:0, w:4, h:2.75, page:pg + 3, demo:true }, { id:'demo-eltips', kind:'eltips', x:0, y:0, w:4, h:1.75, page:pg + 4, demo:true }, { id:'demo-eltips2', kind:'eltips', x:0, y:1.9, w:4, h:3.1, page:pg + 4, demo:true });
   }
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
@@ -538,6 +538,7 @@ function makeWidget(w, L){
     if (w.kind === 'solar') { el.dataset.kind = 'solar'; el.innerHTML = solarHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'vrmanalysis' || w.kind === 'tibberanalysis') { el.dataset.kind = w.kind; el.innerHTML = analysisWidgetHtml(w.kind, hpx); return el; }
     if (w.kind === 'energy') { el.dataset.kind = 'energy'; el.innerHTML = energyHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); if (PV.m.ui.energyAnim) countUp(el); return el; }
+    if (w.kind === 'eltips') { el.dataset.kind = 'eltips'; el.innerHTML = eltipsHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'tibber') { el.dataset.kind = 'tibber'; el.innerHTML = tibberHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'weather') {
       el.classList.add('pv-weather'); el.dataset.kind = 'weather';
@@ -548,7 +549,7 @@ function makeWidget(w, L){
       : `<div class="t" style="font-size:${13*T.ts}px">Widget</div><div class="s" style="font-size:${11*T.ts}px">${String(w.w).replace('.', ',')} × ${String(w.h).replace('.', ',')} rutor · visas på telefonen</div>`;
     return el;
 }
-const ADAPT_BASE = { clock:150, weather:110, solar:180, tibber:160, energy:210 };
+const ADAPT_BASE = { clock:150, weather:110, solar:180, tibber:160, energy:210, eltips:170 };
 function adaptBase(kind, hpx){
   const ui = PV.m.ui, b = ADAPT_BASE[kind]; if (!ui.widgetAdaptive || !b) return 0;
   const base = b * ui.widgetAdaptiveAt / 100; return hpx >= base + 70 ? base : 0;
@@ -564,6 +565,7 @@ function adaptWidget(el, w, wpx, hpx, base){
       extra = `<div class="pv-xt">Solel senaste 5 dagarna</div>${bars([11.2, 6.4, 13.8, 9.1, 14.2], '#FFC94D', days5)}${row('Snitt', '10,9 kWh')}${row('Bästa dag', 'sön 13,8 kWh')}${row('Totalt', '54,7 kWh')}${row('Förbrukat · nät · batteri', '71 · 18 · 22 kWh')}`; break;
     case 'tibber': main = tibberHtml(wpx, base);
       extra = `<div class="pv-xt">I morgon per timme</div>${bars(Array.from({ length:24 }, (_, h) => 40 + 30 * Math.sin((h - 8) / 24 * 6.28) + 15 * Math.exp(-Math.pow(h - 18, 2) / 4)), acc)}${row('December', '212 kWh · 198 kr')}${row('Prognos', '1 850 kr')}`; break;
+    case 'eltips': main = eltipsHtml(wpx, base); extra = eltipsExtra(); break;
     case 'energy': main = energyHtml(wpx, base);
       extra = `${row('Bästa soldag', '13 dec · 15,1 kWh')}${row('Mest köpt', '3 dec · 24 kWh')}${row('Dyraste dag', '7 dec · 61 kr')}${row('Snitt per dag', '17,8 kWh · 52 kr')}`; break;
     case 'weather': main = `<div class="pv-wmain">${weatherHtml()}</div>`;
@@ -1514,6 +1516,50 @@ function tibberHtml(w, h){
     <div class="pv-bars" style="height:${bh}px">${q.map((v, i) => `<i class="${i === cur && ui.tibberAnim ? 'now pulse' : i === cur ? 'now' : ''}" style="height:${(8 + 92 * (v - mn) / (mx - mn)).toFixed(1)}%;background:${col(v)};opacity:${i < cur ? 0.45 : 1};${ui.tibberAnim ? `animation-delay:${(i * 6)}ms` : 'animation:none'}"></i>`).join('')}</div>
     <div style="display:flex;justify-content:space-between;font-size:${9 * T.ts}px;opacity:.5"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>`;
 }
+// App 0.9.72: Bästa eltider (kind "eltips"): billigaste N-timmarsfönstret idag och i morgon i grönt, dyraste att undvika i rött,
+// tidslinje med en stapel per timme steglöst grön → röd, bästa fönstret vit ram, passerade timmar nedtonade, vit prick = nu.
+// Före ca 13:00 finns inga priser för i morgon. Stor widget: tre billigaste fönstren per dag + batteritips från Victron.
+const ELT_GREEN = '#39E58C', ELT_RED = '#FF5A5A';
+function eltPrices(day){
+  return Array.from({ length:24 }, (_, h) => Math.round(52 + 28 * Math.sin((h - 9 + day * 1.3) / 24 * Math.PI * 2) + 26 * Math.exp(-Math.pow(h - 18, 2) / 4) + 15 * Math.exp(-Math.pow(h - 8, 2) / 3) - day * 6 * Math.exp(-Math.pow(h - 3, 2) / 6) + 3 * Math.sin(h * 1.9 + day)));
+}
+function eltWindows(p, n, from){
+  const out = []; for (let s = from || 0; s + n <= 24; s++) out.push({ s, e:s + n, avg: p.slice(s, s + n).reduce((a, x) => a + x, 0) / n });
+  return out;
+}
+function eltPick(p, n, k, from){   // k billigaste fönster som inte överlappar
+  const all = eltWindows(p, n, from).sort((a, b) => a.avg - b.avg), got = [];
+  all.forEach(w => { if (got.length < k && !got.some(g => w.s < g.e && g.s < w.e)) got.push(w); });
+  return got;
+}
+const eltH = x => String(x % 24).padStart(2, '0');
+function eltDays(){
+  const n = Math.max(1, Math.min(6, PV.m.ui.elTipHours || 3)), now = new Date(), hr = now.getHours();
+  const tom = hr >= 13 || PV.eltTomorrow;
+  return [{ lbl:'Idag', p:eltPrices(0), now:hr, n }, { lbl:'I morgon', p:tom ? eltPrices(1) : null, now:-1, n }];
+}
+function eltipsHtml(w, h){
+  const ui = PV.m.ui, anim = ui.elTipAnim, k = T.ts, days = eltDays(), n = days[0].n;
+  const tl = Math.max(10, Math.min(26, (h - 40 * k) / 2 - 30 * k));
+  const row = (d, di) => {
+    if (!d.p) return `<div class="pv-elt-row"><div class="pv-elt-l"><span style="opacity:.75">${d.lbl}</span><span style="opacity:.55">Priserna kommer ca 13:00</span></div></div>`;
+    const best = eltPick(d.p, n, 1)[0], worst = eltWindows(d.p, n).sort((a, b) => b.avg - a.avg)[0];
+    const mn = Math.min(...d.p), mx = Math.max(...d.p);
+    const bars = d.p.map((v, i) => { const f = (v - mn) / Math.max(1, mx - mn); return `<i style="height:${(30 + 70 * f).toFixed(0)}%;background:hsl(${(120 * (1 - f)).toFixed(0)},78%,55%);opacity:${d.now >= 0 && i < d.now ? 0.3 : 1};${anim ? `animation-delay:${di * 120 + i * 12}ms` : 'animation:none'}"></i>`; }).join('');
+    return `<div class="pv-elt-row${anim ? ' anim' : ''}" style="animation-delay:${di * 140}ms"><div class="pv-elt-l"><span><span style="opacity:.75">${d.lbl}</span> <b style="color:${ELT_GREEN}">${eltH(best.s)}–${eltH(best.e)}</b> <span style="opacity:.7">${nf(best.avg)} öre</span></span>${ui.elTipAvoid ? `<span style="color:${ELT_RED}">undvik ${eltH(worst.s)}–${eltH(worst.e)}</span>` : ''}</div>
+      <div class="pv-elt-tl" style="height:${tl}px"><div class="pv-elt-bars${anim ? '' : ' still'}">${bars}</div><b class="pv-elt-best${anim ? ' glow' : ''}" style="left:${best.s / 24 * 100}%;width:${n / 24 * 100}%"></b>${d.now >= 0 ? `<u class="pv-elt-now${anim ? ' pulse' : ''}" style="left:${(d.now + new Date().getMinutes() / 60) / 24 * 100}%"></u>` : ''}</div></div>`;
+  };
+  return `<div class="pv-elt" style="color:${css(T.text)};font-size:${11 * k}px"><div class="pv-elt-h"><span style="font-size:${14 * k}px;font-weight:600">Bästa tider för el</span><span style="opacity:.6">${n} h i följd</span></div>${days.map(row).join('')}</div>`;
+}
+function eltipsExtra(){
+  const ui = PV.m.ui, days = eltDays(), n = days[0].n;
+  const r = (a, b) => `<div class="pv-xr"><span>${a}</span><b>${b}</b></div>`;
+  let out = '';
+  days.forEach(d => { out += r(d.lbl + ' · 3 billigaste', d.p ? eltPick(d.p, n, 3).map(x => `<span style="color:${ELT_GREEN}">${eltH(x.s)}–${eltH(x.e)}</span> ${nf(x.avg)}`).join(' · ') : 'ca 13:00'); });
+  if (ui.elTipBattery) { const b = ENERGY.battery, best = eltPick(days[0].p, n, 1)[0];
+    out += `<div class="pv-elt-bat" style="margin-top:2px">🔋 ${b > 60 ? `Batteriet ${b} %: kör på batteriet nu, ladda ${eltH(best.s)}–${eltH(best.e)}.` : `Batteriet ${b} %: ladda billigt ${eltH(best.s)}–${eltH(best.e)}.`}</div>`; }
+  return out;
+}
 // App 0.9.65: Månadsanalys (kind "energy"): KPI:er, en stapel per dag (sol + köpt staplat), kommande dagar skuggade
 // med snittförbrukningen, kostnadslinje i accent, dagens stapel pulserar. Påhittade siffror.
 const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
@@ -1653,7 +1699,7 @@ function feedWidgetItems(){
   if (!PV.feedW || PV.feedWSig !== sig) {
     PV.feedWSig = sig;
     PV.feedW = [!ui.feedVrmGroup && { kind:'vrmanalysis', h:250, half:false }, !ui.feedTibberGroup && { kind:'tibberanalysis', h:250, half:false },
-      { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }].filter(Boolean);
+      { kind:'eltips', h:180, half:false }, { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }].filter(Boolean);
   }
   return PV.feedW;
 }
@@ -1661,6 +1707,7 @@ function feedWidgetHtml(it, w){
   const h = it.h;
   if (/analysis$/.test(it.kind)) return analysisWidgetHtml(it.kind, h);
   if (it.kind === 'tibber') return tibberHtml(w, h);
+  if (it.kind === 'eltips') return eltipsHtml(w, h);
   if (it.kind === 'solar') return solarHtml(w, h);
   return `<div class="pv-clock" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${css(T.text)}"><div style="font-size:${Math.min(h * 0.4, w * 0.3)}px;font-weight:300">${new Date().toTimeString().slice(0, 5)}</div></div>`;
 }
@@ -2139,6 +2186,9 @@ function renderPanel(){
       <label>${chk('solarAnim', 'Animation', ui.solarAnim)}</label><label>${chk('solarShowMax', 'Visa max W', ui.solarShowMax)}</label><label>${chk('solarShowGrid', 'Visa från nätet', ui.solarShowGrid)}</label><label>${chk('solarShowUsage', 'Visa förbrukat', ui.solarShowUsage)}</label>
       <div class="full pv-sub">Elpriswidget</div>
       <label>${chk('tibberAnim', 'Animation', ui.tibberAnim)}</label>
+      <div class="full pv-sub">Bästa eltider</div>
+      ${rng('elTipHours', 'Fönstrets längd', ui.elTipHours, 1, 6, ' h')}<label>${chk('elTipAvoid', 'Visa tider att undvika', ui.elTipAvoid)}</label><label>${chk('elTipBattery', 'Batteritips från Victron', ui.elTipBattery)}</label><label>${chk('elTipAnim', 'Animationer', ui.elTipAnim)}</label>
+      <label class="full">${chk('eltTomorrowDemo', 'Previewn: visa morgondagens priser (som efter 13:00)', !!PV.eltTomorrow)}</label>
       <div class="full pv-sub">Månadsanalys</div>
       <label>${chk('energyAnim', 'Animationer', ui.energyAnim)}</label><label>${chk('energyShowSolar', 'Visa solel', ui.energyShowSolar)}</label><label>${chk('energyShowGrid', 'Visa köpt el', ui.energyShowGrid)}</label><label>${chk('energyShowCost', 'Kostnadslinje', ui.energyShowCost)}</label><label>${chk('energyShowForecast', 'Prognos för månaden', ui.energyShowForecast)}</label>
       <label class="full"><button class="pill" onclick="pvEnergyDemo(${!PV.energyDemo})">${PV.energyDemo ? 'Dölj exemplen' : 'Visa energiwidgetarna på extra sidor'}</button></label>
@@ -2240,9 +2290,10 @@ async function refreshBuild(){
 
 // Globala funktioner som panelens HTML anropar.
 window.pvTry = (k, v, live) => {
+  if (k === 'eltTomorrowDemo') { PV.eltTomorrow = !!v; renderAll(); renderPanel(); return; }
   PV.shownOnly.delete(k);   // ändrar man själv värdet efter ett temabyte skickas det
   if (k === 'accent' && v === null) v = null;
-  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'feedColumns'].includes(k)) v = Number(v);
+  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'feedColumns', 'elTipHours'].includes(k)) v = Number(v);
   if (v === PV.m.baseUi[k]) { delete PV.tryUi[k]; } else PV.tryUi[k] = v;
   PV.m.ui = Object.assign({}, PV.m.baseUi, PV.tryUi);
   renderAll();
