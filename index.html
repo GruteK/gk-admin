@@ -202,11 +202,11 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-16.13">
-<link rel="stylesheet" href="kort.css?v=2026-12-16.13">
-<link rel="stylesheet" href="design.css?v=2026-12-16.13">
-<script src="kort.js?v=2026-12-16.13"></script>
-<script src="icons.js?v=2026-12-16.13"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-16.14">
+<link rel="stylesheet" href="kort.css?v=2026-12-16.14">
+<link rel="stylesheet" href="design.css?v=2026-12-16.14">
+<script src="kort.js?v=2026-12-16.14"></script>
+<script src="icons.js?v=2026-12-16.14"></script>
 </head>
 <body>
 
@@ -236,7 +236,6 @@
       <a data-v="oversikt" class="on">Översikt</a>
       <a data-v="mobil">Utseende</a>
       <a data-grp="look">Appar <span class="caret">▾</span></a>
-      <a data-v="preview">Förhandsvisning</a>
       <a data-v="enheter">Enheter</a>
       <a data-grp="energi">Energi <span class="caret">▾</span></a>
       <a data-grp="backup">Backup <span class="caret">▾</span></a>
@@ -256,6 +255,7 @@
     </div>
     <div class="navmenu hidden" data-menu="settings">
       <a data-v="installningar">Allmänt</a>
+      <a data-v="preview">Betatest</a>
       <a data-v="versioner">Versioner</a>
       <a data-v="logg">Logg</a>
       <a data-v="koppling">Koppling</a>
@@ -443,7 +443,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-16.13';
+const PAGE_VERSION = '2026-12-16.14';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1362,8 +1362,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-16.13"></script>
-<script src="mobile.js?v=2026-12-16.13"></script>
-<script src="preview.js?v=2026-12-16.13"></script>
+<script src="energy.js?v=2026-12-16.14"></script>
+<script src="mobile.js?v=2026-12-16.14"></script>
+<script src="preview.js?v=2026-12-16.14"></script>
 </body>
 </html>
