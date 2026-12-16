@@ -40,13 +40,13 @@ nav a:hover { color:#e8e8e8; }
 .navmenu .vipbox { margin:6px 8px; }
 
 /* Loggan GK Launcher (den egna, i Inter) på samma plats som Bonway i Fordonshantering och skrivstilsloggan i Savidden Hub. */
-.logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 30px -14px -6px; cursor:pointer; display:flex; align-items:center; }
+.logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 14px -14px 8px; cursor:pointer; display:flex; align-items:center; }
 .logga .logo { display:block; font:800 30px/1 Inter, system-ui, sans-serif; letter-spacing:-.02em; color:#fff; white-space:nowrap; text-shadow:0 4px 10px rgba(0,0,0,.5); margin:0; transition:text-shadow .2s; }
 .logga .logo span { color:var(--acc); font-weight:800; }
 .logga:hover .logo { text-shadow:0 0 10px rgba(255,255,255,.25); }
 .logga:focus-visible { outline:2px solid var(--gron); outline-offset:4px; border-radius:8px; }
-@media (max-width:1150px) { .logga { margin-right:18px; } .logga .logo { font-size:22px; } }
-@media (max-width:1500px) { nav a + a::before { margin:0 13px; } .logga { margin-right:20px; } }
+@media (max-width:1150px) { .logga { margin-right:8px; } .logga .logo { font-size:22px; } }
+@media (max-width:1500px) { nav a + a::before { margin:0 13px; } }
 @media (max-width:1250px) { nav a + a::before { margin:0 9px; } nav a { letter-spacing:1.2px; } }
 
 /* Avdelning: samma som Savidden Hubs toppmeny (web/styles.css, "Avdelning") */
