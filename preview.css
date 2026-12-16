@@ -339,3 +339,21 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-fw-handle.drag .pv-fw-lbl { opacity:1; }
 .pv-fw-btns { display:flex; flex-wrap:wrap; gap:4px; }
 .pv-fwb { padding:3px 8px; border-radius:999px; color:#DADADF; cursor:pointer; user-select:none; }
+/* App 0.9.72: Bästa eltider (kind eltips) */
+.pv-elt { display:flex; flex-direction:column; gap:8px; height:100%; padding:10px 12px; box-sizing:border-box; justify-content:space-between; }
+.pv-elt-h { display:flex; justify-content:space-between; align-items:baseline; }
+.pv-elt-row { display:flex; flex-direction:column; gap:5px; }
+.pv-elt-row.anim { animation: pvEltIn .5s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes pvEltIn { from { opacity:0; transform:translateY(6px); } }
+.pv-elt-l { display:flex; justify-content:space-between; gap:8px; white-space:nowrap; }
+.pv-elt-tl { position:relative; }
+.pv-elt-bars { display:flex; align-items:flex-end; gap:1.5px; height:100%; }
+.pv-elt-bars i { flex:1; border-radius:1.5px; transform-origin:bottom; animation: pvBar .45s cubic-bezier(.2,0,0,1) both; }
+.pv-elt-bars.still i { animation:none; }
+.pv-elt-best { position:absolute; top:-3px; bottom:-3px; border:1.5px solid #fff; border-radius:4px; box-sizing:border-box; }
+.pv-elt-best.glow { animation: pvEltGlow 2.4s ease-in-out .6s infinite; }
+@keyframes pvEltGlow { 50% { box-shadow:0 0 8px rgba(57,229,140,.8); } }
+.pv-elt-now { position:absolute; top:50%; width:6px; height:6px; margin:-3px 0 0 -3px; border-radius:50%; background:#fff; box-shadow:0 0 4px #000; }
+.pv-elt-now.pulse { animation: pvEltDot 1.6s ease-in-out infinite; }
+@keyframes pvEltDot { 50% { box-shadow:0 0 0 4px rgba(255,255,255,.25); } }
+.pv-elt-bat { margin-top:6px; line-height:1.35; opacity:.85; }
