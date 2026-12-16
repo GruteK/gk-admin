@@ -202,9 +202,11 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-16.12">
-<link rel="stylesheet" href="design.css?v=2026-12-16.12">
-<script src="icons.js?v=2026-12-16.12"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-16.13">
+<link rel="stylesheet" href="kort.css?v=2026-12-16.13">
+<link rel="stylesheet" href="design.css?v=2026-12-16.13">
+<script src="kort.js?v=2026-12-16.13"></script>
+<script src="icons.js?v=2026-12-16.13"></script>
 </head>
 <body>
 
@@ -281,16 +283,14 @@
   <main>
     <section data-view="oversikt">
       <h1>Översikt</h1>
-      <div class="grid2">
-        <div class="card"><h2><span class="ic">▦</span>Appar per flik</h2><div id="ovTabs"></div>
-          <div style="margin-top:16px"><button class="pill" onclick="go('appar')">Öppna appar</button></div></div>
-        <div class="card"><h2><span class="ic">📱</span>Telefoner</h2><div id="ovPhones"></div>
-          <div style="margin-top:16px"><button class="pill" onclick="go('enheter')">Öppna enheter</button></div></div>
-      </div>
-      <div class="grid2">
-        <div class="card"><h2><span class="ic">▣</span>Mappar</h2><div id="ovFolders"></div></div>
-        <div class="card"><h2><span class="ic">⚠</span>Senaste fel</h2><div id="ovLog"></div>
-          <div class="row" style="margin-top:16px"><button class="pill" onclick="go('logg')">Öppna loggen</button><button class="pill" id="ovLogClear" onclick="clearOvLog()">Rensa</button></div></div>
+      <div class="rut" id="ovRut">
+        <article class="kort" data-id="flikar" data-w="2" data-h="a" data-ikon="tabell"><h2>Appar per flik</h2><div id="ovTabs"></div>
+          <div><button class="pill" onclick="go('appar')">Öppna appar</button></div></article>
+        <article class="kort" data-id="telefoner" data-w="2" data-h="a" data-ikon="telefon"><h2>Telefoner</h2><div id="ovPhones"></div>
+          <div><button class="pill" onclick="go('enheter')">Öppna enheter</button></div></article>
+        <article class="kort" data-id="mappar" data-w="2" data-h="a" data-ikon="lista"><h2>Mappar</h2><div id="ovFolders"></div></article>
+        <article class="kort" data-id="fel" data-w="2" data-h="a" data-ikon="klocka"><h2>Senaste fel</h2><div id="ovLog"></div>
+          <div class="row"><button class="pill" onclick="go('logg')">Öppna loggen</button><button class="pill" id="ovLogClear" onclick="clearOvLog()">Rensa</button></div></article>
       </div>
     </section>
 
@@ -443,7 +443,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-16.12';
+const PAGE_VERSION = '2026-12-16.13';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -716,6 +716,7 @@ function toggleNavMenu(e){
 document.querySelectorAll('#nav a[data-v], .navmenu a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v));
 document.querySelectorAll('#nav a[data-grp], #deptBtn, #moreBtn').forEach(a => a.onclick = toggleNavMenu);
 if (window.fixIcons) fixIcons();
+if (window.HubKort) HubKort.init('gk-oversikt', document.getElementById('ovRut'));
 document.addEventListener('click', e => { if (!e.target.closest('.navmenu')) closeNavMenu(); });
 let NAV_OPENED = 0;
 addEventListener('scroll', () => { if (Date.now() - NAV_OPENED > 400) closeNavMenu(); }, true); addEventListener('resize', closeNavMenu);
@@ -1361,8 +1362,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-16.12"></script>
-<script src="mobile.js?v=2026-12-16.12"></script>
-<script src="preview.js?v=2026-12-16.12"></script>
+<script src="energy.js?v=2026-12-16.13"></script>
+<script src="mobile.js?v=2026-12-16.13"></script>
+<script src="preview.js?v=2026-12-16.13"></script>
 </body>
 </html>
