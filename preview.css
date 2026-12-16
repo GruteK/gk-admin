@@ -313,3 +313,17 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 /* App 0.9.67: analyswidgetar */
 .pv-anw { height:100%; padding:10px 12px; box-sizing:border-box; overflow:hidden; border-radius:inherit; }
 .pv-anw .pv-an-pts { gap:2px; }
+/* App 0.9.69: mer innehåll i större widgetar */
+.pv-widget:has(.pv-extra) { display:flex; flex-direction:column; overflow:hidden; }
+.pv-amain { flex:none; position:relative; }
+.pv-extra { flex:1; min-height:0; overflow:hidden; padding:6px 12px 8px; display:flex; flex-direction:column; gap:3px; }
+.pv-xr { display:flex; justify-content:space-between; gap:8px; }
+.pv-xr span, .pv-xt, .pv-xbars small, .pv-xdays small { color:var(--sec); }
+.pv-xbars { display:flex; align-items:flex-end; gap:3px; height:46px; margin:2px 0 4px; }
+.pv-xbars > div { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; }
+.pv-xbars i { width:100%; border-radius:2px 2px 0 0; display:block; }
+.pv-xbars small { font-size:.8em; line-height:1; }
+.pv-xdays { display:flex; justify-content:space-between; margin-top:4px; }
+.pv-xdays > div { display:flex; flex-direction:column; align-items:center; gap:1px; }
+.pv-clock .pv-extra { border-top:0 !important; text-align:center; }
+.pv-xclock { opacity:.75; }
