@@ -40,14 +40,14 @@ nav a:hover { color:#e8e8e8; }
 .navmenu .vipbox { margin:6px 8px; }
 
 /* Loggan GK Launcher (den egna, i Inter) på samma plats som Bonway i Fordonshantering och skrivstilsloggan i Savidden Hub. */
-.logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 14px -14px 8px; cursor:pointer; display:flex; align-items:center; }
+.logga { all:unset; box-sizing:border-box; position:relative; z-index:2; flex:0 0 auto; align-self:center; margin:-14px 30px -14px -6px; cursor:pointer; display:flex; align-items:center; }
 .logga .logo { display:block; font:800 30px/1 Inter, system-ui, sans-serif; letter-spacing:-.02em; color:#fff; white-space:nowrap; text-shadow:0 4px 10px rgba(0,0,0,.5); margin:0; transition:text-shadow .2s; }
 .logga .logo span { color:var(--acc); font-weight:800; }
 .logga:hover .logo { text-shadow:0 0 10px rgba(255,255,255,.25); }
 .logga:focus-visible { outline:2px solid var(--gron); outline-offset:4px; border-radius:8px; }
-@media (max-width:1150px) { .logga { margin-right:8px; } .logga .logo { font-size:22px; } }
-@media (max-width:1500px) { nav a + a::before { margin:0 13px; } }
-@media (max-width:1250px) { nav a + a::before { margin:0 9px; } nav a { letter-spacing:1.2px; } }
+@media (max-width:1150px) { .logga { margin-right:18px; } .logga .logo { font-size:22px; } }
+@media (max-width:1500px) { nav a + a::before { margin:0 9px; } nav a { letter-spacing:1.2px; } }
+@media (max-width:1250px) { nav a + a::before { margin:0 6px; } nav a { letter-spacing:.8px; } }
 
 /* Avdelning: samma som Savidden Hubs toppmeny (web/styles.css, "Avdelning") */
 .avdgrupp { position:relative; display:flex; align-items:center; height:100%; margin-right:6px; }
@@ -100,3 +100,12 @@ button:hover { background:#1c1c1c; border-color:#3a3a3a; }
   nav { order:0; flex:1 1 auto; }
   .kpis { margin:14px 10px 0; }
 }
+
+/* Menyn indragen som i Savidden Hub och Fordonshantering: listen börjar ca 208 px in (88 px mellan 901 och 1150 px),
+   loggan längst till vänster i listen. Innehållet får samma luft: min(219px, max(28px, (100% - 1280px) / 2)). */
+@media (min-width:901px) {
+  .top { margin-left:126px; }
+  main { max-width:none; padding-left:min(219px, max(28px, calc((100% - 1280px) / 2))); padding-right:min(219px, max(28px, calc((100% - 1280px) / 2))); }
+  .kpis { margin-left:min(219px, max(28px, calc((100% - 1280px) / 2))); margin-right:min(219px, max(28px, calc((100% - 1280px) / 2))); }
+}
+@media (min-width:901px) and (max-width:1150px) { .top { margin-left:6px; } }
