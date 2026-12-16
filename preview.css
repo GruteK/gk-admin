@@ -305,3 +305,8 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section[data-view=
 .pv-month-ch svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
 .pv-month-ch svg:has(.draw) { animation: pvDraw 1.2s .3s ease-out both; }
 @keyframes pvDraw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* App 0.9.66: SMHI-varning och widgetar i flödet */
+.pv-feed-widget > * { height:100%; }
+.pv-feed-wedit { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.pv-feed-wedit > span:first-child { align-self:flex-end; }
+.pv-feed-add { text-align:center; padding:10px; color:#C8C8CC; }
