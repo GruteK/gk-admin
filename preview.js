@@ -186,7 +186,7 @@ function buildModel(){
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
-    energyAnim: W_('energyAnim') ?? true, elTipHours: Number(W_('elTipHours') ?? 3), elTipAvoid: W_('elTipAvoid') ?? true, elTipBattery: W_('elTipBattery') ?? true, elTipAnim: W_('elTipAnim') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
+    energyAnim: W_('energyAnim') ?? true, elTipHours: Number(W_('elTipHours') ?? 3), elTipAvoid: W_('elTipAvoid') ?? true, elTipBattery: W_('elTipBattery') ?? true, elTipAnim: W_('elTipAnim') ?? true, elTextBelow: Number(W_('elTextBelow') ?? 200), elTextRareDays: Number(W_('elTextRareDays') ?? 3), elTextCheapPct: Number(W_('elTextCheapPct') ?? 50), elTextWarn: W_('elTextWarn') ?? true, elTextSuggest: W_('elTextSuggest') ?? 'Passa på att tvätta.', elTextSize: Number(W_('elTextSize') ?? 17), elTextWind: W_('elTextWind') ?? true, elTextWindMs: Number(W_('elTextWindMs') ?? 9), widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
     recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
@@ -273,9 +273,9 @@ function buildModel(){
   let widgets = []; try { widgets = JSON.parse(P.widgets || '[]'); } catch (_) {}
   if (!hasP) widgets = [{ id:1, kind:'weather', x:0, y:0, w:4, h:1.25, page:0, stack:1 }, { id:2, x:0, y:0, w:4, h:1.25, page:0, stack:1, demo:true, title:'Kalender', sub:'Inga fler händelser i dag' }];
   // Previewn: "Visa exempel" lägger sol- och elpriswidgeten på en extra sida (sparas aldrig).
-  if (PV.energyDemo && !widgets.some(w => w.kind === 'solar' || w.kind === 'tibber' || w.kind === 'energy' || w.kind === 'eltips' || /analysis$/.test(w.kind || ''))) {
+  if (PV.energyDemo && !widgets.some(w => w.kind === 'solar' || w.kind === 'tibber' || w.kind === 'energy' || w.kind === 'eltips' || w.kind === 'eltext' || /analysis$/.test(w.kind || ''))) {
     const pg = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
-    widgets.push({ id:'demo-solar', kind:'solar', x:0, y:0, w:4, h:2, page:pg, demo:true }, { id:'demo-tibber', kind:'tibber', x:0, y:2.25, w:4, h:2, page:pg, demo:true }, { id:'demo-energy', kind:'energy', x:0, y:0, w:4, h:2.25, page:pg + 1, demo:true }, { id:'demo-vrman', kind:'vrmanalysis', x:0, y:0, w:4, h:2.75, page:pg + 2, demo:true }, { id:'demo-tibman', kind:'tibberanalysis', x:0, y:0, w:4, h:2.75, page:pg + 3, demo:true }, { id:'demo-eltips', kind:'eltips', x:0, y:0, w:4, h:1.75, page:pg + 4, demo:true }, { id:'demo-eltips2', kind:'eltips', x:0, y:1.9, w:4, h:3.1, page:pg + 4, demo:true });
+    widgets.push({ id:'demo-solar', kind:'solar', x:0, y:0, w:4, h:2, page:pg, demo:true }, { id:'demo-tibber', kind:'tibber', x:0, y:2.25, w:4, h:2, page:pg, demo:true }, { id:'demo-energy', kind:'energy', x:0, y:0, w:4, h:2.25, page:pg + 1, demo:true }, { id:'demo-vrman', kind:'vrmanalysis', x:0, y:0, w:4, h:2.75, page:pg + 2, demo:true }, { id:'demo-tibman', kind:'tibberanalysis', x:0, y:0, w:4, h:2.75, page:pg + 3, demo:true }, { id:'demo-eltips', kind:'eltips', x:0, y:0, w:4, h:1.75, page:pg + 4, demo:true }, { id:'demo-eltips2', kind:'eltips', x:0, y:1.9, w:4, h:3.1, page:pg + 4, demo:true }, { id:'demo-eltext', kind:'eltext', x:0, y:0.5, w:4, h:1, page:pg + 5, demo:true });
   }
   const pages = Math.max(P.home_pages || 1, ...widgets.map(w => (w.page || 0) + 1), 1);
   const homeIndex = Math.min(P.home_index || 0, pages - 1);
@@ -538,6 +538,9 @@ function makeWidget(w, L){
     if (w.kind === 'solar') { el.dataset.kind = 'solar'; el.innerHTML = solarHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'vrmanalysis' || w.kind === 'tibberanalysis') { el.dataset.kind = w.kind; el.innerHTML = analysisWidgetHtml(w.kind, hpx); return el; }
     if (w.kind === 'energy') { el.dataset.kind = 'energy'; el.innerHTML = energyHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); if (PV.m.ui.energyAnim) countUp(el); return el; }
+    if (w.kind === 'eltext') {   // app 0.9.73: bara text, inget kort; inget tips = syns inte alls
+      el.style.background = 'none'; el.style.border = '0'; el.style.backdropFilter = el.style.webkitBackdropFilter = ''; el.dataset.kind = 'eltext';
+      el.innerHTML = eltextHtml(); return el; }
     if (w.kind === 'eltips') { el.dataset.kind = 'eltips'; el.innerHTML = eltipsHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'tibber') { el.dataset.kind = 'tibber'; el.innerHTML = tibberHtml(L.cell * w.w - pad * 2, L.cell * w.h - pad * 2); return el; }
     if (w.kind === 'weather') {
@@ -1560,6 +1563,21 @@ function eltipsExtra(){
     out += `<div class="pv-elt-bat" style="margin-top:2px">🔋 ${b > 60 ? `Batteriet ${b} %: kör på batteriet nu, ladda ${eltH(best.s)}–${eltH(best.e)}.` : `Batteriet ${b} %: ladda billigt ${eltH(best.s)}–${eltH(best.e)}.`}</div>`; }
   return out;
 }
+// App 0.9.73: Elråd (text), kind "eltext": en mening i temats textfärg. Previewn visar ett påhittat exempeltips (PV.eltTextDemo).
+function eltextTip(){
+  const ui = PV.m.ui, d = PV.eltTextDemo || 'pris';
+  const kr = o => o % 100 === 0 ? `${o / 100 === 1 ? 'en krona' : o / 100 === 2 ? '2 kronor' : (o / 100) + ' kronor'}` : o >= 100 ? `${nf(o / 100, 2)} kr` : `${o} öre`;
+  const span = n => n >= 14 ? 'två veckor' : n >= 7 ? (n === 7 ? 'en vecka' : `${n} dagar`) : `${n} dagar`;
+  if (d === 'pris') { const days = Math.max(ui.elTextRareDays, 4); return `I morgon kl 18 går priset under ${kr(ui.elTextBelow)}, första gången på ${span(days)}.${ui.elTextSuggest ? ' ' + ui.elTextSuggest : ''}`; }
+  if (d === 'natt') return `I natt kl 3 blir elen den billigaste på två veckor, ${Math.max(5, Math.round(90 * ui.elTextCheapPct / 100))} öre/kWh.`;
+  if (d === 'vind') return ui.elTextWind ? `På lördag ser det ut att blåsa, upp till ${ui.elTextWindMs + 3} m/s. Då brukar elpriset bli lågt, så spara gärna tvätten till dess.` : '';
+  if (d === 'varning') return ui.elTextWarn ? 'I morgon kl 17–20 blir elen ovanligt dyr, 3,40 kr/kWh. Vänta gärna med tvätt och disk.' : '';
+  return '';
+}
+function eltextHtml(){
+  const t = eltextTip(); if (!t) return '';
+  return `<div class="pv-eltext" style="color:${css(T.text)};font-size:${PV.m.ui.elTextSize * T.ts * 0.92}px">${esc(t)}</div>`;
+}
 // App 0.9.65: Månadsanalys (kind "energy"): KPI:er, en stapel per dag (sol + köpt staplat), kommande dagar skuggade
 // med snittförbrukningen, kostnadslinje i accent, dagens stapel pulserar. Påhittade siffror.
 const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
@@ -1699,7 +1717,7 @@ function feedWidgetItems(){
   if (!PV.feedW || PV.feedWSig !== sig) {
     PV.feedWSig = sig;
     PV.feedW = [!ui.feedVrmGroup && { kind:'vrmanalysis', h:250, half:false }, !ui.feedTibberGroup && { kind:'tibberanalysis', h:250, half:false },
-      { kind:'eltips', h:180, half:false }, { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }].filter(Boolean);
+      { kind:'eltext', h:90, half:false }, { kind:'eltips', h:180, half:false }, { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }].filter(Boolean);
   }
   return PV.feedW;
 }
@@ -1708,14 +1726,15 @@ function feedWidgetHtml(it, w){
   if (/analysis$/.test(it.kind)) return analysisWidgetHtml(it.kind, h);
   if (it.kind === 'tibber') return tibberHtml(w, h);
   if (it.kind === 'eltips') return eltipsHtml(w, h);
+  if (it.kind === 'eltext') return eltextHtml();
   if (it.kind === 'solar') return solarHtml(w, h);
   return `<div class="pv-clock" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${css(T.text)}"><div style="font-size:${Math.min(h * 0.4, w * 0.3)}px;font-weight:300">${new Date().toTimeString().slice(0, 5)}</div></div>`;
 }
 function feedWidgetsHtml(k){
   const ui = PV.m.ui, items = feedWidgetItems(), ed = PV.fwEdit, W2 = W - 28;
   const btn = (a, i, l) => `<span class="pv-fwb" data-fwa="${a}" data-i="${i}" style="border:1px solid ${css(T.cardBorder)}">${l}</span>`;
-  return `<div class="pv-fw-grid">${items.map((it, i) => `<div class="pv-fw-cell" style="grid-column:span ${it.half ? 1 : 2}">
-      <div class="pv-feed-card pv-feed-widget" data-fwi="${i}" style="padding:0;display:block;position:relative;height:${it.h}px;background:${css(T.card)};border:1px solid ${css(ed ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;overflow:hidden">${feedWidgetHtml(it, it.half ? W2 / 2 : W2)}
+  return `<div class="pv-fw-grid">${items.map((it, i) => it.kind === 'eltext' && !eltextTip() ? '' : `<div class="pv-fw-cell" style="grid-column:span ${it.half ? 1 : 2}">
+      <div class="pv-feed-card pv-feed-widget" data-fwi="${i}" style="padding:0;display:block;position:relative;height:${it.h}px;background:${it.kind === 'eltext' ? 'none' : css(T.card)};border:1px solid ${it.kind === 'eltext' && !ed ? 'transparent' : css(ed ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;overflow:hidden">${feedWidgetHtml(it, it.half ? W2 / 2 : W2)}
       ${ed && ui.feedWidgetHandle ? `<div class="pv-fw-handle" data-i="${i}"><i style="background:${css(T.accent)}"></i><span class="pv-fw-lbl">${it.h} dp</span></div>` : ''}</div>
       ${ed ? `<div class="pv-fw-btns" style="font-size:${11*k}px">${btn('minus', i, '−')}${btn('plus', i, '+')}${btn('half', i, it.half ? 'Hel bredd' : 'Halv bredd')}${btn('up', i, '↑')}${btn('down', i, '↓')}${btn('del', i, 'Ta bort')}</div>` : ''}</div>`).join('')}</div>
     <div class="pv-feed-wedit" style="font-size:${12*k}px"><span data-fwedit style="color:${css(T.accent)};cursor:pointer">${ed ? 'Klar' : 'Redigera'}</span><span class="pv-feed-add" data-fwadd style="border:1px dashed ${css(T.cardBorder)};border-radius:${T.cardRadius}px">+ Lägg till widget</span></div>`;
@@ -2189,6 +2208,13 @@ function renderPanel(){
       <div class="full pv-sub">Bästa eltider</div>
       ${rng('elTipHours', 'Fönstrets längd', ui.elTipHours, 1, 6, ' h')}<label>${chk('elTipAvoid', 'Visa tider att undvika', ui.elTipAvoid)}</label><label>${chk('elTipBattery', 'Batteritips från Victron', ui.elTipBattery)}</label><label>${chk('elTipAnim', 'Animationer', ui.elTipAnim)}</label>
       <label class="full">${chk('eltTomorrowDemo', 'Previewn: visa morgondagens priser (som efter 13:00)', !!PV.eltTomorrow)}</label>
+      <div class="full pv-sub">Elråd (text)</div>
+      ${rng('elTextBelow', 'Prisgräns', ui.elTextBelow, 50, 500, ' öre')}${rng('elTextRareDays', 'Tipsa om gränsen inte nåtts på', ui.elTextRareDays, 1, 14, ' dagar')}
+      ${rng('elTextCheapPct', 'Billigt = under', ui.elTextCheapPct, 10, 90, ' % av snittet')}${rng('elTextSize', 'Textstorlek', ui.elTextSize, 12, 32, ' sp')}
+      <label>${chk('elTextWarn', 'Varna för ovanligt dyrt', ui.elTextWarn)}</label><label>${chk('elTextWind', 'Tipsa om blåsiga dagar', ui.elTextWind)}</label>
+      ${ui.elTextWind ? rng('elTextWindMs', 'Blåsigt från', ui.elTextWindMs, 5, 20, ' m/s') : ''}
+      <label><span class="lbl">Förslag efter tipset</span><input type="text" maxlength="80" value="${esc(ui.elTextSuggest || '')}" onchange="pvTry('elTextSuggest', this.value)"></label>
+      <label class="full"><span class="lbl">Exempeltips i previewn</span>${sel('eltTextDemo', [['pris','Under prisgränsen'],['natt','Billigaste natten'],['vind','Blåsig dag'],['varning','Ovanligt dyrt'],['inget','Inget tips (dold)']], PV.eltTextDemo || 'pris')}</label>
       <div class="full pv-sub">Månadsanalys</div>
       <label>${chk('energyAnim', 'Animationer', ui.energyAnim)}</label><label>${chk('energyShowSolar', 'Visa solel', ui.energyShowSolar)}</label><label>${chk('energyShowGrid', 'Visa köpt el', ui.energyShowGrid)}</label><label>${chk('energyShowCost', 'Kostnadslinje', ui.energyShowCost)}</label><label>${chk('energyShowForecast', 'Prognos för månaden', ui.energyShowForecast)}</label>
       <label class="full"><button class="pill" onclick="pvEnergyDemo(${!PV.energyDemo})">${PV.energyDemo ? 'Dölj exemplen' : 'Visa energiwidgetarna på extra sidor'}</button></label>
@@ -2290,10 +2316,11 @@ async function refreshBuild(){
 
 // Globala funktioner som panelens HTML anropar.
 window.pvTry = (k, v, live) => {
+  if (k === 'eltTextDemo') { PV.eltTextDemo = v; PV.sig = ''; renderAll(); renderPanel(); return; }
   if (k === 'eltTomorrowDemo') { PV.eltTomorrow = !!v; renderAll(); renderPanel(); return; }
   PV.shownOnly.delete(k);   // ändrar man själv värdet efter ett temabyte skickas det
   if (k === 'accent' && v === null) v = null;
-  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'feedColumns', 'elTipHours'].includes(k)) v = Number(v);
+  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'feedColumns', 'elTipHours', 'elTextBelow', 'elTextRareDays', 'elTextCheapPct', 'elTextSize', 'elTextWindMs'].includes(k)) v = Number(v);
   if (v === PV.m.baseUi[k]) { delete PV.tryUi[k]; } else PV.tryUi[k] = v;
   PV.m.ui = Object.assign({}, PV.m.baseUi, PV.tryUi);
   renderAll();
