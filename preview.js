@@ -207,7 +207,7 @@ function buildModel(){
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
-    chargeGlowAlways: W_('chargeGlowAlways') ?? true, chargeColorByLevel: W_('chargeColorByLevel') ?? true, chargeBgFollow: W_('chargeBgFollow') ?? true, chargeBgStrength: W_('chargeBgStrength') ?? 100, chargeGlowIdle: W_('chargeGlowIdle') ?? 45, recentFlash: W_('recentFlash') ?? 70,
+    chargeGlowAlways: W_('chargeGlowAlways') ?? true, chargeColorByLevel: W_('chargeColorByLevel') ?? true, chargeBgFollow: W_('chargeBgFollow') ?? true, chargeBgStrength: W_('chargeBgStrength') ?? 100, chargeInfo: W_('chargeInfo') ?? true, chargeInfoAmps: W_('chargeInfoAmps') ?? true, chargeInfoWatts: W_('chargeInfoWatts') ?? false, chargeInfoAlways: W_('chargeInfoAlways') ?? false, chargeInfoColor: W_('chargeInfoColor') ?? true, chargeInfoSize: W_('chargeInfoSize') ?? 100, chargeGlowIdle: W_('chargeGlowIdle') ?? 45, recentFlash: W_('recentFlash') ?? 70,
     searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
@@ -1207,6 +1207,11 @@ function chargeGlow(){
   const always = ui.chargeGlowAlways, idle = ui.chargeGlowIdle / 100, IDLE_MS = 10000;
   let unplug = 0; if (always) scr.addEventListener('pointerdown', () => { if (!unplug) unplug = performance.now() - t0; }, { once:true, capture:true });
   const end = () => always ? (unplug || dur + IDLE_MS) : dur;
+  // App 0.9.75: laddinfo under klockans datum medan glöden syns (chargeInfoAlways: hela tiden medan den laddar).
+  const info = chargeInfoShow(lvl);
+  let infoUnplug = 0; if (info) scr.addEventListener('pointerdown', () => { if (!infoUnplug) infoUnplug = performance.now() - t0; }, { once:true, capture:true });
+  const infoEnd = () => ui.chargeInfoAlways ? (infoUnplug || dur + IDLE_MS) : Math.min(end() + 900, infoUnplug || Infinity);
+  if (info) { const tick = now => { if (now - t0 > infoEnd()) { chargeInfoHide(); return; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
   const frame = now => {
     const t = now - t0, tEnd = end(); if ((always ? t > tEnd + 900 : t > dur) || !cv.isConnected) { cv.remove(); restoreBg(); return; }
     const burst = Math.min(1, t / 500, Math.max(0, (dur - t) / 900));
@@ -1240,6 +1245,23 @@ function chargeGlow(){
   requestAnimationFrame(frame);
 }
 window.pvChargeGlow = chargeGlow;
+function chargeInfoShow(lvl){
+  const ui = PV.m.ui; if (!ui.chargeInfo || !scr) return false;
+  const amps = 2.1 - 1.4 * Math.max(0, lvl - 80) / 20, parts = [`⚡ ${lvl} %`];
+  if (ui.chargeInfoAmps) parts.push(`${nf(amps, 2)} A`);
+  if (ui.chargeInfoWatts) parts.push(`${nf(amps * 3.85, 1)} W`);
+  const [R, G, B] = hsvRgb(120 * lvl / 100, 0.92, 1);
+  chargeInfoHide(true);
+  scr.querySelectorAll('#pvPager .pv-date').forEach(d => {
+    const el = E('div', 'pv-chginfo', `font-size:${parseFloat(d.style.fontSize || 14) * ui.chargeInfoSize / 100}px;${ui.chargeInfoColor ? `color:rgb(${R},${G},${B});text-shadow:0 0 8px rgba(${R},${G},${B},.45)` : ''}`, parts.join('  ·  '));
+    d.after(el);
+  });
+  return true;
+}
+function chargeInfoHide(now){
+  if (!scr) return;
+  scr.querySelectorAll('.pv-chginfo').forEach(e => { if (now) e.remove(); else { e.style.opacity = 0; setTimeout(() => e.remove(), 500); } });
+}
 
 // App 0.9.39 Snabbsök (svep nedåt): helskärm med T.sheet-toning, sökfält och träffar under APPAR, KONTAKTER, INSTÄLLNINGAR.
 const DEMO_CONTACTS = ['Anna Berg', 'Erik Lund', 'Mamma', 'Pappa', 'Sara Holm', 'Johan Ek', 'Jobbet växel', 'Lisa Nord'];
@@ -2278,6 +2300,8 @@ function renderPanel(){
       ${ui.chargeGlow ? `${rng('chargeGlowHeight', 'Glöd: höjd', ui.chargeGlowHeight, 30, 200, ' dp')}${rng('chargeGlowIntensity', 'Glöd: styrka', ui.chargeGlowIntensity, 10, 100, ' %')}${rng('chargeGlowSeconds', ui.chargeGlowAlways ? 'Utbrottets längd' : 'Glöd: sekunder', ui.chargeGlowSeconds, 2, 20, ' s')}
       <label>${chk('chargeColorByLevel', 'Färg efter batterinivå', ui.chargeColorByLevel)}</label>
       <label>${chk('chargeBgFollow', 'Bakgrunden följer laddningsfärgen', ui.chargeBgFollow)}</label>${ui.chargeBgFollow ? rng('chargeBgStrength', 'Hur mycket bakgrunden färgas', ui.chargeBgStrength, 10, 100, ' %') : ''}
+      <div class="full pv-sub" style="opacity:.8">Laddinfo under klockan</div>
+      <label>${chk('chargeInfo', 'Laddinfo under klockan', ui.chargeInfo)}</label>${ui.chargeInfo ? `<label>${chk('chargeInfoAmps', 'Visa ampere', ui.chargeInfoAmps)}</label><label>${chk('chargeInfoWatts', 'Visa watt (A × batterispänning)', ui.chargeInfoWatts)}</label><label>${chk('chargeInfoAlways', 'Hela tiden medan den laddar', ui.chargeInfoAlways)}</label><label>${chk('chargeInfoColor', 'Text i nivåns färg', ui.chargeInfoColor)}</label>${rng('chargeInfoSize', 'Storlek (av datumets)', ui.chargeInfoSize, 50, 200, ' %')}` : ''}
       ${ui.chargeColorByLevel ? `<label><span class="lbl">Påhittad nivå i previewn</span><div class="slider"><input type="range" min="0" max="100" step="5" value="${PV.chargeLevel}" oninput="this.nextElementSibling.textContent=this.value+' %';pvChargeLevel(this.value)"><output>${PV.chargeLevel} %</output></div></label>` : ''}
       <label>${chk('chargeGlowAlways', 'Lys hela tiden medan den laddar', ui.chargeGlowAlways)}</label>${ui.chargeGlowAlways ? rng('chargeGlowIdle', 'Styrka medan den laddar', ui.chargeGlowIdle, 10, 100, ' %') + '<p class="pv-note full">I previewn ligger glöden kvar i 10 s efter utbrottet, eller tills du trycker på skärmen.</p>' : ''}` : ''}`],
     ['prestanda', 'Prestanda', `
