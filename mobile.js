@@ -20,7 +20,7 @@ const GROUPS = [
     { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
-    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande bakgrund']] },
+    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande bakgrund'],['grasmark','Gräsmark (svart mark, norrsken vid laddning)']] },
     { k:'liveBgHue', label:'Levande: färg', type:'hue', min:-180, max:180, step:5, unit:'°' },
     { k:'liveBgStrength', label:'Levande: färgskiftning', type:'range', min:0, max:60, step:2, unit:'°' },
     { k:'liveBgSpeed', label:'Levande: hastighet', type:'range', min:1, max:10, step:1, unit:'' },
