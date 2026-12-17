@@ -224,7 +224,7 @@ const GROUPS = [
     { k:'chargeGlowSeconds', label:'Laddningsglöd: sekunder', labelOn:['chargeGlowAlways','Utbrottets längd'], type:'range', min:2, max:20, step:1, unit:' s' },
     { k:'chargeGlowAlways', label:'Lys hela tiden medan den laddar', type:'bool', hint:'lugnare flammor tills laddaren dras ur' },
     { k:'chargeGlowIdle', label:'Styrka medan den laddar', type:'range', min:10, max:100, step:5, unit:' %' },
-    { k:'chargeColorByLevel', label:'Färg efter batterinivå', type:'bool', hint:'rött vid 0 %, grönt vid 100 %; av = neongrön' },
+    { k:'chargeColorByLevel', label:'Bakgrunden färgas efter batterinivå', type:'bool', hint:'rött vid 0 %, grönt vid 100 %; glöden längst ner är alltid grön' },
     { k:'chargeBgFollow', label:'Bakgrunden följer laddningsfärgen', type:'bool', hint:'levande bakgrund vrids mot glödens färg' },
     { k:'chargeBgStrength', label:'Hur mycket bakgrunden färgas', type:'range', min:10, max:100, step:5, unit:' %' },
     { sub:'Laddinfo under klockan' },
