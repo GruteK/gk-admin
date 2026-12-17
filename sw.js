@@ -1,6 +1,6 @@
 // GK Launcher Admin: gör sidan installerbar och öppningsbar utan nät.
 // Nätet först, så att nya versioner (PAGE_VERSION) alltid hämtas när det går. Cachen används bara offline.
-const CACHE = 'gk-admin-v10';
+const CACHE = 'gk-admin-v11';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png'])).then(() => self.skipWaiting()));
 });
