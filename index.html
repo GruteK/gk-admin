@@ -14,20 +14,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GK Admin">
+<!-- Samma tema som Savidden Hub (hub:tema i delad localStorage, Niklas 2026-12-18) -->
+<script src="/savidden-hub/tema.js"></script>
 <style>
-  :root { --bg:#0f0f10; --card:#161617; --card2:#1c1c1e; --line:#2a2a2d; --ink:#ececec; --muted:#8a8a90; --dim:#5d5d63; --acc:#e9a15b; --acc2:#f3b878; --bad:#e5604f; --ok:#5cc47a; }
+  :root { --bg:#0f0f10; --card:#161617; --card2:#1c1c1e; --line:#2a2a2d; --text:#ececec; --muted:#8a8a90; --dim:#5d5d63; --acc:#e9a15b; --acc2:#f3b878; --bad:#e5604f; --ok:#5cc47a; }
   * { box-sizing:border-box; }
-  html, body { background:radial-gradient(1200px 600px at 20% -10%, #1d1d20 0%, var(--bg) 60%) fixed; }
-  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); min-height:100vh; }
+  html { background:radial-gradient(1200px 600px at 20% -10%, #1d1d20 0%, var(--bg) 60%) fixed; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); min-height:100vh; }
   .caps { text-transform:uppercase; letter-spacing:.14em; font-weight:600; }
-  button { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; }
-  button:hover { border-color:#3a3a3e; background:#1f1f22; }
+  button { font:inherit; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  button:hover { border-color:rgb(var(--ink) / .2); background:rgb(var(--ink) / .05); }
   button.pill { font-size:11px; text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
-  button.primary { background:#d9d9d9; color:#111; border-color:#d9d9d9; }
-  button.primary:hover { background:#fff; }
+  button.primary { background:var(--text); color:var(--bg); border-color:var(--text); }
+  button.primary:hover { background:var(--stark); }
   button.accent { background:var(--acc); border-color:var(--acc); color:#1a1209; }
   button:disabled { opacity:.45; cursor:default; }
-  input, select { font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; min-width:0; outline:none; }
+  input, select { font:inherit; color:var(--text); background:var(--falt); border:1px solid var(--line); border-radius:10px; padding:8px 10px; min-width:0; outline:none; }
   input:focus, select:focus { border-color:#4a4a50; }
   input[type=checkbox] { accent-color:var(--acc); width:16px; height:16px; }
   .muted { color:var(--muted); font-size:13px; }
@@ -36,19 +38,19 @@
 
   /* toppmeny */
   .top { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:18px; padding:14px 22px; background:rgba(15,15,16,.85); backdrop-filter:blur(12px); border-bottom:1px solid var(--line); }
-  .iconbtn { width:42px; height:42px; border-radius:50%; padding:0; display:grid; place-items:center; background:#1a1a1c; border:1px solid var(--line); font-size:16px; }
+  .iconbtn { width:42px; height:42px; border-radius:50%; padding:0; display:grid; place-items:center; background:var(--card2); border:1px solid var(--line); font-size:16px; }
   .logo { font-size:26px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
   .logo span { color:var(--acc); }
   nav { display:flex; gap:0; flex:1; flex-wrap:wrap; }
   nav a { color:var(--muted); text-decoration:none; font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding:6px 16px; border-left:1px solid var(--line); cursor:pointer; }
   nav a:first-child { border-left:0; }
-  nav a.on, nav a:hover { color:var(--ink); }
+  nav a.on, nav a:hover { color:var(--text); }
   nav a .caret { font-size:9px; margin-left:2px; opacity:.7; }
-  .navmenu { position:fixed; z-index:30; min-width:200px; padding:6px; background:#18181a; border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.5); display:flex; flex-direction:column; }
+  .navmenu { position:fixed; z-index:30; min-width:200px; padding:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.5); display:flex; flex-direction:column; }
   .navmenu.hidden { display:none; }
   .navmenu a { color:var(--muted); font-size:12px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; padding:11px 14px; border-radius:8px; cursor:pointer; }
-  .navmenu a:hover { color:var(--ink); background:rgba(255,255,255,.05); }
-  .navmenu a.on { color:var(--ink); }
+  .navmenu a:hover { color:var(--text); background:rgb(var(--ink) / .05); }
+  .navmenu a.on { color:var(--text); }
   .dirty { width:8px; height:8px; border-radius:50%; background:var(--acc); display:inline-block; margin-right:6px; }
 
   /* nyckeltal */
@@ -76,7 +78,7 @@
   .enb.hov i { opacity:1; }
   .enb span { position:absolute; bottom:-20px; left:0; font-size:10px; color:var(--muted); white-space:nowrap; }
   .entbl { margin-top:10px; font-size:12px; } .entbl summary { cursor:pointer; }
-  .entable { border-collapse:collapse; margin-top:8px; } .entable td, .entable th { padding:3px 14px 3px 0; text-align:left; border-bottom:1px solid #222225; }
+  .entable { border-collapse:collapse; margin-top:8px; } .entable td, .entable th { padding:3px 14px 3px 0; text-align:left; border-bottom:1px solid var(--line); }
   @media (max-width:720px){ .engrid { grid-template-columns:1fr; } }
   .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 26px; margin-bottom:18px; box-shadow:0 10px 30px rgba(0,0,0,.25); }
   .card h2 { margin:0 0 18px; font-size:13px; font-weight:500; letter-spacing:.12em; text-transform:uppercase; color:#d6d6d6; display:flex; align-items:center; gap:10px; }
@@ -84,18 +86,18 @@
   .empty { text-align:center; color:var(--muted); padding:30px 0; }
 
   /* staplar */
-  .bar { display:grid; grid-template-columns:minmax(120px,1fr) 2fr 48px; gap:14px; align-items:center; padding:7px 0; border-bottom:1px solid #222225; font-weight:600; font-size:13px; }
+  .bar { display:grid; grid-template-columns:minmax(120px,1fr) 2fr 48px; gap:14px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line); font-weight:600; font-size:13px; }
   .bar:last-child { border-bottom:0; }
-  .track { height:5px; border-radius:3px; background:#29292c; overflow:hidden; }
+  .track { height:5px; border-radius:3px; background:rgb(var(--ink) / .1); overflow:hidden; }
   .fill { height:100%; min-width:10px; border-radius:3px; background:var(--acc); }
   .bar .v { text-align:right; font-weight:700; }
 
   /* applista */
   .filters { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
   .filters button { font-size:11px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
-  .filters button.on { color:#111; background:#d9d9d9; border-color:#d9d9d9; }
+  .filters button.on { color:var(--bg); background:var(--text); border-color:var(--text); }
   .filters button .c { opacity:.7; margin-left:4px; }
-  .approw { display:grid; grid-template-columns:minmax(160px,1.4fr) auto minmax(100px,1fr) minmax(110px,1fr) 70px 40px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #222225; }
+  .approw { display:grid; grid-template-columns:minmax(160px,1.4fr) auto minmax(100px,1fr) minmax(110px,1fr) 70px 40px; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); }
   .approw.head { font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--muted); padding-top:0; }
   .approw input[type=text], .approw select { width:100%; }
   .approw .nm { font-weight:600; }
@@ -106,12 +108,12 @@
   .seg button { border:0; border-radius:0; padding:6px 11px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; font-weight:700; color:var(--muted); }
   .seg button + button { border-left:1px solid var(--line); }
   .seg button.on { background:var(--acc); color:#1a1209; }
-  .folder { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid #222225; flex-wrap:wrap; }
+  .folder { display:flex; gap:10px; align-items:center; padding:10px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
   .folder input { flex:1; min-width:140px; }
   .setgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; }
   .setgrid label { display:flex; flex-direction:column; gap:6px; }
   .lbl { font-size:10px; letter-spacing:.16em; text-transform:uppercase; font-weight:700; color:var(--muted); }
-  code { font-size:12px; background:#111113; border:1px solid var(--line); padding:6px 9px; border-radius:8px; word-break:break-all; display:inline-block; }
+  code { font-size:12px; background:var(--falt); border:1px solid var(--line); padding:6px 9px; border-radius:8px; word-break:break-all; display:inline-block; }
 
   /* inloggning */
   #login, #boot { max-width:440px; margin:12vh auto; }
@@ -151,7 +153,7 @@
   .phone .hd input { font-weight:700; font-size:15px; background:transparent; border-color:transparent; padding:4px 6px; }
   .phone .hd input:hover, .phone .hd input:focus { border-color:var(--line); }
   .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:12px 0; }
-  .stat { background:#131315; border:1px solid #232326; border-radius:10px; padding:9px 12px; }
+  .stat { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
   .stat .v { font-weight:700; font-size:15px; }
   .stat .k { font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--muted); }
   .dotst { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; background:var(--dim); }
@@ -166,7 +168,7 @@
   .slider { display:flex; gap:10px; align-items:center; } .slider input[type=range] { flex:1; accent-color:var(--acc); } .slider output { width:42px; text-align:right; font-weight:700; }
   .swatches { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .sw { width:28px; height:28px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; }
-  .sw.on { border-color:#fff; }
+  .sw.on { border-color:var(--stark); }
   .themewrap { display:grid; grid-template-columns:1fr 220px; gap:24px; align-items:start; }
   .preview { width:200px; height:400px; border-radius:30px; border:6px solid #2a2a2d; position:relative; overflow:hidden; background:#202024 center/cover no-repeat; justify-self:center; }
   .preview .clock { position:absolute; top:34px; left:0; right:0; text-align:center; font-size:38px; font-weight:300; color:#fff; text-shadow:0 1px 6px rgba(0,0,0,.5); }
@@ -177,13 +179,13 @@
   .preview .dock { position:absolute; left:10px; right:10px; bottom:14px; height:54px; border-radius:20px; display:flex; justify-content:space-around; align-items:center; padding:0 8px; }
   .preview .dock i { width:30px; height:30px; border-radius:30%; display:block; }
   .sched { display:flex; gap:8px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
-  .logrow { border-bottom:1px solid #222225; padding:9px 0; }
+  .logrow { border-bottom:1px solid var(--line); padding:9px 0; }
   .logrow .hd { display:flex; gap:10px; align-items:center; flex-wrap:wrap; cursor:pointer; }
-  .logrow pre { white-space:pre-wrap; word-break:break-word; font-size:11.5px; background:#111113; border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0 0; max-height:320px; overflow:auto; }
+  .logrow pre { white-space:pre-wrap; word-break:break-word; font-size:11.5px; background:var(--falt); border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0 0; max-height:320px; overflow:auto; }
   .tbl { width:100%; border-collapse:collapse; }
   .tbl th { text-align:left; font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:700; padding:0 8px 8px 0; }
-  .tbl td { border-top:1px solid #222225; padding:10px 8px 10px 0; vertical-align:top; }
-  .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--ink); background:#111113; border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
+  .tbl td { border-top:1px solid var(--line); padding:10px 8px 10px 0; vertical-align:top; }
+  .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--text); background:var(--falt); border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
   @media (max-width:900px){ .themewrap { grid-template-columns:1fr; } .tbl .hide-sm { display:none; } }
   .verbox { display:inline-flex; align-items:center; gap:6px; }
   details.pending { margin:12px 0 0; font-size:13px; }
@@ -191,7 +193,7 @@
   details.pending ul { margin:8px 0 0; padding-left:18px; }
   details.pending li { margin:4px 0; }
   .vipbox { display:inline-flex; align-items:center; gap:10px; padding:6px 12px; border:1px solid var(--line); border-radius:999px; font-size:12px; color:var(--muted); cursor:pointer; white-space:nowrap; }
-  .vipbox b { color:var(--ink); font-weight:700; }
+  .vipbox b { color:var(--text); font-weight:700; }
   .vipbox .star { color:#E8C468; }
   .vipbox .old { color:#FF9E7A; }
   .vipbox .ok { color:var(--ok); }
@@ -202,11 +204,11 @@
   .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-18.4">
-<link rel="stylesheet" href="kort.css?v=2026-12-18.4">
-<link rel="stylesheet" href="design.css?v=2026-12-18.4">
-<script src="kort.js?v=2026-12-18.4"></script>
-<script src="icons.js?v=2026-12-18.4"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-18.5">
+<link rel="stylesheet" href="kort.css?v=2026-12-18.5">
+<link rel="stylesheet" href="design.css?v=2026-12-18.5">
+<script src="kort.js?v=2026-12-18.5"></script>
+<script src="icons.js?v=2026-12-18.5"></script>
 </head>
 <body>
 
@@ -227,7 +229,7 @@
 </div>
 
 <div id="app" class="hidden">
-  <div class="topwrap">
+  <div class="topwrap menyrad">
     <button class="ball" title="Ladda om" onclick="load()"><span data-icon="refresh"></span></button>
     <div class="top">
     <button type="button" class="logga" title="GK Launcher" aria-label="GK Launcher, till översikten" onclick="go('oversikt')"><span class="logo">GK <span>Launcher</span></span></button>
@@ -266,6 +268,10 @@
       <div class="mhead mob-avd">Avdelning</div>
       <a class="mob-avd" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
       <a class="mob-avd" href="https://grutek.github.io/Ronnyhub/?familj=1" target="_blank" rel="noopener">Ronnys hub</a>
+      <div class="mhead mob-avd">Tema</div>
+      <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
+      <a class="mob-avd mob-tema" data-tema-val="ljus" onclick="window.HubTema && HubTema.valj('ljus')">Ljus</a>
+      <a class="mob-avd mob-tema" data-tema-val="dyn" onclick="window.HubTema && HubTema.valj('dyn')">Dynamisk</a>
     </div>
     <span class="grow"></span>
     <div class="avdgrupp">
@@ -447,7 +453,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-18.4';
+const PAGE_VERSION = '2026-12-18.5';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1371,8 +1377,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="energy.js?v=2026-12-18.4"></script>
-<script src="mobile.js?v=2026-12-18.4"></script>
-<script src="preview.js?v=2026-12-18.4"></script>
+<script src="energy.js?v=2026-12-18.5"></script>
+<script src="mobile.js?v=2026-12-18.5"></script>
+<script src="preview.js?v=2026-12-18.5"></script>
 </body>
 </html>

@@ -5,22 +5,22 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 /* ---------- Kortsystemet ---------- */
 .rut { position: relative; }
-.kort { position: absolute; display: flex; flex-direction: column; overflow: hidden; background: var(--meny); border: 1px solid var(--meny-kant); border-radius: 14px; box-shadow: var(--skugga), inset 0 1px 0 rgba(255,255,255,.04);
+.kort { position: absolute; display: flex; flex-direction: column; overflow: hidden; background: var(--meny); border: 1px solid var(--meny-kant); border-radius: 14px; box-shadow: var(--skugga), inset 0 1px 0 rgb(var(--ink) / .04);
   transition: left .35s cubic-bezier(.2,.8,.2,1), top .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), height .35s cubic-bezier(.2,.8,.2,1); animation: kort-intro .45s ease-out both; }
 .rut > .kort:nth-child(2) { animation-delay: .04s; } .rut > .kort:nth-child(3) { animation-delay: .08s; } .rut > .kort:nth-child(4) { animation-delay: .12s; } .rut > .kort:nth-child(n+5) { animation-delay: .16s; }
 @keyframes kort-intro { from { opacity: 0; transform: translateY(10px); } }
-.kort.flyttas, .kort.andras { z-index: 30; transition: none; box-shadow: 0 26px 60px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); }
-.kort.andras { box-shadow: 0 0 0 1px rgba(255,255,255,.18), var(--skugga); }
+.kort.flyttas, .kort.andras { z-index: 30; transition: none; box-shadow: 0 26px 60px rgba(0,0,0,.65), 0 0 0 1px rgb(var(--ink) / .08); }
+.kort.andras { box-shadow: 0 0 0 1px rgb(var(--ink) / .18), var(--skugga); }
 body.kort-drar, body.kort-drar * { cursor: grabbing !important; user-select: none; }
 .kort-huv { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px 0 20px; cursor: grab; user-select: none; touch-action: pan-y; }
 .kort-ik { color: var(--dov); display: grid; } .kort-ik svg { width: 17px; height: 17px; }
-.kort-rub { font: 500 12.5px Inter, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: #d0d0d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kort-rub { font: 500 12.5px Inter, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; color: var(--rubrik, #d0d0d0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kort-info { flex: 1; min-width: 0; font: 500 11.5px Inter, sans-serif; color: var(--ljus); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kort-info small { font-size: inherit; }
 .kort-min, .kort-kugg { all: unset; cursor: pointer; width: 24px; height: 24px; display: grid; place-items: center; color: rgba(155,155,155,.5); opacity: .45; transition: opacity .2s, color .15s, transform .25s; }
 .kort-min svg, .kort-kugg svg { width: 17px; height: 17px; }
 .kort:hover .kort-min, .kort:hover .kort-kugg { opacity: 1; }
-.kort-min:hover, .kort-kugg:hover { color: #fff; }
+.kort-min:hover, .kort-kugg:hover { color: var(--stark); }
 .kort.ihop .kort-min { transform: rotate(-90deg); }
 .kort-inne { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 18px; font-size: calc(14px * var(--ts, 1)); display: flex; flex-direction: column; gap: 12px; scrollbar-width: none; }
 .kort-inne::-webkit-scrollbar { display: none; }
@@ -41,25 +41,25 @@ section.hidden + .rut-fot { display: none; }
 .kp-huv { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .kp-huv b { font: 600 17px/1.2 Inter, sans-serif; }
 .kp-stang { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; color: var(--dov); }
-.kp-stang:hover { color: #fff; background: rgba(255,255,255,.08); }
+.kp-stang:hover { color: var(--stark); background: rgb(var(--ink) / .08); }
 .kp-rad { display: grid; grid-template-columns: 100px 1fr; gap: 14px; align-items: center; padding: 8px 0; }
 .kp-etikett { font: 600 10px Inter, sans-serif; letter-spacing: 1.4px; text-transform: uppercase; color: var(--dov); }
 .kp-val { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .kp-val button { border: 1px solid var(--meny-kant); background: none; border-radius: 16px; padding: 6px 12px; line-height: 1; color: var(--dov); font: 600 12px Inter, sans-serif; }
-.kp-val button:hover { border-color: #4a4a4a; color: #fff; }
-.kp-val button.aktiv { color: #fff; font-weight: 700; border-color: #6a6a6a; }
+.kp-val button:hover { border-color: rgb(var(--ink) / .3); color: var(--stark); }
+.kp-val button.aktiv { color: var(--stark); font-weight: 700; border-color: rgb(var(--ink) / .45); }
 .kp-val span { min-width: 54px; text-align: center; font-size: 12px; color: var(--dov); }
 .kp-rub { width: 100%; background: rgba(0,0,0,.35); border: 1px solid var(--meny-kant); border-radius: 9px; color: var(--text); font: 500 13px Inter, sans-serif; padding: 9px 11px; outline: none; }
 .kp-rub:focus { border-color: #5a5a5a; }
 .kp-fot { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--meny-kant); display: flex; gap: 10px; flex-wrap: wrap; }
 .kp-lista { display: flex; flex-direction: column; gap: 6px; }
-.kp-post { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--meny-kant); border-radius: 12px; background: rgba(255,255,255,.03); color: var(--text); text-align: left; }
+.kp-post { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--meny-kant); border-radius: 12px; background: rgb(var(--ink) / .03); color: var(--text); text-align: left; }
 .kp-post:hover { border-color: #5a5a5a; }
 .kp-post svg { width: 16px; height: 16px; color: var(--dov); }
 
 
 :root { --meny:#0f0f0f; --meny-kant:#2b2b2b; --text:#e8e8e8; --dov:#9b9b9b; --ljus:#6c6c6c; --yta:#1b1b1b; }
 .knapp { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--meny-kant); background:var(--yta); color:var(--text); border-radius:10px; padding:8px 13px; font:600 12px Inter, sans-serif; white-space:nowrap; cursor:pointer; }
-.knapp:hover { border-color:#4a4a4a; color:#fff; }
+.knapp:hover { border-color:rgb(var(--ink) / .3); color:var(--stark); }
 .knapp.fara { color:#e0918a; }
 .kort-inne .card, .kort-inne > div { box-shadow:none; }
