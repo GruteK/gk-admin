@@ -38,7 +38,7 @@ const ENUMS = {
   homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
   appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
-  returnAnimation: [['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
+  returnAnimation: [['EKO','Eko (strimmor)'],['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
 };
@@ -167,7 +167,7 @@ function buildModel(){
     homeTransition: (W_('homeTransition') || P.home_transition || 'GLID').toUpperCase(),
     swipeAnimation: (W_('swipeAnimation') || P.swipe_anim || 'GLID').toUpperCase(),
     appOpenAnimation: (W_('appOpenAnimation') || P.app_open_anim || 'SKALA').toUpperCase(),
-    returnAnimation: (W_('returnAnimation') || P.return_anim || 'ZOOMA').toUpperCase(),
+    returnAnimation: (W_('returnAnimation') || P.return_anim || 'EKO').toUpperCase(),
     animationSpeed: W_('animationSpeed') ?? P.anim_speed ?? 1, swipeDown: (W_('swipeDown') || P.swipe_down || 'SOK').toUpperCase(),
     // App 0.9.39: fjädrande rörelser, glasglans och snabbsök.
     springOn: W_('springOn') ?? P.spring_on ?? true, springBounce: W_('springBounce') ?? P.spring_bounce ?? 50,
