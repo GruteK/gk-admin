@@ -311,8 +311,11 @@ window.mobSet = (k, v) => {
   put(t);
 };
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
-window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
+window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); if (window.pvTabletRefresh) window.pvTabletRefresh(); };
 window.mobScopeId = () => MOB;
+// Plattans förhandsvisning (tablet-preview.js): vilken flik som är öppen och vilka värden som gäller nu.
+window.mobTabNow = () => TAB;
+window.mobEffective = () => Object.assign({}, (MOB && SHARED && SHARED.theme) || {}, own() || {});
 window.mobCsv = (k, x, on, order) => { const t = own() || {}; const set = new Set(String(getK(t, k) ?? OPTIONAL_DEFAULTS[k] ?? '').split(',').map(v => v.trim()).filter(Boolean)); if (on) set.add(x); else set.delete(x); mobSet(k, order.split(',').filter(v => set.has(v)).join(',')); };
 // Tokens (vrmToken, tibberToken): skrivs bara i vald telefons eget tema. Tomt fält skickar ingenting.
 const SECRET_RE = /^[^<>"`\\\s]{1,80}$/;
@@ -439,6 +442,7 @@ function renderMobile(){
   document.getElementById('mobBody').innerHTML = body;
   document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'bakgrund');
   if (window.pvRefresh) window.pvRefresh();
+  if (window.pvTabletRefresh) window.pvTabletRefresh();
 }
 window.renderMobile = renderMobile;
 
