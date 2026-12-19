@@ -28,7 +28,7 @@ const FORVAL = {
   ekonomi: [['tal:BUDGET_KVAR', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['forecast', 2, 1], ['budget', 4, 2]],
   recept: [['recept', 4, 3]],
 };
-const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattGlod: true, plattGlodStyrka: 100,
+const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattGlod: true, plattGlodStyrka: 100,
   plattMusik: true, plattKlocka: true, plattDoljStatus: true, plattBakgrund: 'dynamisk', plattBgFart: 3 };
 
 let SEK = null, VISA = null, timer = null, start = Date.now();
@@ -65,13 +65,14 @@ function packa(kort, cols){
 function kortHtml(typ, v){
   const tal = typ.startsWith('tal:') && TAL[typ.slice(4)];
   const glodF = v.plattGlod ? (tal ? tal[1] : W_GLOD[typ]) : null, s = (v.plattGlodStyrka || 100) / 100;
-  const bg = `rgba(11,14,19,${(v.plattMorker || 90) / 100})`;
+  const bg = `rgba(11,14,19,${(v.plattMorker ?? 90) / 100})`;
+  const ram = `border-radius:${v.plattRundning ?? 18}px;` + (v.plattRam === false && !glodF ? 'border-color:transparent;' : '');
   const glod = glodF ? `background-image:linear-gradient(135deg,${rgba(glodF, Math.min(1, 0.2 * s))},${rgba(glodF, 0.05 * s)} 45%,transparent 75%);border-color:${rgba(glodF, 0.45)};` : '';
   let inner;
   if (tal) inner = `<div class="tp-tl" style="color:${tal[1]}">● <span>${esc(tal[0])}</span></div><div class="tp-tal">${tal[2]}<small> ${tal[3]}</small></div>
     <svg viewBox="0 0 100 30" preserveAspectRatio="none" class="tp-kurva"><path d="M0 24 C15 20 25 26 40 18 S70 8 100 12 L100 30 L0 30Z" fill="${rgba(tal[1], 0.25)}"/><path d="M0 24 C15 20 25 26 40 18 S70 8 100 12" fill="none" stroke="${tal[1]}" stroke-width="1.5"/></svg>`;
   else inner = `<div class="tp-tl">${esc(W_NAMN[typ] || typ)}</div><div class="tp-fyll"></div>`;
-  return `<div class="tp-kort" style="background-color:${bg};${glod}">${inner}</div>`;
+  return `<div class="tp-kort" style="background-color:${bg};${ram}${glod}">${inner}</div>`;
 }
 
 function rita(){
@@ -97,7 +98,7 @@ function rita(){
   const cols = v.plattKol >= 2 ? v.plattKol : (ytaW >= 900 ? 4 : 3), rader = Math.max(2, Math.min(5, v.plattRader || 3)), gap = 12;
   const cw = (ytaW - gap * (cols - 1)) / cols, rh = Math.max(120, (ytaH - gap * (rader - 1)) / rader);
   const kort = packa(FORVAL[SEK] || [], cols).map(p => `<div class="tp-pos" style="left:${p.c * (cw + gap)}px;top:${p.r * (rh + gap)}px;width:${cw * p.w + gap * (p.w - 1)}px;height:${rh * p.k[2] + gap * (p.k[2] - 1)}px">${kortHtml(p.k[0], v)}</div>`).join('');
-  const panelBg = `rgba(11,14,19,${(v.plattMorker || 90) / 100})`;
+  const panelBg = `rgba(11,14,19,${Math.max(0.6, (v.plattMorker ?? 90) / 100)})`;
   const klocka = v.plattKlocka ? `<div class="tp-klocka"><b>${new Date().toTimeString().slice(0, 5)}</b><span>${new Date().toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span></div>` : '';
   const musik = v.plattMusik ? (vagg ? `<div class="tp-musik"><i></i><div><b>Brothers in Arms</b><span>Dire Straits</span></div><em>⏮</em><em class="p">⏸</em><em>⏭</em></div>` : `<div class="tp-musik k"><i></i><em class="p">⏸</em></div>`) : '';
   const meny = vagg
