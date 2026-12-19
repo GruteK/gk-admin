@@ -9,6 +9,8 @@
 
 // Alla inställningar. core = finns alltid när webben styr (Utseendes fält), annars valfria.
 const DRAWER_COLORS = [['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit'],['#14302E','Skog'],['#2A1F3A','Plommon'],['#3A2620','Kaffe']];
+// Färgförslag till plattans dynamiska bakgrund (förvalet är de sex första).
+const PLATT_FARGER = [['#1E3A8A','Djupblå'],['#0E7C7B','Turkos'],['#5B3FA8','Lila'],['#9D3C72','Rosa'],['#B7791F','Bärnsten'],['#2F6B3A','Skog'],['#7A1F2B','Vinröd'],['#0B4F8A','Havsblå'],['#3A3F58','Skiffer'],['#C2410C','Orange']];
 const GROUPS = [
   { id:'tema', title:'Tema', ic:'◐', items:[
     { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit']] },
@@ -248,6 +250,15 @@ const GROUPS = [
     { k:'plattVisa', label:'Visa panelen även om enheten inte räknas som platta', type:'bool', hint:'Välj plattan som enhet ovan, annars gäller det alla telefoner' },
     { k:'plattTand', label:'Skärmen tänd vid laddning', type:'bool', hint:'Bra när plattan sitter på väggen' },
     { k:'plattDoljStatus', label:'Dölj notifikationsfältet', type:'bool', hint:'svep ner från överkanten för att se det en stund (app b146+)' },
+    { sub:'Bakgrund' },
+    { k:'plattBakgrund', label:'Bakgrund på plattan', type:'sel', opts:[['dynamisk','Dynamisk (sex färger)'],['launcher','Launcherns bakgrund']] },
+    { k:'plattBgFart', label:'Hur fort färgerna byts', type:'range', min:1, max:10, step:1, unit:'', onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg1', label:'Färg 1', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg2', label:'Färg 2', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg3', label:'Färg 3', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg4', label:'Färg 4', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg5', label:'Färg 5', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
+    { k:'plattFarg6', label:'Färg 6', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
     { sub:'Sidor' },
     { k:'plattSidor', label:'Sidor i menyn', type:'csvset', opts:[['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['ekonomi','Ekonomi'],['recept','Recept']], hint:'inga valda = alla' },
     { k:'plattStart', label:'Börja på', type:'sel', opts:[['','Senast valda sidan'],['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['ekonomi','Ekonomi'],['recept','Recept']] },
@@ -274,7 +285,7 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { plattStil:'sidomeny', plattVisa:false, plattTand:true, plattSidor:'', plattStart:'', plattTillbaka:0, plattKol:0, plattRader:3, plattMorker:90, plattGlod:true, plattGlodStyrka:100, plattLampor:'auto', plattMusik:true, plattKlocka:true, plattDoljStatus:true, chargeInfo:true, chargeInfoAmps:true, chargeInfoWatts:false, chargeInfoTemp:true, chargeInfoEta:true, chargeInfoAlways:false, chargeInfoColor:true, chargeInfoSize:100, elTextMaxTips:2, elTextSun:true, elTextSunHours:4, elTextSunMinTemp:5, elTextCal:true, elTextCalMin:60, elTextAurora:true, elTextAuroraKp:4, elTextSnow:true, elTextBelow:200, elTextRareDays:3, elTextCheapPct:50, elTextWarn:true, elTextSuggest:'Passa på att tvätta.', elTextSize:17, elTextWind:true, elTextWindMs:9, elTipHours:3, elTipAvoid:true, elTipBattery:true, elTipAnim:true, drawerBg:true, weatherBg:true, weatherHdr:true, clockDate:false, drawerGradColor:'#000000', drawerGradBottom:80, drawerGradTop:0, drawerTopNoBg:44, liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+const OPTIONAL_DEFAULTS = { plattStil:'sidomeny', plattVisa:false, plattTand:true, plattSidor:'', plattStart:'', plattTillbaka:0, plattKol:0, plattRader:3, plattMorker:90, plattGlod:true, plattGlodStyrka:100, plattLampor:'auto', plattMusik:true, plattKlocka:true, plattDoljStatus:true, plattBakgrund:'dynamisk', plattBgFart:3, chargeInfo:true, chargeInfoAmps:true, chargeInfoWatts:false, chargeInfoTemp:true, chargeInfoEta:true, chargeInfoAlways:false, chargeInfoColor:true, chargeInfoSize:100, elTextMaxTips:2, elTextSun:true, elTextSunHours:4, elTextSunMinTemp:5, elTextCal:true, elTextCalMin:60, elTextAurora:true, elTextAuroraKp:4, elTextSnow:true, elTextBelow:200, elTextRareDays:3, elTextCheapPct:50, elTextWarn:true, elTextSuggest:'Passa på att tvätta.', elTextSize:17, elTextWind:true, elTextWindMs:9, elTipHours:3, elTipAvoid:true, elTipBattery:true, elTipAnim:true, drawerBg:true, weatherBg:true, weatherHdr:true, clockDate:false, drawerGradColor:'#000000', drawerGradBottom:80, drawerGradTop:0, drawerTopNoBg:44, liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'eko', folderAnimation:'zoom', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, chargeColorByLevel:true, chargeBgFollow:true, chargeBgAlways:false, chargeBgStrength:100, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedColumns:2, feedTextSize:85, feedIconStyle:'linje', feedExpand:true, feedCollapsible:true, feedCollapsed:'', feedAnalysisOnly:true, smhiOn:true, smhiMessages:false, smhiInterval:15, feedWidgetsOn:true, feedWidgetsFirst:false, feedVrmGroup:true, feedTibberGroup:true, feedWidgetHandle:true, feedWidgetStep:20, feedDetailOpacity:96, feedDetailBlur:14, vrmAnalysis:true, tibberAnalysis:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, energyAnim:true, widgetAdaptive:true, widgetAdaptiveAt:100, energyShowSolar:true, energyShowGrid:true, energyShowCost:true, energyShowForecast:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
@@ -300,8 +311,11 @@ window.mobSet = (k, v) => {
   put(t);
 };
 // Under dragning: uppdatera bara telefonen, inte hela sidan (annars tappar reglaget greppet).
-window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); };
+window.mobLive = (k, v) => { const t = clone(own()); if (!t) return; setK(t, k, v); withScope(() => setLookTheme(t)); if (window.pvRefresh) window.pvRefresh(); if (window.pvTabletRefresh) window.pvTabletRefresh(); };
 window.mobScopeId = () => MOB;
+// Plattans förhandsvisning (tablet-preview.js): vilken flik som är öppen och vilka värden som gäller nu.
+window.mobTabNow = () => TAB;
+window.mobEffective = () => Object.assign({}, (MOB && SHARED && SHARED.theme) || {}, own() || {});
 window.mobCsv = (k, x, on, order) => { const t = own() || {}; const set = new Set(String(getK(t, k) ?? OPTIONAL_DEFAULTS[k] ?? '').split(',').map(v => v.trim()).filter(Boolean)); if (on) set.add(x); else set.delete(x); mobSet(k, order.split(',').filter(v => set.has(v)).join(',')); };
 // Tokens (vrmToken, tibberToken): skrivs bara i vald telefons eget tema. Tomt fält skickar ingenting.
 const SECRET_RE = /^[^<>"`\\\s]{1,80}$/;
@@ -428,6 +442,7 @@ function renderMobile(){
   document.getElementById('mobBody').innerHTML = body;
   document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'bakgrund');
   if (window.pvRefresh) window.pvRefresh();
+  if (window.pvTabletRefresh) window.pvTabletRefresh();
 }
 window.renderMobile = renderMobile;
 
