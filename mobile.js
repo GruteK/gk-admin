@@ -317,7 +317,19 @@ let MOB = '';   // '' = delat, annars enhetens id
 let PDELAD = false;   // MOB '' + true = "Alla plattor (delat)": samma delade tema, men plattans vy
 let OPEN = null;
 /** Plattor känns igen på namnet (samma regel som plattans förhandsvisning). */
-const arPlatta = id => /pad|tab|platta|surf/i.test(typeof phoneName === 'function' ? phoneName(id) : String(id || ''));
+// Typ per enhet: valet under Enheter (sparas i den här webbläsaren) går före gissningen på namnet.
+// Gissningen känner igen ord som Pad/Tab/Platta och modellkoder som OnePlus OPD2304 (Pad Go), Samsung SM-T/SM-X och Lenovo TB.
+const PLATT_RE = /pad|tab|platta|surf|\bopd\d{3,4}|\bsm-[tx]\d|\btb-?[a-z]?\d{3}|mediapad/i;
+let ENHET_TYP = {}; try { ENHET_TYP = JSON.parse(localStorage.getItem('gkEnhetTyp') || '{}') || {}; } catch (e) {}
+const gissaPlatta = id => { const p = typeof phone === 'function' ? phone(id) : null; return PLATT_RE.test([typeof phoneName === 'function' ? phoneName(id) : '', p && p.name, id].filter(Boolean).join(' ')); };
+const arPlatta = id => ENHET_TYP[id] ? ENHET_TYP[id] === 'platta' : gissaPlatta(id);
+window.enhetTyp = id => ENHET_TYP[id] || '';
+window.enhetGissning = id => gissaPlatta(id) ? 'platta' : 'telefon';
+window.setEnhetTyp = (id, v) => {
+  if (v === 'platta' || v === 'telefon') ENHET_TYP[id] = v; else delete ENHET_TYP[id];
+  try { localStorage.setItem('gkEnhetTyp', JSON.stringify(ENHET_TYP)); } catch (e) {}
+  if (typeof render === 'function') render();
+};
 window.arPlatta = arPlatta;
 const arPlattaNu = () => MOB ? arPlatta(MOB) : PDELAD;
 window.mobIsPlatta = arPlattaNu;
