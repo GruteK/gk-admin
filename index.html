@@ -193,12 +193,13 @@
   .enh-rubrik:first-child { margin-top:0; }
   .rh-ram { position:relative; height:calc(100vh - 230px); min-height:480px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
   .rh-ram iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#0f0f0f; }
+  .pv-ptabs .mob-skiljare { align-self:center; margin:0 4px 0 10px; padding-left:12px; border-left:1px solid var(--line); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-20.3">
-<link rel="stylesheet" href="kort.css?v=2026-12-20.3">
-<link rel="stylesheet" href="design.css?v=2026-12-20.3">
-<script src="kort.js?v=2026-12-20.3"></script>
-<script src="icons.js?v=2026-12-20.3"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-20.4">
+<link rel="stylesheet" href="kort.css?v=2026-12-20.4">
+<link rel="stylesheet" href="design.css?v=2026-12-20.4">
+<script src="kort.js?v=2026-12-20.4"></script>
+<script src="icons.js?v=2026-12-20.4"></script>
 </head>
 <body>
 
@@ -225,8 +226,7 @@
     <button type="button" class="logga" title="GK Launcher" aria-label="GK Launcher, till översikten" onclick="go('oversikt')"><span class="logo">GK <span>Launcher</span></span></button>
     <nav id="nav">
       <a data-v="oversikt" class="on">Översikt</a>
-      <a data-v="mobil">Telefon</a>
-      <a data-v="platta">Tablet mode</a>
+      <a data-v="mobil">Betatest</a>
       <a data-grp="look">Appar <span class="caret">▾</span></a>
       <a data-v="enheter">Enheter</a>
       <a data-v="ronny">Ronnys hub</a>
@@ -238,7 +238,6 @@
     </div>
     <div class="navmenu hidden" data-menu="settings">
       <a data-v="installningar">Allmänt</a>
-      <a data-v="preview">Betatest</a>
       <a data-v="versioner">Versioner</a>
       <a data-v="kopior">Kopior</a>
       <a data-v="logg">Logg</a>
@@ -347,7 +346,6 @@
 
     <section data-view="mobil" class="hidden"></section>
 
-    <section data-view="platta" class="hidden"></section>
 
     <!-- Ronnys hub (Niklas 2026-12-20): familjesidan i Ronnyhub i en ram, så att den går att justera härifrån också.
          Samma sida finns fristående i ronny.html. Inget i Ronnyhub ändras härifrån. -->
@@ -438,7 +436,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-20.3';
+const PAGE_VERSION = '2026-12-20.4';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1070,7 +1068,7 @@ function renderPhones(){
           <option value="shared" ${layout==='shared'?'selected':''}>Delad med alla telefoner</option><option value="own" ${layout==='own'?'selected':''}>Egen för den här telefonen</option></select></label>
         <label><span class="lbl">Uppdateringar</span><select onchange="setPhoneUpdate('${esc(p.id)}', this.value)">${versionOptions(updSel, true)}</select></label>
         <label><span class="lbl">Installera direkt</span><select ${upd==null?'disabled':''} onchange="setPhoneForce('${esc(p.id)}', this.value==='1')"><option value="0">Fråga först</option><option value="1" ${upd&&upd.force?'selected':''}>Tvinga uppdatering</option></select></label>
-        <label><span class="lbl">Utseende</span><div class="row"><span class="muted">${phonePref(p.id,'theme') ? 'Eget tema' : 'Delat tema'} · ${phonePref(p.id,'wallpaper') ? 'egen bakgrund' : 'delad bakgrund'}</span><button class="pill" onclick="go('${platta ? 'platta' : 'mobil'}');mobScope('${esc(p.id)}')">${platta ? 'Tablet mode' : 'Ändra'}</button></div></label>
+        <label><span class="lbl">Utseende</span><div class="row"><span class="muted">${phonePref(p.id,'theme') ? 'Eget tema' : 'Delat tema'} · ${phonePref(p.id,'wallpaper') ? 'egen bakgrund' : 'delad bakgrund'}</span><button class="pill" onclick="go('mobil');mobScope('${esc(p.id)}')">Betatest</button></div></label>
       </div>
       <div class="row" style="margin-top:14px">
         <button class="pill" onclick="requestBackup(${i})" ${pendingB?'disabled':''}>${pendingB ? 'Kopia beställd…' : 'Ta säkerhetskopia nu'}</button>
@@ -1380,8 +1378,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-20.3"></script>
-<script src="preview.js?v=2026-12-20.3"></script>
-<script src="tablet-preview.js?v=2026-12-20.3"></script>
+<script src="mobile.js?v=2026-12-20.4"></script>
+<script src="preview.js?v=2026-12-20.4"></script>
+<script src="tablet-preview.js?v=2026-12-20.4"></script>
 </body>
 </html>
