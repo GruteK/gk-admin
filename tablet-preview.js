@@ -31,7 +31,7 @@ const FORVAL = {
 const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattGlod: true, plattGlodStyrka: 100,
   plattMusik: true, plattKlocka: true, plattDoljStatus: true, plattBakgrund: 'dynamisk', plattBgFart: 3 };
 
-let SEK = null, VISA = null, timer = null, start = Date.now();
+let SEK = null, timer = null, start = Date.now();
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rgba = (hex, a) => { const h = hex.replace('#', ''); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
 
@@ -44,15 +44,8 @@ function varden(){
   if (t.plattTema && TEMAN[t.plattTema]) v.farger = TEMAN[t.plattTema];
   return v;
 }
-/** Plattan visas när Tabletmode-fliken är öppen, eller när vald enhet heter något med Pad/platta/tablet. */
-function plattaVald(){
-  if (VISA === 'telefon') return false;
-  if (VISA === 'platta') return true;
-  if (window.mobTabNow && window.mobTabNow() === 'platta') return true;
-  const id = window.mobScopeId && window.mobScopeId();
-  const namn = id && typeof phoneName === 'function' ? phoneName(id) : '';
-  return /pad|tab|platta|surf/i.test(namn);
-}
+/** Plattan visas bara på sidan Tablet mode (Niklas 2026-12-20: telefon och platta är skilda sidor). */
+function plattaVald(){ return typeof VIEW !== 'undefined' && VIEW === 'platta'; }
 
 function packa(kort, cols){
   const upp = []; const ledig = (r, c, w, h) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if ((upp[y] || [])[x]) return false; return true; };
@@ -79,20 +72,16 @@ function kortHtml(typ, v){
 }
 
 function rita(){
-  const slot = document.querySelector('section[data-view="mobil"] .pv-slot'); if (!slot) return;
-  const stage = document.getElementById('pvStage'), wrap = slot.closest('.pv-wrap');
+  const slot = document.querySelector('section[data-view="platta"] .pv-slot'); if (!slot) return;
   let box = document.getElementById('pvTablet');
-  const visa = plattaVald();
-  if (!visa) { if (box) box.remove(); if (stage) stage.style.display = ''; if (wrap) wrap.classList.remove('platt'); stopp(); return; }
+  if (!plattaVald()) { stopp(); return; }
   if (!box) { box = document.createElement('div'); box.id = 'pvTablet'; slot.appendChild(box); }
-  if (stage) stage.style.display = 'none';
-  if (wrap) wrap.classList.add('platt');
   const v = varden();
   const sidor = SEKTIONER.filter(([id]) => !v.plattSidor || String(v.plattSidor).split(',').includes(id));
   const synliga = sidor.length ? sidor : SEKTIONER;
   if (!SEK || !synliga.some(s => s[0] === SEK)) SEK = (synliga.find(s => s[0] === v.plattStart) || synliga[0])[0];
   if (v.plattStil === 'android') {
-    box.innerHTML = `<div class="tp-bar">${verktyg()}</div><p class="muted" style="margin:8px 0">Stil Android: plattan visar vanliga hemskärmen med egna widgetar. <a href="#" onclick="pvTabletVisa('telefon');return false">Visa telefonens förhandsvisning</a></p>`;
+    box.innerHTML = `<p class="muted" style="margin:8px 0">Stil Android: plattan visar vanliga hemskärmen med egna widgetar. <a href="#" onclick="go('mobil');return false">Telefonens förhandsvisning finns under Telefon</a></p>`;
     stopp(); return;
   }
   const vagg = v.plattStil === 'vaggpanel';
@@ -108,7 +97,7 @@ function rita(){
     ? `<div class="tp-top" style="background:${panelBg}">${synliga.map(([id, n]) => `<button class="${id === SEK ? 'on' : ''}" onclick="pvTabletSek('${id}')">${n}</button>`).join('')}${musik}<span style="flex:1"></span>${klocka}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`
     : `<div class="tp-rail" style="background:${panelBg}">${klocka}${synliga.map(([id, n]) => `<button class="${id === SEK ? 'on' : ''}" onclick="pvTabletSek('${id}')">${n}</button>`).join('')}<span style="flex:1"></span>${musik}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`;
   const status = statusH ? `<div class="tp-status"><span>${new Date().toTimeString().slice(0, 5)}</span><span>▾ 48 %</span></div>` : '';
-  box.innerHTML = `<div class="tp-bar">${verktyg()}</div>
+  box.innerHTML = `
     <div class="tp-clip"><div class="tp-skarm" id="tpSkarm">
       <div class="tp-bg" id="tpBg" style="${v.plattBakgrund === 'dynamisk' ? '' : (v.plattBakgrund === 'grasmark' ? 'background:linear-gradient(180deg,#1E3A5F 0%,#4A7BA8 55%,#3F6B2A 82%,#1F3A14 100%)' : 'background:linear-gradient(180deg,#0D4A5A,#020A0E)')}">${v.plattBakgrund === 'dynamisk' ? '<i></i><i></i><i></i><b></b>' : ''}</div>
       ${status}
@@ -117,9 +106,6 @@ function rita(){
     <p class="muted" style="margin:8px 0 0;font-size:12px">Plattans förval för sidan visas. Korten du själv flyttat eller lagt till på plattan sparas bara där.</p>`;
   skala();
   if (v.plattBakgrund === 'dynamisk') kor(v); else stopp();
-}
-function verktyg(){
-  return `<div class="seg"><button class="${!VISA ? 'on' : ''}" onclick="pvTabletVisa(null)">Auto</button><button class="${VISA === 'platta' ? 'on' : ''}" onclick="pvTabletVisa('platta')">Platta</button><button class="${VISA === 'telefon' ? 'on' : ''}" onclick="pvTabletVisa('telefon')">Telefon</button></div>`;
 }
 function skala(){
   const clip = document.querySelector('#pvTablet .tp-clip'), sk = document.getElementById('tpSkarm'); if (!clip || !sk) return;
@@ -148,7 +134,6 @@ function kor(v){
 function stopp(){ if (timer) clearInterval(timer); timer = null; }
 
 window.pvTabletSek = id => { SEK = id; rita(); };
-window.pvTabletVisa = v => { VISA = v; rita(); if (window.pvRefresh) window.pvRefresh(true); };
 window.pvTabletRefresh = rita;
 window.addEventListener('resize', skala);
 })();
