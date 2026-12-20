@@ -1,4 +1,4 @@
-/* GK Launcher – Mobilinställningar.
+/* GK Launcher – Telefon och Tablet mode (tidigare Mobilinställningar).
  * Telefonens inställningar (appens SettingsScreen.kt) som styrs från webben. Allt sparas i samma
  * theme-objekt som Utseende använder (SHARED.theme eller telefonens prefs.theme) och skickas till
  * telefonen i config.theme. Fält som saknas i objektet = telefonen bestämmer själv.
@@ -244,13 +244,14 @@ const GROUPS = [
     { k:'chargeInfoColor', label:'Text i nivåns färg', type:'bool', hint:'av = klockans färg', onlyIf:['chargeInfo', true] },
     { k:'chargeInfoSize', label:'Storlek', type:'range', min:50, max:200, step:10, unit:' % av datumet', onlyIf:['chargeInfo', true] },
   ]},
-  { id:'platta', title:'Tabletmode', ic:'▭', items:[
-    { sub:'Läge' },
+  // Tablet mode (Niklas 2026-12-20): egen sida i menyn, skild från telefonens inställningar. platta:true = visas bara där.
+  { id:'platta', title:'Läge', ic:'▭', platta:true, items:[
     { k:'plattStil', label:'Stil på plattan', type:'sel', opts:[['sidomeny','Sidomeny (meny till vänster)'],['vaggpanel','Väggpanel (flikar överst, runda lampknappar)'],['android','Android (vanliga hemskärmen)']] },
-    { k:'plattVisa', label:'Visa panelen även om enheten inte räknas som platta', type:'bool', hint:'Välj plattan som enhet ovan, annars gäller det alla telefoner' },
+    { k:'plattVisa', label:'Visa panelen även om enheten inte räknas som platta', type:'bool', hint:'Välj plattan under Gäller ovan, annars gäller det alla enheter' },
     { k:'plattTand', label:'Skärmen tänd vid laddning', type:'bool', hint:'Bra när plattan sitter på väggen' },
     { k:'plattDoljStatus', label:'Dölj notifikationsfältet', type:'bool', hint:'svep ner från överkanten för att se det en stund (app b146+)' },
-    { sub:'Bakgrund' },
+  ]},
+  { id:'platta-bg', title:'Tema och bakgrund', ic:'▨', platta:true, items:[
     { k:'plattTema', label:'Tema', type:'sel', opts:[['midnatt','Midnatt'],['lila','Lila skymning'],['glod','Glöd'],['egen','Egna färger']], hint:'temat byter bakgrundens färger och accentfärgen' },
     { k:'plattBakgrund', label:'Bakgrund på plattan', type:'sel', opts:[['dynamisk','Dynamisk (sex färger)'],['grasmark','Gräsmark (med vädret)'],['launcher','Launcherns bakgrund']] },
     { k:'plattBgFart', label:'Hur fort färgerna byts', type:'range', min:1, max:10, step:1, unit:'', onlyIf:['plattBakgrund', 'dynamisk'] },
@@ -260,11 +261,13 @@ const GROUPS = [
     { k:'plattFarg4', label:'Färg 4', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
     { k:'plattFarg5', label:'Färg 5', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
     { k:'plattFarg6', label:'Färg 6', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
-    { sub:'Sidor' },
+  ]},
+  { id:'platta-sidor', title:'Sidor', ic:'☰', platta:true, items:[
     { k:'plattSidor', label:'Sidor i menyn', type:'csvset', opts:[['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['ekonomi','Ekonomi'],['recept','Recept']], hint:'inga valda = alla' },
     { k:'plattStart', label:'Börja på', type:'sel', opts:[['','Senast valda sidan'],['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['ekonomi','Ekonomi'],['recept','Recept']] },
     { k:'plattTillbaka', label:'Tillbaka till startsidan efter', type:'range', min:0, max:60, step:1, unit:' min', hint:'utan tryck, 0 = aldrig' },
-    { sub:'Kort' },
+  ]},
+  { id:'platta-kort', title:'Kort', ic:'▦', platta:true, items:[
     { k:'plattKol', label:'Kolumner', type:'sel', num:true, opts:[[0,'Efter skärmen'],[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']] },
     { k:'plattRader', label:'Rader per skärm', type:'sel', num:true, opts:[[2,'2'],[3,'3'],[4,'4'],[5,'5']] },
     { k:'plattMorker', label:'Kortens opacitet', type:'range', min:0, max:100, step:5, unit:' %', hint:'0 = helt genomskinliga kort' },
@@ -275,15 +278,17 @@ const GROUPS = [
     { k:'plattGlod', label:'Glöd på korten', type:'bool', hint:'som Smarta hem i hubben, där det passar' },
     { k:'plattGlodStyrka', label:'Glödens styrka', type:'range', min:20, max:200, step:10, unit:' %', onlyIf:['plattGlod', true] },
     { k:'plattLampor', label:'Lampor visas som', type:'sel', opts:[['auto','Efter stilen'],['rutor','Rutor'],['kapslar','Runda kapslar']] },
-    { sub:'Appar och analyser' },
+  ]},
+  { id:'platta-appar', title:'Appar och analyser', ic:'▤', platta:true, items:[
     { k:'plattApparSida', label:'Alla appar som egen sida', type:'bool', hint:'av = telefonens låda' },
     { k:'plattApparMest', label:'Mest använda överst', type:'bool', onlyIf:['plattApparSida', true] },
     { k:'plattApparIkon', label:'Ikonstorlek', type:'range', min:36, max:80, step:2, unit:' dp', onlyIf:['plattApparSida', true] },
     { k:'plattAnalysTryck', label:'Tryck öppnar analysen', type:'bool', hint:'Månadsanalys, Budget och solcellskorten' },
-    { sub:'Menyraden' },
+  ]},
+  { id:'platta-meny', title:'Menyraden', ic:'▭', platta:true, items:[
     { k:'plattMusik', label:'Musikspelare i menyn', type:'bool', hint:'föregående, spela/pausa, nästa; tryck för stor spelare' },
     { k:'plattKlocka', label:'Klocka i menyn', type:'bool' },
-  ], note:'Gäller bara plattan (app b141+). Välj plattan under Gäller ovan så påverkas inte telefonerna. Korten på varje sida ändras på plattan (pennan).' },
+  ]},
   { id:'uppdatering', title:'Uppdateringar och admin', ic:'⟳', items:[
     { k:'autoSync', label:'Synka automatiskt', type:'bool', hint:'av = telefonen synkar bara när du trycker' },
   ], note:'Kopplingar och nycklar (GitHub, admin-URL) och synkknapparna (Allt, Status, Inställningar, Bara appar) finns bara på telefonen.' },
@@ -299,12 +304,36 @@ const OPTIONAL_DEFAULTS = { plattStil:'sidomeny', plattVisa:false, plattTand:tru
   swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'eko', folderAnimation:'zoom', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, chargeColorByLevel:true, chargeBgFollow:true, chargeBgAlways:false, chargeBgStrength:100, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedColumns:2, feedTextSize:85, feedIconStyle:'linje', feedExpand:true, feedCollapsible:true, feedCollapsed:'', feedAnalysisOnly:true, smhiOn:true, smhiMessages:false, smhiInterval:15, feedWidgetsOn:true, feedWidgetsFirst:false, feedVrmGroup:true, feedTibberGroup:true, feedWidgetHandle:true, feedWidgetStep:20, feedDetailOpacity:96, feedDetailBlur:14, vrmAnalysis:true, tibberAnalysis:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, energyAnim:true, widgetAdaptive:true, widgetAdaptiveAt:100, energyShowSolar:true, energyShowGrid:true, energyShowCost:true, energyShowForecast:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
-const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['platta','Tabletmode',['platta']],['system','System',['prestanda','uppdatering']]];
+const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
+const PLATT_IDS = GROUPS.filter(g => g.platta).map(g => g.id);
 // Niklas 2026-12-13: en stor ruta med en flik per kategori (samma som appens inställningar och Betatest).
+// Niklas 2026-12-20: Telefon och Tablet mode är två egna sidor (vyerna 'mobil' och 'platta'), var och en med
+// sina flikar och sitt eget val under Gäller. Båda skriver i samma theme-objekt (plattans nycklar börjar med platt).
 let TAB = 'tema';
-window.mobTab = t => { const old = TABS.find(x => x[0] === t); TAB = old ? old[2][0] : (GROUPS.some(g => g.id === t) ? t : 'tema'); renderMobile(); };
-let MOB = '';   // '' = alla telefoner, annars telefonens id
+let MOB = '';   // '' = alla enheter, annars enhetens id
 let OPEN = null;
+const LAGE = { telefon:{ MOB:'', TAB:'tema' }, platta:{ MOB:null, TAB:PLATT_IDS[0] } };
+let LAGE_NU = 'telefon';
+/** Plattor känns igen på namnet (samma regel som plattans förhandsvisning). */
+const arPlatta = id => /pad|tab|platta|surf/i.test(typeof phoneName === 'function' ? phoneName(id) : String(id || ''));
+window.arPlatta = arPlatta;
+function lageFor(){ return typeof VIEW !== 'undefined' && VIEW === 'platta' ? 'platta' : 'telefon'; }
+function bytLage(m){
+  if (m === LAGE_NU) return;
+  LAGE[LAGE_NU] = { MOB, TAB }; LAGE_NU = m;
+  ({ MOB, TAB } = LAGE[m]);
+  // Första gången på Tablet mode: välj plattan om det finns en, så att telefonerna inte påverkas.
+  if (MOB === null) { const p = (typeof PHONES !== 'undefined' ? PHONES : []).find(x => arPlatta(x.id)); MOB = p ? p.id : ''; }
+  LOOK = MOB;
+}
+window.mobTab = t => {
+  const old = TABS.find(x => x[0] === t), id = old ? old[2][0] : (GROUPS.some(g => g.id === t) ? t : (t === 'platta' ? PLATT_IDS[0] : 'tema'));
+  const vill = PLATT_IDS.includes(id) ? 'platta' : 'mobil';
+  const m = vill === 'platta' ? 'platta' : 'telefon';
+  if (m === LAGE_NU) TAB = id; else LAGE[m].TAB = id;
+  if (typeof VIEW !== 'undefined' && VIEW !== vill) { go(vill); return; }
+  renderMobile();
+};
 
 const getK = (o, k) => k.split('.').reduce((x, p) => x == null ? undefined : x[p], o);
 function setK(o, k, v){ const ps = k.split('.'); let x = o; for (let i = 0; i < ps.length - 1; i++) x = x[ps[i]] = x[ps[i]] || {}; if (v === undefined) delete x[ps[ps.length - 1]]; else x[ps[ps.length - 1]] = v; }
@@ -347,7 +376,7 @@ window.mobPlaceSearch = () => {
     box.innerHTML = hits.length ? hits.map((h, i) => `<button class="pill" onclick="mobPlace(window._mobHits[${i}])">${esc(h.name)}${h.admin1 ? ', ' + esc(h.admin1) : ''}${h.country_code && h.country_code !== 'SE' ? ' (' + esc(h.country_code) + ')' : ''}</button>`).join('') : 'Ingen plats hittades.';
   }).catch(() => { box.textContent = 'Kunde inte söka just nu.'; });
 };
-window.mobScope = v => { MOB = v; LOOK = v; renderLook(); renderMobile(); };
+window.mobScope = v => { bytLage(lageFor()); MOB = v; LOOK = v; renderLook(); renderMobile(); };
 window.mobControl = on => {
   // Senast ändrad styr: börja med bara temats namn, inte en kopia av alla värden. Det man sedan ändrar här skickas.
   if (on) put(clone(own()) || { themeId: (inherited() || {}).themeId || (window.pvBaseThemeId && window.pvBaseThemeId()) || 'glas' });
@@ -421,50 +450,60 @@ function field(it, t){
 }
 
 function renderMobile(){
-  const sec = document.querySelector('section[data-view="mobil"]'); if (!sec || !SHARED) return;
+  bytLage(lageFor());
+  const platt = LAGE_NU === 'platta';
+  const sec = document.querySelector(`section[data-view="${platt ? 'platta' : 'mobil'}"]`); if (!sec || !SHARED) return;
   if (MOB && !PHONES.some(p => p.id === MOB)) MOB = '';
   const t0 = own();
-  const scope = `<div class="scopebar"><span class="lbl">Gäller</span><select onchange="mobScope(this.value)"><option value="">Alla telefoner</option>${PHONES.map(p => `<option value="${esc(p.id)}" ${p.id === MOB ? 'selected' : ''}>${esc(phoneName(p.id))}</option>`).join('')}</select>
-    <span class="muted">${MOB ? 'Gäller bara den här telefonen och går före det delade.' : 'Gäller alla telefoner som inte har egna inställningar.'}</span></div>`;
+  // Plattor först på Tablet mode, telefoner först på Telefon. Alla enheter går att välja på båda.
+  const enh = PHONES.slice().sort((a, b) => (arPlatta(b.id) - arPlatta(a.id)) * (platt ? 1 : -1));
+  const opt = p => `<option value="${esc(p.id)}" ${p.id === MOB ? 'selected' : ''}>${esc(phoneName(p.id))}${arPlatta(p.id) ? (platt ? '' : ' (platta)') : (platt ? ' (telefon)' : '')}</option>`;
+  const scope = `<div class="scopebar"><span class="lbl">Gäller</span><select onchange="mobScope(this.value)"><option value="">${platt ? 'Alla enheter (delat)' : 'Alla telefoner'}</option>${enh.map(opt).join('')}</select>
+    <span class="muted">${MOB ? `Gäller bara ${esc(phoneName(MOB))} och går före det delade.` : platt ? 'Delat: plattans inställningar används bara av enheter som visar plattpanelen.' : 'Gäller alla telefoner som inte har egna inställningar.'}</span></div>`;
   let head;
   if (MOB) head = `<label class="row" style="margin-bottom:16px"><input type="checkbox" ${t0 ? 'checked' : ''} onchange="mobControl(this.checked)"> Egna inställningar för ${esc(phoneName(MOB))}</label>`;
-  else head = `<div class="row" style="margin-bottom:16px"><div class="seg"><button class="${t0 ? '' : 'on'}" onclick="mobControl(false)">Telefonen bestämmer</button><button class="${t0 ? 'on' : ''}" onclick="mobControl(true)">Styr från webben</button></div></div>`;
+  else head = `<div class="row" style="margin-bottom:16px"><div class="seg"><button class="${t0 ? '' : 'on'}" onclick="mobControl(false)">${platt ? 'Plattan' : 'Telefonen'} bestämmer</button><button class="${t0 ? 'on' : ''}" onclick="mobControl(true)">Styr från webben</button></div></div>`;
   let body;
-  if (!t0) body = `<div class="card"><p class="muted" style="margin:0">${MOB ? `Följer ${SHARED.theme ? 'de delade inställningarna' : 'telefonens egna val'}.` : 'Inställningarna ändras bara på telefonen.'} Slå på ovan för att styra dem härifrån.</p></div>`;
+  if (!t0) body = `<div class="card"><p class="muted" style="margin:0">${MOB ? `Följer ${SHARED.theme ? 'de delade inställningarna' : 'enhetens egna val'}.` : `Inställningarna ändras bara på ${platt ? 'plattan' : 'telefonen'}.`} Slå på ovan för att styra dem härifrån.</p></div>`;
   else {
     // Bara det webben faktiskt satt räknas som satt; resten visar telefonens värden (senast ändrad styr).
     const t = Object.assign(clone(t0), { grid: Object.assign({}, t0.grid || {}) });
     // Valfria fält ska inte fyllas i med standardvärden: läs dem från t0.
     GROUPS.forEach(g => g.items.forEach(it => { if (it.k && !it.core) setK(t, it.k, getK(t0, it.k)); }));
-    const order = TABS.flatMap(x => x[2]), groups = order.map(id => GROUPS.find(g => g.id === id)).filter(Boolean);
+    const order = platt ? PLATT_IDS : TABS.flatMap(x => x[2]), groups = order.map(id => GROUPS.find(g => g.id === id)).filter(Boolean);
     const g = groups.find(x => x.id === TAB) || groups[0]; TAB = g.id;
     body = `<div class="card pv-big mob-big"><div class="pv-ptabs">${groups.map(x => `<button class="${x.id === g.id ? 'on' : ''}" onclick="mobTab('${x.id}')">${x.title}</button>`).join('')}</div>
       <div class="setgrid pv-ptbody">${g.items.map(it => it.sub ? `<div class="full mob-sub">${esc(it.sub)}</div>` : field(it, t)).join('')}</div>${g.note ? `<p class="muted" style="margin:14px 0 0">${g.note}</p>` : ''}</div>`;
   }
-  if (!sec.querySelector('#mobBody')) {
-    sec.innerHTML = `<div id="mobTop"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right"><div id="mobBody"></div><div id="mobWall" class="grid2"></div></div></div>`;
+  if (!sec.querySelector('.mob-body')) {
+    sec.innerHTML = platt
+      ? `<div class="mob-top"></div><div class="pv-wrap live platt"><div class="pv-slot"></div><div class="pv-right"><div class="mob-body"></div></div></div>`
+      : `<div class="mob-top"></div><div class="pv-wrap live"><div class="pv-slot"></div><div class="pv-right"><div class="mob-body"></div><div id="mobWall" class="grid2"></div></div></div>`;
     // Bakgrundsbild och bilderna i Drive (från den gamla Utseende-sidan) hamnar här, så allt finns på ett ställe.
-    ['wallpaper', 'thumbs'].forEach(id => { const el = document.getElementById(id); const card = el && el.closest('.card'); if (card) document.getElementById('mobWall').appendChild(card); });
+    if (!platt) ['wallpaper', 'thumbs'].forEach(id => { const el = document.getElementById(id); const card = el && el.closest('.card'); if (card) document.getElementById('mobWall').appendChild(card); });
   }
-  const top = `<div class="pagehead"><h1>Utseende och inställningar</h1><button class="pill" onclick="go('preview')">Öppna Betatest →</button></div>${scope}${head}
-    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns under fliken Bakgrund. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Rörelse, Prestanda, bakgrund, appnamn och widgetval kräver appversion som kommer i nästa APK-bygge.</p>`;
-  document.getElementById('mobTop').innerHTML = top;
-  document.getElementById('mobBody').innerHTML = body;
-  document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'bakgrund');
+  const top = platt
+    ? `<div class="pagehead"><h1>Tablet mode</h1><button class="pill" onclick="go('mobil')">Telefonens inställningar →</button></div>${scope}${head}
+    <p class="muted" style="margin:-4px 0 18px">Här finns allt som gäller plattpanelen (app b141+). Plattan ovan visar ändringarna direkt med plattans förvalda kort. Tryck Spara uppe till höger, så hämtar plattan inställningarna vid nästa synk. Korten på varje sida ändras på plattan (pennan). Telefonens tema, docka, låda och widgetar finns under Telefon.</p>`
+    : `<div class="pagehead"><h1>Telefon</h1><div class="row"><button class="pill" onclick="go('platta')">Tablet mode →</button><button class="pill" onclick="go('preview')">Öppna Betatest →</button></div></div>${scope}${head}
+    <p class="muted" style="margin:-4px 0 18px">Telefonen till vänster visar ändringarna direkt. Bakgrundsbilderna finns under fliken Bakgrund. Tryck Spara uppe till höger, så hämtar telefonen inställningarna vid nästa synk. "Telefonen bestämmer" betyder att telefonens eget val ligger kvar. Allt som gäller plattpanelen finns under Tablet mode.</p>`;
+  sec.querySelector('.mob-top').innerHTML = top;
+  sec.querySelector('.mob-body').innerHTML = body;
+  if (!platt) document.getElementById('mobWall').classList.toggle('hidden', !!t0 && TAB !== 'bakgrund');
   if (window.pvRefresh) window.pvRefresh();
   if (window.pvTabletRefresh) window.pvTabletRefresh();
 }
 window.renderMobile = renderMobile;
 
 // Den gamla Utseende-sidan är ihopslagen med den här.
-(function () { const og = window.go; window.go = v => og(v === 'utseende' ? 'mobil' : v); })();
+(function () { const og = window.go; window.go = v => { og(v === 'utseende' ? 'mobil' : v); if ((v === 'platta' || v === 'mobil' || v === 'utseende') && typeof SHARED !== 'undefined' && SHARED) renderMobile(); }; })();
 
 // Utseendes temakort pekar hit, så att temat bara redigeras på ett ställe.
 window.renderTheme = function () {
   const el = document.getElementById('theme'); if (!el) return;
   const t = LOOK ? phonePref(LOOK, 'theme') : SHARED && SHARED.theme;
-  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(t.themeId === 'grafit' ? 'Grafit' : 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Mobilinställningar.</p>
-    <button class="pill" onclick="mobScope(LOOK);go('mobil')">Öppna Mobilinställningar →</button>`;
+  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(t.themeId === 'grafit' ? 'Grafit' : 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Telefon.</p>
+    <button class="pill" onclick="mobScope(LOOK);go('mobil')">Öppna Telefon →</button>`;
 };
 if (typeof SHARED !== "undefined" && SHARED) { renderMobile(); window.renderTheme(); }
 })();

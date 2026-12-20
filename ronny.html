@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ronnys hub – admin</title>
+<meta name="theme-color" content="#0f0f10">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<!-- Samma tema som Savidden Hub och GK Admin (hub:tema i delad localStorage) -->
+<script src="/savidden-hub/tema.js"></script>
+<!--
+  Ronnys hub – renodlad admin (Niklas 2026-12-20).
+  Visar familjesidan från Ronnyhub (https://grutek.github.io/Ronnyhub/?familj=1) i en egen ram, med val mellan live och beta.
+  Inget i GruteK/Ronnyhub ändras härifrån: sidan har aktiva användare. All administration (innehåll, användare,
+  inställningar för Ronnys sida, launchern på hans platta) görs i familjesidan som vanligt, med familjens egen inloggning.
+  Ramen ligger på samma adress (grutek.github.io) som Ronnyhub, så inloggningen är densamma som i en vanlig flik.
+-->
+<style>
+  :root { --bg:#0f0f10; --card:#161617; --card2:#1c1c1e; --line:#2a2a2d; --text:#ececec; --muted:#8a8a90; --dim:#5d5d63; --acc:#e9a15b; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; font:14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--text); display:flex; flex-direction:column; overflow:hidden; }
+  button { font:inherit; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; }
+  button.pill { font-size:11px; text-transform:uppercase; letter-spacing:.14em; font-weight:700; }
+  .top { display:flex; align-items:center; gap:18px; }
+  .logo { font-size:26px; font-weight:800; letter-spacing:-.02em; white-space:nowrap; }
+  .logo span { color:var(--acc); }
+  nav { display:flex; gap:0; flex-wrap:nowrap; }
+  nav a { color:var(--muted); text-decoration:none; cursor:pointer; }
+  nav a.on, nav a:hover { color:var(--text); }
+  .grow { flex:1; }
+  .ibtn { display:grid; place-items:center; width:34px; height:34px; padding:0; border:0; color:var(--muted); }
+  .ibtn:hover { color:var(--text); }
+  .ibtn svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+<link rel="stylesheet" href="design.css?v=2026-12-20.1">
+<style>
+  .topwrap { flex:none; }
+  .ball svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .rh-ram { flex:1; min-height:0; margin:16px 22px 22px; border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--card); box-shadow:var(--skugga); position:relative; }
+  .rh-ram iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#0f0f0f; }
+  .rh-ram .rh-tag { position:absolute; right:12px; bottom:10px; z-index:2; font:700 10px Inter, sans-serif; letter-spacing:.16em; text-transform:uppercase; padding:4px 9px; border-radius:999px; background:#e9a15b; color:#1a1209; pointer-events:none; }
+  @media (min-width:901px) { .rh-ram { margin-left:min(219px, max(28px, calc((100% - 1280px) / 2))); margin-right:min(219px, max(28px, calc((100% - 1280px) / 2))); } }
+  @media (max-width:720px) {
+    .rh-ram { margin:10px 6px 6px; border-radius:14px; }
+    .top .avdgrupp { display:flex; }        /* den här sidan har ingen meny med avdelningarna, så valet syns även på mobilen */
+    .avdgrupp::before { margin-right:10px; } .avdgrupp .avd span { display:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="topwrap menyrad">
+    <button class="ball" title="Ladda om familjesidan" id="omBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <div class="top">
+      <a class="logga" href="./ronny.html" title="Ronnys hub" aria-label="Ronnys hub"><span class="logo">Ronnys <span>hub</span></span></a>
+      <nav id="nav" aria-label="Ronnys hub">
+        <a data-lage="live" class="on">Familjesidan</a>
+        <a data-lage="beta">Beta</a>
+      </nav>
+      <span class="grow"></span>
+      <div class="avdgrupp">
+        <button type="button" class="avd" id="avd-knapp" aria-haspopup="true" aria-expanded="false"><span>Avdelning</span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="rull" role="menu">
+          <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+          <a role="menuitem" class="rv" href="./">Mobil administration</a>
+          <a role="menuitem" class="rv aktiv" href="./ronny.html" aria-current="page">Ronnys hub</a>
+        </div>
+      </div>
+      <button class="ibtn" id="nyFlik" title="Öppna familjesidan i en ny flik"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="rh-ram" id="ram"></div>
+
+<script>
+(function () {
+  'use strict';
+  // Familjesidan i Ronnyhub. ?familj=1 öppnar familjens sida utan att röra Ronnys sparade länk; &beta=1 ger betaversionen.
+  var BAS = 'https://grutek.github.io/Ronnyhub/?familj=1';
+  var lage = 'live';
+  try { if (localStorage.getItem('gkRonnyLage') === 'beta') lage = 'beta'; } catch (e) {}
+  function adress() { return BAS + (lage === 'beta' ? '&beta=1' : ''); }
+  function visa() {
+    var ram = document.getElementById('ram');
+    var f = document.createElement('iframe');
+    f.src = adress();
+    f.title = 'Ronnys hub, familjesidan' + (lage === 'beta' ? ' (beta)' : '');
+    f.allow = 'autoplay; fullscreen; camera; microphone; clipboard-write';
+    ram.replaceChildren(f);
+    if (lage === 'beta') { var t = document.createElement('span'); t.className = 'rh-tag'; t.textContent = 'Beta'; ram.appendChild(t); }
+    document.querySelectorAll('#nav a').forEach(function (a) { a.classList.toggle('on', a.dataset.lage === lage); });
+  }
+  document.querySelectorAll('#nav a').forEach(function (a) {
+    a.addEventListener('click', function () {
+      if (a.dataset.lage === lage) return;
+      lage = a.dataset.lage;
+      try { localStorage.setItem('gkRonnyLage', lage); } catch (e) {}
+      visa();
+    });
+  });
+  document.getElementById('omBtn').addEventListener('click', visa);
+  document.getElementById('nyFlik').addEventListener('click', function () { window.open(adress(), '_blank', 'noopener'); });
+  // Avdelning: samma val och plats som i Savidden Hub och GK Admin.
+  var k = document.getElementById('avd-knapp'), g = k.parentElement;
+  k.addEventListener('click', function (e) { e.stopPropagation(); var ut = !g.classList.contains('oppen'); g.classList.toggle('oppen', ut); k.setAttribute('aria-expanded', String(ut)); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.avdgrupp')) { g.classList.remove('oppen'); k.setAttribute('aria-expanded', 'false'); } });
+  visa();
+})();
+</script>
+</body>
+</html>
