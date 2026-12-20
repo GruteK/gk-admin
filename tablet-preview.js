@@ -28,7 +28,7 @@ const FORVAL = {
   ekonomi: [['tal:BUDGET_KVAR', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['forecast', 2, 1], ['budget', 4, 2]],
   recept: [['recept', 4, 3]],
 };
-const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattGlod: true, plattGlodStyrka: 100,
+const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattKortGlod: false, plattKnappGlod: true, plattGlodStyrka: 100,
   plattMusik: true, plattKlocka: true, plattDoljStatus: true, plattBakgrund: 'dynamisk', plattBgFart: 3 };
 
 let SEK = null, timer = null, start = Date.now();
@@ -60,7 +60,7 @@ function packa(kort, cols){
 
 function kortHtml(typ, v){
   const tal = typ.startsWith('tal:') && TAL[typ.slice(4)];
-  const glodF = v.plattGlod ? (tal ? tal[1] : W_GLOD[typ]) : null, s = (v.plattGlodStyrka || 100) / 100;
+  const glodF = v.plattKortGlod ? (tal ? tal[1] : W_GLOD[typ]) : null, s = (v.plattGlodStyrka || 100) / 100;
   const bg = `rgba(11,14,19,${(v.plattMorker ?? 90) / 100})`;
   const ram = `border-radius:${v.plattRundning ?? 18}px;` + (v.plattRam === false && !glodF ? 'border-color:transparent;' : '');
   const glod = glodF ? `background-image:linear-gradient(135deg,${rgba(glodF, Math.min(1, 0.2 * s))},${rgba(glodF, 0.05 * s)} 45%,transparent 75%);border-color:${rgba(glodF, 0.45)};` : '';
