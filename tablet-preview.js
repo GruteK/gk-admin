@@ -44,8 +44,8 @@ function varden(){
   if (t.plattTema && TEMAN[t.plattTema]) v.farger = TEMAN[t.plattTema];
   return v;
 }
-/** Plattan visas bara på sidan Tablet mode (Niklas 2026-12-20: telefon och platta är skilda sidor). */
-function plattaVald(){ return typeof VIEW !== 'undefined' && VIEW === 'platta'; }
+/** Plattan visas på Betatest när en platta (eller Alla plattor) är vald, i stället för telefonen (Niklas 2026-12-20). */
+function plattaVald(){ return typeof VIEW !== 'undefined' && VIEW === 'mobil' && !!(window.mobIsPlatta && window.mobIsPlatta()); }
 
 function packa(kort, cols){
   const upp = []; const ledig = (r, c, w, h) => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if ((upp[y] || [])[x]) return false; return true; };
@@ -72,16 +72,19 @@ function kortHtml(typ, v){
 }
 
 function rita(){
-  const slot = document.querySelector('section[data-view="platta"] .pv-slot'); if (!slot) return;
+  const slot = document.querySelector('section[data-view="mobil"] .pv-slot'); if (!slot) return;
+  const stage = document.getElementById('pvStage'), wrap = slot.closest('.pv-wrap');
   let box = document.getElementById('pvTablet');
-  if (!plattaVald()) { stopp(); return; }
+  if (!plattaVald()) { if (box) box.remove(); if (stage) stage.style.display = ''; if (wrap) wrap.classList.remove('platt'); stopp(); return; }
   if (!box) { box = document.createElement('div'); box.id = 'pvTablet'; slot.appendChild(box); }
+  if (stage) stage.style.display = 'none';
+  if (wrap) wrap.classList.add('platt');
   const v = varden();
   const sidor = SEKTIONER.filter(([id]) => !v.plattSidor || String(v.plattSidor).split(',').includes(id));
   const synliga = sidor.length ? sidor : SEKTIONER;
   if (!SEK || !synliga.some(s => s[0] === SEK)) SEK = (synliga.find(s => s[0] === v.plattStart) || synliga[0])[0];
   if (v.plattStil === 'android') {
-    box.innerHTML = `<p class="muted" style="margin:8px 0">Stil Android: plattan visar vanliga hemskärmen med egna widgetar. <a href="#" onclick="go('mobil');return false">Telefonens förhandsvisning finns under Telefon</a></p>`;
+    box.innerHTML = `<p class="muted" style="margin:8px 0">Stil Android: plattan visar vanliga hemskärmen med egna widgetar. Hemskärmens, dockans och lådans flikar finns därför med här.</p>`;
     stopp(); return;
   }
   const vagg = v.plattStil === 'vaggpanel';
