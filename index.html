@@ -191,12 +191,14 @@
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
   .enh-rubrik { font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
   .enh-rubrik:first-child { margin-top:0; }
+  .rh-ram { position:relative; height:calc(100vh - 230px); min-height:480px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
+  .rh-ram iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#0f0f0f; }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-20.2">
-<link rel="stylesheet" href="kort.css?v=2026-12-20.2">
-<link rel="stylesheet" href="design.css?v=2026-12-20.2">
-<script src="kort.js?v=2026-12-20.2"></script>
-<script src="icons.js?v=2026-12-20.2"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-20.3">
+<link rel="stylesheet" href="kort.css?v=2026-12-20.3">
+<link rel="stylesheet" href="design.css?v=2026-12-20.3">
+<script src="kort.js?v=2026-12-20.3"></script>
+<script src="icons.js?v=2026-12-20.3"></script>
 </head>
 <body>
 
@@ -227,6 +229,7 @@
       <a data-v="platta">Tablet mode</a>
       <a data-grp="look">Appar <span class="caret">▾</span></a>
       <a data-v="enheter">Enheter</a>
+      <a data-v="ronny">Ronnys hub</a>
       <a data-grp="settings">Inställningar <span class="caret">▾</span></a>
     </nav>
     <div class="navmenu hidden" data-menu="look">
@@ -346,6 +349,16 @@
 
     <section data-view="platta" class="hidden"></section>
 
+    <!-- Ronnys hub (Niklas 2026-12-20): familjesidan i Ronnyhub i en ram, så att den går att justera härifrån också.
+         Samma sida finns fristående i ronny.html. Inget i Ronnyhub ändras härifrån. -->
+    <section data-view="ronny" class="hidden">
+      <div class="pagehead"><h1>Ronnys hub</h1>
+        <div class="row"><div class="seg" id="rhLage"><button data-lage="live">Live</button><button data-lage="beta">Beta</button></div>
+        <button class="pill" onclick="rhVisa(true)">Ladda om</button>
+        <button class="pill" onclick="window.open(rhAdress(), '_blank', 'noopener')">Ny flik ↗</button></div></div>
+      <div class="rh-ram" id="rhRam"></div>
+    </section>
+
     <section data-view="enheter" class="hidden">
       <h1>Enheter</h1>
       <div id="phones"></div>
@@ -425,7 +438,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-20.2';
+const PAGE_VERSION = '2026-12-20.3';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -681,8 +694,22 @@ function go(v){
   if (v === 'utseende') loadThumbs();
   if ((v === 'preview' || v === 'mobil' || v === 'utseende') && window.pvShow) pvShow();
   if (v === 'versioner') { refreshBuild(); refreshBackend(); }
+  if (v === 'ronny') rhVisa(false);
 }
 // Undermenyer: Appar (Appar, Mappar), Inställningar (Allmänt, Betatest, Versioner, Kopior, Logg, Koppling).
+// Ronnys hub: familjesidan (?familj=1, &beta=1 = betan) laddas först när vyn öppnas, och bara en gång.
+let RH_LAGE = store.get('gkRonnyLage') === 'beta' ? 'beta' : 'live';
+function rhAdress(){ return 'https://grutek.github.io/Ronnyhub/?familj=1' + (RH_LAGE === 'beta' ? '&beta=1' : ''); }
+function rhVisa(om){
+  const ram = $('rhRam'); if (!ram) return;
+  document.querySelectorAll('#rhLage button').forEach(b => b.classList.toggle('on', b.dataset.lage === RH_LAGE));
+  const f0 = ram.querySelector('iframe'); if (f0 && !om && f0.dataset.lage === RH_LAGE) return;
+  const f = document.createElement('iframe');
+  f.src = rhAdress(); f.dataset.lage = RH_LAGE; f.title = 'Ronnys hub, familjesidan';
+  f.allow = 'autoplay; fullscreen; camera; microphone; clipboard-write';
+  ram.replaceChildren(f);
+}
+document.querySelectorAll('#rhLage button').forEach(b => b.onclick = () => { RH_LAGE = b.dataset.lage; store.set('gkRonnyLage', RH_LAGE); rhVisa(true); });
 function closeNavMenu(){ document.querySelectorAll('.navmenu').forEach(m => m.classList.add('hidden')); }
 function toggleNavMenu(e){
   e.stopPropagation();
@@ -1353,8 +1380,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-20.2"></script>
-<script src="preview.js?v=2026-12-20.2"></script>
-<script src="tablet-preview.js?v=2026-12-20.2"></script>
+<script src="mobile.js?v=2026-12-20.3"></script>
+<script src="preview.js?v=2026-12-20.3"></script>
+<script src="tablet-preview.js?v=2026-12-20.3"></script>
 </body>
 </html>
