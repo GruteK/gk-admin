@@ -195,11 +195,11 @@
   .rh-ram iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#0f0f0f; }
   .pv-ptabs .mob-skiljare { align-self:center; margin:0 4px 0 10px; padding-left:12px; border-left:1px solid var(--line); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-20.4">
-<link rel="stylesheet" href="kort.css?v=2026-12-20.4">
-<link rel="stylesheet" href="design.css?v=2026-12-20.4">
-<script src="kort.js?v=2026-12-20.4"></script>
-<script src="icons.js?v=2026-12-20.4"></script>
+<link rel="stylesheet" href="preview.css?v=2026-12-20.5">
+<link rel="stylesheet" href="kort.css?v=2026-12-20.5">
+<link rel="stylesheet" href="design.css?v=2026-12-20.5">
+<script src="kort.js?v=2026-12-20.5"></script>
+<script src="icons.js?v=2026-12-20.5"></script>
 </head>
 <body>
 
@@ -436,7 +436,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-20.4';
+const PAGE_VERSION = '2026-12-20.5';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1035,7 +1035,7 @@ function versionOptions(v, inherit){
 function renderPhones(){
   if (!PHONES.length) { $('phones').innerHTML = '<div class="card"><div class="empty">Ingen telefon har hört av sig än. När launchern är kopplad och har synkat syns den här.</div></div>'; return; }
   // Niklas 2026-12-20: telefoner och plattor var för sig (plattor känns igen på namnet, som på Tablet mode).
-  const arP = id => window.arPlatta ? window.arPlatta(id) : /pad|tab|platta|surf/i.test(phoneName(id));
+  const arP = id => window.arPlatta ? window.arPlatta(id) : /pad|tab|platta|surf|opd\d/i.test(phoneName(id));
   const kort = PHONES.map((p, i) => {
     const platta = arP(p.id);
     const layout = phonePref(p.id, 'layout') === 'own' ? 'own' : 'shared';
@@ -1066,6 +1066,10 @@ function renderPhones(){
       <div class="setgrid" style="margin-top:14px">
         <label><span class="lbl">Layout (flikar, mappar, docka)</span><select onchange="setLayout('${esc(p.id)}', this.value)">
           <option value="shared" ${layout==='shared'?'selected':''}>Delad med alla telefoner</option><option value="own" ${layout==='own'?'selected':''}>Egen för den här telefonen</option></select></label>
+        <label><span class="lbl">Typ av enhet</span><select onchange="setEnhetTyp('${esc(p.id)}', this.value)">
+          <option value="" ${window.enhetTyp && !enhetTyp(p.id) ? 'selected' : ''}>Automatiskt (${window.enhetGissning && enhetGissning(p.id) === 'platta' ? 'platta' : 'telefon'})</option>
+          <option value="telefon" ${window.enhetTyp && enhetTyp(p.id) === 'telefon' ? 'selected' : ''}>Telefon</option>
+          <option value="platta" ${window.enhetTyp && enhetTyp(p.id) === 'platta' ? 'selected' : ''}>Platta</option></select></label>
         <label><span class="lbl">Uppdateringar</span><select onchange="setPhoneUpdate('${esc(p.id)}', this.value)">${versionOptions(updSel, true)}</select></label>
         <label><span class="lbl">Installera direkt</span><select ${upd==null?'disabled':''} onchange="setPhoneForce('${esc(p.id)}', this.value==='1')"><option value="0">Fråga först</option><option value="1" ${upd&&upd.force?'selected':''}>Tvinga uppdatering</option></select></label>
         <label><span class="lbl">Utseende</span><div class="row"><span class="muted">${phonePref(p.id,'theme') ? 'Eget tema' : 'Delat tema'} · ${phonePref(p.id,'wallpaper') ? 'egen bakgrund' : 'delad bakgrund'}</span><button class="pill" onclick="go('mobil');mobScope('${esc(p.id)}')">Betatest</button></div></label>
@@ -1081,7 +1085,7 @@ function renderPhones(){
   const tel = PHONES.map((p, i) => arP(p.id) ? '' : kort[i]).join(''), pl = PHONES.map((p, i) => arP(p.id) ? kort[i] : '').join('');
   $('phones').innerHTML = (pl ? '<h2 class="enh-rubrik">Telefoner</h2>' : '') + (tel || '<div class="card"><div class="empty">Ingen telefon än.</div></div>') + (pl ? '<h2 class="enh-rubrik">Plattor</h2>' + pl : '');
   // sätt valda värden i versionslistorna (enklare än att markera i strängen)
-  PHONES.forEach((p, i) => { const upd = phonePref(p.id, 'update'); const s = $('phones').querySelector(`.phone[data-i="${i}"]`).querySelectorAll('select')[1];
+  PHONES.forEach((p, i) => { const upd = phonePref(p.id, 'update'); const s = $('phones').querySelector(`.phone[data-i="${i}"]`).querySelectorAll('select')[2];
     s.value = upd == null ? 'inherit' : upd.maxVersionCode ? String(upd.maxVersionCode) : ''; });
 }
 function setLayout(id, v){
@@ -1378,8 +1382,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-20.4"></script>
-<script src="preview.js?v=2026-12-20.4"></script>
-<script src="tablet-preview.js?v=2026-12-20.4"></script>
+<script src="mobile.js?v=2026-12-20.5"></script>
+<script src="preview.js?v=2026-12-20.5"></script>
+<script src="tablet-preview.js?v=2026-12-20.5"></script>
 </body>
 </html>
