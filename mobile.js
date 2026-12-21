@@ -22,7 +22,7 @@ const GROUPS = [
     { k:'iconPack', label:'Ikonpaket', type:'text', placeholder:'paketnamn, t.ex. com.example.icons', hint:'tomt = appens egna' },
   ]},
   { id:'bakgrund', title:'Bakgrund och toningar', ic:'▨', items:[
-    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Levande bakgrund'],['grasmark','Gräsmark (gräs bakom dockan)'],['himmel','Himmel efter tid och väder'],['fargfalt','Långsamma färgfält'],['elpris','Elpris-aura'],['natt','Norrsken och stjärnor']] },
+    { k:'background', label:'Bakgrund bakom hemskärmen', type:'sel', opts:[['tema','Temats bakgrund'],['bakgrundsbild','Telefonens bakgrundsbild'],['levande','Skiftande blå, batterifärg vid laddning'],['grasmark','Gräsmark (gräs bakom dockan)'],['himmel','Himmel efter tid och väder'],['fargfalt','Långsamma färgfält'],['elpris','Elpris-aura'],['natt','Norrsken och stjärnor']] },
     { k:'clockDate', label:'Visa datum under klockan', type:'bool', hint:'Av som standard' },
     { k:'weatherBg', label:'Vädret på bakgrunden', type:'bool', hint:'Regn, snö, åska och dimma efter aktuellt väder' },
     { k:'weatherHdr', label:'HDR-ljus i vädret', type:'bool', hint:'Sol, måne och blixt lyser starkare på HDR-skärmar (Android 14+)' },
