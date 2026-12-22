@@ -28,6 +28,12 @@ const FORVAL = {
   ekonomi: [['tal:BUDGET_KVAR', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['forecast', 2, 1], ['budget', 4, 2]],
   recept: [['recept', 4, 3]],
 };
+/** Enkla toningar i samma färger som appens målade bakgrunder (ui/MaladeScener.kt). */
+const BG_BILD = {
+  garden: 'linear-gradient(180deg,#2B6CB0 0%,#C4DFEE 70%,#5C7F3C 72%,#26351A 100%)',
+  flode: 'radial-gradient(circle at 35% 52%,rgba(44,110,155,.5),transparent 45%),linear-gradient(180deg,#060A14,#122A40 65%,#0A1420)',
+  landskap: 'linear-gradient(180deg,transparent 55%,rgba(0,0,0,.75)),linear-gradient(90deg,#2FC488,#E8B93E 35%,#2FC488 52%,#E5483C 75%,#2FC488)',
+};
 const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattKortGlod: false, plattKnappGlod: true, plattGlodStyrka: 100,
   plattMusik: true, plattKlocka: true, plattDoljStatus: true, plattBakgrund: 'dynamisk', plattBgFart: 3 };
 
@@ -102,7 +108,7 @@ function rita(){
   const status = statusH ? `<div class="tp-status"><span>${new Date().toTimeString().slice(0, 5)}</span><span>▾ 48 %</span></div>` : '';
   box.innerHTML = `
     <div class="tp-clip"><div class="tp-skarm" id="tpSkarm">
-      <div class="tp-bg" id="tpBg" style="${v.plattBakgrund === 'dynamisk' ? '' : (v.plattBakgrund === 'grasmark' ? 'background:linear-gradient(180deg,#1E3A5F 0%,#4A7BA8 55%,#3F6B2A 82%,#1F3A14 100%)' : 'background:linear-gradient(180deg,#0D4A5A,#020A0E)')}">${v.plattBakgrund === 'dynamisk' ? '<i></i><i></i><i></i><b></b>' : ''}</div>
+      <div class="tp-bg" id="tpBg" style="${v.plattBakgrund === 'dynamisk' ? '' : (BG_BILD[v.plattBakgrund] ? 'background:' + BG_BILD[v.plattBakgrund] : v.plattBakgrund === 'grasmark' ? 'background:linear-gradient(180deg,#1E3A5F 0%,#4A7BA8 55%,#3F6B2A 82%,#1F3A14 100%)' : 'background:linear-gradient(180deg,#0D4A5A,#020A0E)')}">${v.plattBakgrund === 'dynamisk' ? '<i></i><i></i><i></i><b></b>' : ''}</div>
       ${status}
       <div class="tp-ram ${vagg ? 'vagg' : ''}" style="top:${statusH + 12}px">${meny}<div class="tp-grid" style="height:${ytaH}px">${kort}</div></div>
     </div></div>
