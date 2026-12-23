@@ -37,7 +37,7 @@ function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'F
 const ENUMS = {
   homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
-  appOpenAnimation: [['SKALA','Väx ur ikonen'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
+  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ballong'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['EKO','Eko (strimmor)'],['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
@@ -1391,6 +1391,20 @@ function launch(app, anchor){
   if (a === 'SKALA') el.animate([
     { clipPath:`inset(${r.y}px ${W - r.x - r.w}px ${H - r.y - r.h}px ${r.x}px round ${T.iconRadius}px)`, opacity:0.6 },
     { clipPath:'inset(0px 0px 0px 0px round 36px)', opacity:1 }], { duration:ms, easing:'cubic-bezier(.4,0,.2,1)' });
+  else if (a === 'BALLONG') {
+    // Som i launchern: en ballong i ikonens färg blåses upp, gungar till och fyller skärmen innan appen tonar fram.
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, full = Math.hypot(W, H) * 0.6, r1 = W * 0.3;
+    const mx = cx + (W / 2 - cx) * 0.45, my = cy + (H / 2 - cy) * 0.45;
+    const b = E('div', '', `position:absolute;inset:0;z-index:71;pointer-events:none;background:${col}`);
+    scr.appendChild(b);
+    const an = b.animate([
+      { clipPath:`ellipse(${r.w / 2}px ${r.w / 2}px at ${cx}px ${cy}px)` },
+      { clipPath:`ellipse(${r1 * 1.12}px ${r1 * 1.02}px at ${mx}px ${my}px)`, offset:0.35 },
+      { clipPath:`ellipse(${r1 * 0.96}px ${r1 * 1.08}px at ${mx}px ${my}px)`, offset:0.55, easing:'ease-in' },
+      { clipPath:`ellipse(${full}px ${full}px at ${W / 2}px ${H / 2}px)` }], { duration:460 / T.speed, fill:'forwards' });
+    el.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1 }], { duration:660 / T.speed });
+    an.onfinish = () => setTimeout(() => b.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => b.remove(), 0);
+  }
   else if (a === 'AVSLOJA') el.animate([{ clipPath:`circle(${r.w / 2}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }, { clipPath:`circle(${Math.hypot(W, H)}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }], { duration:ms * 1.1, easing:'cubic-bezier(.4,0,.2,1)' });
   else el.animate([{ transform:'translateY(8%)', opacity:0 }, { transform:'none', opacity:1 }], { duration:280, easing:'cubic-bezier(.4,0,.2,1)' });
   if (PV.sheetY < H) setTimeout(() => openSheet(false), ms);

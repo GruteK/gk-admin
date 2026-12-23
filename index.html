@@ -436,7 +436,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-22.1';
+const PAGE_VERSION = '2026-12-23.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1382,8 +1382,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-22.1"></script>
-<script src="preview.js?v=2026-12-20.5"></script>
+<script src="mobile.js?v=2026-12-23.1"></script>
+<script src="preview.js?v=2026-12-23.1"></script>
 <script src="tablet-preview.js?v=2026-12-22.1"></script>
 </body>
 </html>
