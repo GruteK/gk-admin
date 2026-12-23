@@ -186,6 +186,7 @@ function buildModel(){
     vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
+    overtidOn: W_('overtidOn') ?? true, overtidWidget: W_('overtidWidget') ?? true, overtidStamp: W_('overtidStamp') ?? true, overtidRound: Number(W_('overtidRound') ?? 1), overtidSync: W_('overtidSync') ?? true, overtidStart: Number(W_('overtidStart') ?? 420), overtidEnd: Number(W_('overtidEnd') ?? 960), overtidLunch: Number(W_('overtidLunch') ?? 60),
     energyAnim: W_('energyAnim') ?? true, elTipHours: Number(W_('elTipHours') ?? 3), elTipAvoid: W_('elTipAvoid') ?? true, elTipBattery: W_('elTipBattery') ?? true, elTipAnim: W_('elTipAnim') ?? true, elTextBelow: Number(W_('elTextBelow') ?? 200), elTextRareDays: Number(W_('elTextRareDays') ?? 3), elTextCheapPct: Number(W_('elTextCheapPct') ?? 50), elTextWarn: W_('elTextWarn') ?? true, elTextSuggest: W_('elTextSuggest') ?? 'Passa på att tvätta.', elTextSize: Number(W_('elTextSize') ?? 17), elTextWind: W_('elTextWind') ?? true, elTextWindMs: Number(W_('elTextWindMs') ?? 9), elTextMaxTips: Number(W_('elTextMaxTips') ?? 2), elTextSun: W_('elTextSun') ?? true, elTextSunHours: Number(W_('elTextSunHours') ?? 4), elTextSunMinTemp: Number(W_('elTextSunMinTemp') ?? 5), elTextCal: W_('elTextCal') ?? true, elTextCalMin: Number(W_('elTextCalMin') ?? 60), elTextAurora: W_('elTextAurora') ?? true, elTextAuroraKp: Number(W_('elTextAuroraKp') ?? 4), elTextSnow: W_('elTextSnow') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
     recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
@@ -2147,6 +2148,12 @@ function renderPanel(){
   const el = document.getElementById('pvPanel'); if (!el || !PV.m) return;
   const m = PV.m, ui = m.ui, tried = Object.keys(PV.tryUi).length;
   const sel = (k, list, v) => `<select onchange="pvTry('${k}', this.value)">${list.map(([x, l]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  const hmRng = (k, label, v, min, max) => `<label><span class="lbl">${label}</span><div class="slider"><input type="range" min="${min}" max="${max}" step="15" value="${v}" oninput="this.nextElementSibling.textContent=String(Math.floor(this.value/60)).padStart(2,'0')+':'+String(this.value%60).padStart(2,'0');pvTry('${k}', Number(this.value), true)"><output>${hm(v)}</output></div></label>`;
+  // App (gk-launcher PR 159): Att göra-widgetens rubrik med ÖVERTID-chip vänster om plus, grön "IN 16:02" när man är instämplad.
+  const todoMock = ui => { const inn = PV.otIn, g = '#39E58C';
+    const chip = ui.overtidOn && ui.overtidWidget ? `<span onclick="pvOtToggle()" style="cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.06em;padding:3px 8px;border-radius:999px;border:1px solid ${inn ? g : css(T.textSecondary)};color:${inn ? g : css(T.textSecondary)}">${inn ? 'IN ' + inn : 'ÖVERTID'}</span>` : '';
+    return `<div class="full" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;padding:12px 14px;color:${css(T.text)};max-width:360px"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1;font-size:15px">Att göra</b>${chip}<span style="font-size:20px;line-height:1;color:${css(T.accent)}">+</span></div><div style="margin-top:8px;font-size:13px;opacity:.85">☐ Byta däck på Volvon<br>☐ Ringa leverantören</div></div>`; };
   const rng = (k, label, v, min, max, unit, dis) => `<label><span class="lbl">${label}</span><div class="slider"><input type="range" min="${min}" max="${max}" value="${v}" ${dis ? 'disabled' : ''} oninput="this.nextElementSibling.textContent=this.value+'${unit}';pvTry('${k}', Number(this.value), true)"><output>${v}${unit}</output></div></label>`;
   const chk = (k, label, v) => `<label class="row" style="flex-direction:row;gap:8px"><input type="checkbox" ${v ? 'checked' : ''} onchange="pvTry('${k}', this.checked)"> <span>${label}</span></label>`;
   const num = (k, v, min, max) => `<input type="number" min="${min}" max="${max}" value="${v}" style="width:64px" onchange="pvTry('${k}', Math.max(${min}, Math.min(${max}, Number(this.value) || ${v})))">`;
@@ -2268,6 +2275,11 @@ function renderPanel(){
       <label>${chk('elTextCal', 'Nästa kalenderhändelse', ui.elTextCal)}</label>${ui.elTextCal ? rng('elTextCalMin', 'Visa före', ui.elTextCalMin, 10, 240, ' min') : ''}
       <label>${chk('elTextAurora', 'Norrsken i kväll', ui.elTextAurora)}</label>${ui.elTextAurora ? rng('elTextAuroraKp', 'Minst Kp', ui.elTextAuroraKp, 2, 8, '') : ''}
       <label>${chk('elTextSnow', 'Snövarningar från SMHI', ui.elTextSnow)}</label>
+      <div class="full pv-sub">Att göra · övertid</div>
+      ${todoMock(ui)}
+      <label>${chk('overtidOn', 'Logga övertid', ui.overtidOn)}</label>${ui.overtidOn ? `<label>${chk('overtidWidget', 'ÖVERTID-knapp i widgeten', ui.overtidWidget)}</label><label>${chk('overtidStamp', 'Stämpla in/ut-knapp', ui.overtidStamp)}</label>${ui.overtidStamp ? rng('overtidRound', 'Avrunda stämplingar till', ui.overtidRound, 1, 30, ' min') : ''}<label>${chk('overtidSync', 'Skicka passen till arket "Övertid – jobb"', ui.overtidSync)}</label>
+      ${hmRng('overtidStart', 'Arbetsdagen börjar', ui.overtidStart, 240, 660)}${hmRng('overtidEnd', 'Arbetsdagen slutar', ui.overtidEnd, 720, 1320)}${rng('overtidLunch', 'Lunch', ui.overtidLunch, 0, 120, ' min')}
+      <p class="pv-note full">Start, slut och lunch används bara för appens uppskattning. Klicka på ÖVERTID i rutan ovan för att se instämplat läge.</p>` : ''}
       <p class="pv-note full">Kalendern kräver behörighet på telefonen, så härifrån kan den bara slås av och på.</p>
       <label><span class="lbl">Förslag efter tipset</span><input type="text" maxlength="80" value="${esc(ui.elTextSuggest || '')}" onchange="pvTry('elTextSuggest', this.value)"></label>
       <label class="full"><span class="lbl">Exempeltips i previewn</span>${sel('eltTextDemo', [['pris','Under prisgränsen'],['natt','Billigaste natten'],['vind','Blåsig dag'],['varning','Ovanligt dyrt'],['inget','Inget tips (dold)']], PV.eltTextDemo || 'pris')}</label>
@@ -2385,6 +2397,7 @@ window.pvTry = (k, v, live) => {
   if (!live) renderPanel();
   else { clearTimeout(window.pvTry._t); window.pvTry._t = setTimeout(renderPanel, 600); }
 };
+window.pvOtToggle = () => { if (PV.otIn) PV.otIn = null; else { const d = new Date(), r = PV.m.ui.overtidStamp ? PV.m.ui.overtidRound : 1, m = Math.round((d.getHours() * 60 + d.getMinutes()) / r) * r; PV.otIn = String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } renderPanel(); };
 window.pvPTab = id => { PV.ptab = id; renderPanel(); };
 window.pvOpenSettings = () => { if (PV.overlay) closeOverlay(); settingsInfo(); };
 window.pvBaseUi = () => PV.m && PV.m.baseUi;
