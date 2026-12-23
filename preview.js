@@ -1402,6 +1402,7 @@ function launch(app, anchor){
       { clipPath:`ellipse(${r1 * 1.12}px ${r1 * 1.02}px at ${mx}px ${my}px)`, offset:0.35 },
       { clipPath:`ellipse(${r1 * 0.96}px ${r1 * 1.08}px at ${mx}px ${my}px)`, offset:0.55, easing:'ease-in' },
       { clipPath:`ellipse(${full}px ${full}px at ${W / 2}px ${H / 2}px)` }], { duration:460 / T.speed, fill:'forwards' });
+    b.animate([{ opacity:0 }, { opacity:0.7, offset:0.55 }, { opacity:1, offset:0.85 }, { opacity:1 }], { duration:460 / T.speed });
     el.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1 }], { duration:660 / T.speed });
     an.onfinish = () => setTimeout(() => b.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => b.remove(), 0);
   }
