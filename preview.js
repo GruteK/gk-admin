@@ -37,7 +37,7 @@ function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'F
 const ENUMS = {
   homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
-  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Väx i ikonens färg'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
+  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ikonen växer'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['EKO','Eko (strimmor)'],['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
@@ -1393,20 +1393,25 @@ function launch(app, anchor){
     { clipPath:`inset(${r.y}px ${W - r.x - r.w}px ${H - r.y - r.h}px ${r.x}px round ${T.iconRadius}px)`, opacity:0.6 },
     { clipPath:'inset(0px 0px 0px 0px round 36px)', opacity:1 }], { duration:ms, easing:'cubic-bezier(.4,0,.2,1)' });
   else if (a === 'BALLONG') {
-    // Som i launchern: en slät yta i ikonens färg och form växer, gungar till och fyller skärmen innan appen tonar fram.
-    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, r1 = Math.min(W, H) * 0.3;
-    const yta = (x, y, a, b, horn) => `inset(${y - b}px ${W - x - a}px ${H - y - b}px ${x - a}px round ${horn}px)`;
-    const mx = cx + (W / 2 - cx) * 0.45, my = cy + (H / 2 - cy) * 0.45;
-    const b = E('div', '', `position:absolute;inset:0;z-index:71;pointer-events:none;background:${col}`);
-    scr.appendChild(b);
-    const an = b.animate([
-      { clipPath:yta(cx, cy, r.w / 2, r.w / 2, r.w * 0.26) },
-      { clipPath:yta(mx, my, r1 * 1.07, r1 * 0.95, r1 * 0.5), offset:0.35 },
-      { clipPath:yta(mx, my, r1, r1, r1 * 0.52), offset:0.55, easing:'ease-in' },
-      { clipPath:yta(W / 2, H / 2, W / 2, H / 2, 0) }], { duration:460 / T.speed, fill:'forwards' });
-    b.animate([{ opacity:0 }, { opacity:0.7, offset:0.55 }, { opacity:1, offset:0.85 }, { opacity:1 }], { duration:460 / T.speed });
+    // Som i launchern: själva ikonen växer, gungar till och täcker skärmen. Skärmen får ikonens färg precis innan appen tonar fram.
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, r1 = Math.min(W, H) * 0.6 / r.w, full = Math.max(W, H) * 1.15 / r.w;
+    const mx = (W / 2 - cx) * 0.45, my = (H / 2 - cy) * 0.45;
+    const lager = E('div', '', 'position:absolute;inset:0;z-index:71;pointer-events:none;overflow:hidden');
+    const vaxer = E('div', '', `position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px`);
+    const bild = ic ? ic.cloneNode(true) : E('div', '', `background:${col};border-radius:${r.w * 0.26}px`);
+    bild.style.width = r.w + 'px'; bild.style.height = r.h + 'px'; bild.style.margin = '0';
+    vaxer.appendChild(bild);
+    const farg = E('div', '', `position:absolute;inset:0;background:${col};opacity:0`);
+    lager.append(vaxer, farg); scr.appendChild(lager);
+    const tid = 460 / T.speed, steg = (x, y, sx, sy) => `translate(${x}px,${y}px) scale(${sx},${sy})`;
+    vaxer.animate([
+      { transform:steg(0, 0, 1, 1) },
+      { transform:steg(mx, my, r1 * 1.05, r1 * 0.95), offset:0.35 },
+      { transform:steg(mx, my, r1, r1), offset:0.55, easing:'ease-in' },
+      { transform:steg(W / 2 - cx, H / 2 - cy, full, full) }], { duration:tid, fill:'forwards' });
+    const an = farg.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1, offset:0.98 }, { opacity:1 }], { duration:tid, fill:'forwards' });
     el.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1 }], { duration:660 / T.speed });
-    an.onfinish = () => setTimeout(() => b.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => b.remove(), 0);
+    an.onfinish = () => { lager.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => lager.remove(); };
   }
   else if (a === 'AVSLOJA') el.animate([{ clipPath:`circle(${r.w / 2}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }, { clipPath:`circle(${Math.hypot(W, H)}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }], { duration:ms * 1.1, easing:'cubic-bezier(.4,0,.2,1)' });
   else el.animate([{ transform:'translateY(8%)', opacity:0 }, { transform:'none', opacity:1 }], { duration:280, easing:'cubic-bezier(.4,0,.2,1)' });
