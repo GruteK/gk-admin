@@ -214,7 +214,7 @@ const GROUPS = [
     { k:'transStrength', label:'Tydlighet', type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'transSoftness', label:'Mjukhet', type:'range', min:0, max:100, step:5, unit:' %' },
     { sub:'Appar' },
-    { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['ballong','Ballong'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
+    { k:'appOpenAnimation', label:'När en app öppnas', type:'sel', opts:[['skala','Väx ur ikonen'],['ballong','Väx i ikonens färg'],['avsloja','Avslöja från ikonen'],['system','Systemets'],['ingen','Ingen']] },
     { k:'returnAnimation', label:'Tillbaka till hemskärmen', type:'sel', opts:[['eko','Eko (strimmor)'],['zooma','Zooma in'],['tona','Tona in'],['glid','Glid upp'],['ingen','Ingen']] },
     { k:'folderAnimation', label:'Mappar öppnas', type:'sel', opts:[['zoom','Väx ur ikonen'],['klassisk','Tona och skala']] },
     { k:'animationSpeed', label:'Animationshastighet', type:'sel', num:true, opts:[[0.5,'0,5×'],[0.75,'0,75×'],[1,'1×'],[1.5,'1,5×'],[2,'2×']] },
