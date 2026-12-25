@@ -108,7 +108,7 @@ function rita(){
   const status = statusH ? `<div class="tp-status"><span>${new Date().toTimeString().slice(0, 5)}</span><span>▾ 48 %</span></div>` : '';
   box.innerHTML = `
     <div class="tp-clip"><div class="tp-skarm" id="tpSkarm">
-      <div class="tp-bg" id="tpBg" style="${v.plattBakgrund === 'dynamisk' ? '' : (BG_BILD[v.plattBakgrund] ? 'background:' + BG_BILD[v.plattBakgrund] : v.plattBakgrund === 'grasmark' ? 'background:linear-gradient(180deg,#1E3A5F 0%,#4A7BA8 55%,#3F6B2A 82%,#1F3A14 100%)' : 'background:linear-gradient(180deg,#0D4A5A,#020A0E)')}">${v.plattBakgrund === 'dynamisk' ? '<i></i><i></i><i></i><b></b>' : ''}</div>
+      <div class="tp-bg" id="tpBg" style="${v.plattBakgrund === 'dynamisk' ? '' : (BG_BILD[v.plattBakgrund] ? 'background:' + BG_BILD[v.plattBakgrund] : v.plattBakgrund === 'grasmark' ? 'background:linear-gradient(180deg,#1E3A5F 0%,#4A7BA8 55%,#3F6B2A 82%,#1F3A14 100%)' : v.plattBakgrund === 'lilagras' ? 'background:linear-gradient(180deg,#1E1040 0%,#6C308E 48%,#DD9ACB 87%,#000 88%)' : 'background:linear-gradient(180deg,#0D4A5A,#020A0E)')}">${v.plattBakgrund === 'dynamisk' ? '<i></i><i></i><i></i><b></b>' : ''}</div>
       ${status}
       <div class="tp-ram ${vagg ? 'vagg' : ''}" style="top:${statusH + 12}px">${meny}<div class="tp-grid" style="height:${ytaH}px">${kort}</div></div>
     </div></div>
