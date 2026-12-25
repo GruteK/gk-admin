@@ -46,7 +46,7 @@ function varden(){
   const v = {}; Object.keys(STD).forEach(k => { v[k] = t[k] === undefined || t[k] === null ? STD[k] : t[k]; });
   v.farger = [1, 2, 3, 4, 5, 6].map(n => /^#?[0-9a-fA-F]{6}$/.test(t['plattFarg' + n] || '') ? '#' + String(t['plattFarg' + n]).replace('#', '') : STD_FARGER[n - 1]);
   // Tema (Niklas 2026-12-19): ett valt tema ger sina egna färger
-  const TEMAN = { midnatt: STD_FARGER, lila: ['#3B1F6E', '#6D28D9', '#9333EA', '#C026D3', '#4C1D95', '#7E22CE'], glod: ['#7C2D12', '#B45309', '#9F1239', '#C2410C', '#78350F', '#BE123C'] };
+  const TEMAN = { midnatt: STD_FARGER, lila: ['#3B1F6E', '#6D28D9', '#9333EA', '#C026D3', '#4C1D95', '#7E22CE'], jessi: ['#7C3AED', '#A78BFA', '#C561D6', '#E08AC8', '#5B4BD6', '#8E2F9E'], glod: ['#7C2D12', '#B45309', '#9F1239', '#C2410C', '#78350F', '#BE123C'] };
   if (t.plattTema && TEMAN[t.plattTema]) v.farger = TEMAN[t.plattTema];
   return v;
 }

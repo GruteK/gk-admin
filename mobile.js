@@ -13,7 +13,7 @@ const DRAWER_COLORS = [['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit
 const PLATT_FARGER = [['#1E3A8A','Djupblå'],['#0E7C7B','Turkos'],['#5B3FA8','Lila'],['#9D3C72','Rosa'],['#B7791F','Bärnsten'],['#2F6B3A','Skog'],['#7A1F2B','Vinröd'],['#0B4F8A','Havsblå'],['#3A3F58','Skiffer'],['#C2410C','Orange']];
 const GROUPS = [
   { id:'tema', title:'Tema', ic:'◐', items:[
-    { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit']] },
+    { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit'],['jessi','Jessis tema']] },
     { k:'accent', label:'Accentfärg', type:'accent', core:true },
     { k:'transparency', label:'Genomskinlighet på kort och widgetar', type:'range', core:true, min:0, max:100, step:5, unit:' %' },
     { k:'textScale', label:'Textstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']] },
@@ -261,7 +261,7 @@ const GROUPS = [
     { k:'plattDoljStatus', label:'Dölj notifikationsfältet', type:'bool', hint:'svep ner från överkanten för att se det en stund (app b146+)' },
   ]},
   { id:'platta-bg', title:'Tema och bakgrund', ic:'▨', platta:true, items:[
-    { k:'plattTema', label:'Tema', type:'sel', opts:[['midnatt','Midnatt'],['lila','Lila skymning'],['glod','Glöd'],['egen','Egna färger']], hint:'temat byter bakgrundens färger och accentfärgen' },
+    { k:'plattTema', label:'Tema', type:'sel', opts:[['midnatt','Midnatt'],['lila','Lila skymning'],['jessi','Jessis tema'],['glod','Glöd'],['egen','Egna färger']], hint:'temat byter bakgrundens färger och accentfärgen' },
     { k:'plattBakgrund', label:'Bakgrund på plattan', type:'sel', opts:[['dynamisk','Dynamisk (sex färger)'],['grasmark','Gräsmark (med vädret)'],['himmel','Himmel efter tid och väder'],['fargfalt','Långsamma färgfält'],['elpris','Elpris-aura'],['natt','Norrsken och stjärnor'],['metall','Åska och stål (metal)'],['garden','Gården (ljus, väder och lampor)'],['flode','Energiflöde'],['landskap','Elpriset som landskap'],['launcher','Launcherns bakgrund']] },
     { k:'plattBakgrundTryck', label:'Tryck på bakgrunden', type:'bool', hint:'Gården, Energiflöde och Elpriset: tryck mellan korten för att se mer' },
     { k:'plattBgFart', label:'Hur fort färgerna byts', type:'range', min:1, max:10, step:1, unit:'', onlyIf:['plattBakgrund', 'dynamisk'] },
@@ -532,7 +532,7 @@ window.renderMobile = renderMobile;
 window.renderTheme = function () {
   const el = document.getElementById('theme'); if (!el) return;
   const t = LOOK ? phonePref(LOOK, 'theme') : SHARED && SHARED.theme;
-  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(t.themeId === 'grafit' ? 'Grafit' : 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Betatest.</p>
+  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(({ grafit:'Grafit', jessi:'Jessis tema' })[t.themeId] || 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Betatest.</p>
     <button class="pill" onclick="mobScope(LOOK);go('mobil')">Öppna Betatest →</button>`;
 };
 if (typeof SHARED !== "undefined" && SHARED) { renderMobile(); window.renderTheme(); }

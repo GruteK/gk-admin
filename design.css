@@ -128,7 +128,7 @@ html[data-tema="ljus"] .toast { background:#1d2126; color:#fff; }
 @property --dA { syntax:"<color>"; inherits:true; initial-value:#3CC8B4; }
 @property --dB { syntax:"<color>"; inherits:true; initial-value:#6AA6FF; }
 @property --dC { syntax:"<color>"; inherits:true; initial-value:#B06AFF; }
-html[data-tema="dyn"] {
+html:is([data-tema="dyn"], [data-tema="jessi"]) {
   --card:rgba(14,14,18,.62); --card2:rgba(26,26,32,.55); --line:rgb(255 255 255 / .09);
   --meny:rgba(14,14,18,.62); --yta:rgba(26,26,32,.55); --yta2:rgba(40,40,48,.6); --meny-kant:rgb(255 255 255 / .09); --kant:rgb(255 255 255 / .08);
   background:
@@ -138,9 +138,21 @@ html[data-tema="dyn"] {
     linear-gradient(165deg, color-mix(in oklab, var(--dA) 16%, #0b0b0f), #09090c 55%, color-mix(in oklab, var(--dC) 14%, #09090c)) fixed;
   transition:--dA 7s ease-in-out, --dB 7s ease-in-out, --dC 7s ease-in-out;
 }
-html[data-tema="dyn"] :is(.card, .top, .ball, .kpis, .kort, .navmenu) { -webkit-backdrop-filter:blur(16px) saturate(1.2); backdrop-filter:blur(16px) saturate(1.2); }
+/* Jessis tema (Niklas 2026-12-25): Dynamisk i lila, samma som i hubben */
+html[data-tema="jessi"] {
+  --card:rgba(28,16,46,.64); --card2:rgba(46,29,72,.55); --line:rgb(214 188 255 / .16);
+  --meny:rgba(28,16,46,.64); --yta:rgba(46,29,72,.55); --yta2:rgba(64,42,98,.6); --meny-kant:rgb(214 188 255 / .16); --kant:rgb(214 188 255 / .13);
+  --text:#f1eaf9; --muted:#b9a8cf; --dim:#9482ad; --dov:#b9a8cf; --ljus:#9482ad; --meny-text:#ab9ac3; --rubrik:#ddcff0; --gron:#c9a6ff; --acc:#c9a6ff;
+  background:
+    radial-gradient(ellipse 70% 60% at 12% 8%, color-mix(in oklab, var(--dA) 62%, transparent), transparent 72%),
+    radial-gradient(ellipse 62% 60% at 90% 24%, color-mix(in oklab, var(--dB) 52%, transparent), transparent 74%),
+    radial-gradient(ellipse 80% 62% at 50% 102%, color-mix(in oklab, var(--dC) 46%, transparent), transparent 74%),
+    linear-gradient(165deg, #2a1650, #1c0f36 55%, #24123f) fixed;
+}
+html:is([data-tema="dyn"], [data-tema="jessi"]) :is(.card, .top, .ball, .kpis, .kort, .navmenu) { -webkit-backdrop-filter:blur(16px) saturate(1.2); backdrop-filter:blur(16px) saturate(1.2); }
 html[data-tema="dyn"] :is(.rull, .navmenu) { background:rgba(14,14,18,.92); }
-@media (prefers-reduced-motion: reduce) { html[data-tema="dyn"] { transition:none; } }
+html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
+@media (prefers-reduced-motion: reduce) { html:is([data-tema="dyn"], [data-tema="jessi"]) { transition:none; } }
 
 /* Temaväljaren (tema.js lägger den efter Avdelning i menyn), samma regler som hubben */
 .tema-rull { min-width:250px; }
@@ -154,6 +166,7 @@ html[data-tema="dyn"] :is(.rull, .navmenu) { background:rgba(14,14,18,.92); }
 .tema-mork .tema-prov { background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
 .tema-ljus .tema-prov { background:linear-gradient(135deg, #ffffff, #e3e6ea); }
 .tema-dyn .tema-prov { background:conic-gradient(#3CC8B4, #6AA6FF, #B06AFF, #F5B83D, #3CC8B4); }
+.tema-jessi .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
 .aktiv > .tema-prov { box-shadow:0 0 0 2px var(--card), 0 0 0 3.5px var(--stark); }
 .tema-farger { padding:8px 12px 6px; border-top:1px solid var(--line); margin-top:6px; }
 .tema-farger-rub { display:block; margin-bottom:8px; font:600 10px Inter, sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
@@ -165,7 +178,7 @@ html[data-tema="dyn"] :is(.rull, .navmenu) { background:rgba(14,14,18,.92); }
 .tema-aterst:hover { color:var(--stark); }
 .tema-knapp-prov { width:12px; height:12px; background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
 html[data-tema="ljus"] .tema-knapp-prov { background:linear-gradient(135deg, #ffffff, #d5d9de); }
-html[data-tema="dyn"] .tema-knapp-prov { background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
+html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
 .tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .temagrupp::before { display:none; }
 .navmenu a.mob-tema.aktiv { color:var(--stark); font-weight:800; }
