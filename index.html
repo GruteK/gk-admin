@@ -197,7 +197,7 @@
 </style>
 <link rel="stylesheet" href="preview.css?v=2026-12-20.5">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
-<link rel="stylesheet" href="design.css?v=2026-12-20.5">
+<link rel="stylesheet" href="design.css?v=2026-12-25.2">
 <script src="kort.js?v=2026-12-20.5"></script>
 <script src="icons.js?v=2026-12-20.5"></script>
 </head>
@@ -254,6 +254,7 @@
       <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
       <a class="mob-avd mob-tema" data-tema-val="ljus" onclick="window.HubTema && HubTema.valj('ljus')">Ljus</a>
       <a class="mob-avd mob-tema" data-tema-val="dyn" onclick="window.HubTema && HubTema.valj('dyn')">Dynamisk</a>
+      <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
     </div>
     <span class="grow"></span>
     <div class="avdgrupp">
@@ -456,7 +457,7 @@ const LEVEL = { crash:['Krasch','bad'], error:['Fel','bad'], warn:['Varning','ac
 function themeDefaults(id){
   return id === 'grafit'
     ? { themeId:'grafit', accent:null, transparency:0, blurDp:0, fadeTop:false, fadeTopStrength:40, fadeBottom:false, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} }
-    : { themeId:'glas', accent:null, transparency:70, blurDp:20, fadeTop:true, fadeTopStrength:40, fadeBottom:true, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} };
+    : { themeId: id === 'jessi' ? 'jessi' : 'glas', accent:null, transparency:70, blurDp:20, fadeTop:true, fadeTopStrength:40, fadeBottom:true, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} };
 }
 
 let S = null;          // aktuell layout: { tabs, apps, folders, settingsRows }
@@ -895,7 +896,7 @@ function renderTheme(){
   const sel = (id, list, v) => `<select onchange="themeSet('${id}', Number(this.value))">${list.map(([x,l]) => `<option value="${x}" ${Math.abs(x-v)<.01?'selected':''}>${l}</option>`).join('')}</select>`;
   const num = (k, v) => `<input type="number" min="2" max="10" value="${v}" style="width:70px" onchange="themeGrid('${k}', Number(this.value))">`;
   $('theme').innerHTML = head + `<div class="themewrap"><div class="setgrid">
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button><button class="${t.themeId==='jessi'?'on':''}" onclick="themePick('jessi')">Jessis tema</button></div></label>
       <label><span class="lbl">Accentfärg</span><div class="swatches">${ACCENTS.map(([c,l]) => `<button class="sw ${t.accent===c?'on':''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="themeSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}
         <input type="color" title="Egen färg" value="${t.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="themeSet('accent', this.value.toUpperCase())"></div></label>
       ${rng('transparency', 'Genomskinlighet', t.transparency, 0, 100, ' %')}
@@ -910,11 +911,11 @@ function renderTheme(){
     </div>${preview(t)}</div>`;
 }
 function preview(t){
-  const acc = t.accent || (t.themeId === 'grafit' ? '#E9A15B' : '#5FD0C8');
+  const acc = t.accent || (t.themeId === 'grafit' ? '#E9A15B' : t.themeId === 'jessi' ? '#C9A6FF' : '#5FD0C8');
   const alpha = 1 - t.transparency / 100;
   const glass = t.themeId === 'grafit' ? `rgba(30,30,32,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
   const w = effWall(); const wid = w && (w.mode === 'fixed' ? w.fileId : (w.schedule || [])[0] && w.schedule[0].fileId);
-  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:#18181a' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
+  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:#18181a' : t.themeId === 'jessi' ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
   const cols = t.grid.homeCols, icons = Array.from({ length: cols * 2 }, (_, i) => `<i class="ico" style="background:${i % 3 ? glass : acc}"></i>`).join('');
   return `<div class="preview" style="${bg}">
     ${t.fadeTop ? `<div class="fadeT" style="background:linear-gradient(rgba(0,0,0,${t.fadeTopStrength/100}),transparent)"></div>` : ''}
@@ -1394,8 +1395,8 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-24.2"></script>
-<script src="preview.js?v=2026-12-24.2"></script>
-<script src="tablet-preview.js?v=2026-12-22.1"></script>
+<script src="mobile.js?v=2026-12-25.2"></script>
+<script src="preview.js?v=2026-12-25.2"></script>
+<script src="tablet-preview.js?v=2026-12-25.2"></script>
 </body>
 </html>

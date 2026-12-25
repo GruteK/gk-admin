@@ -24,6 +24,10 @@ const THEMES = {
     card:'FF212427', cardBorder:'FF363B40', cardRadius:12, sheet:'FF1C1F22', sheetBorder:'FF363B40', sheetRadius:12,
     field:'FF212427', iconRadius:10, tabSelectedFill:'FF2A2E32', tabSelectedBorder:'FF5A6168', tabSelectedText:'FFE6E8EA',
     tabBorder:'FF363B40', tabRadius:8, text:'FFE6E8EA', textSecondary:'FF9AA1A6', accent:'FFA9C7D0', onAccent:'FF16181A', surface:'FF212427', blur:false, defTr:0 },
+  jessi: { name:'Jessis tema', bg:'radial-gradient(ellipse 80% 45% at 20% 15%,rgba(124,58,237,.75),transparent),radial-gradient(ellipse 75% 45% at 90% 35%,rgba(197,97,214,.6),transparent),radial-gradient(ellipse 90% 45% at 40% 85%,rgba(91,75,214,.6),transparent),#150A2B',
+    card:'1AE6D4FF', cardBorder:'47DCC4FF', cardRadius:24, sheet:'991C1033', sheetBorder:'47DCC4FF', sheetRadius:28,
+    field:'1FE6D4FF', iconRadius:16, tabSelectedFill:'38C9A6FF', tabSelectedBorder:'FFC9A6FF', tabSelectedText:'FFFFFFFF',
+    tabBorder:'33DCC4FF', tabRadius:18, text:'FFFFFFFF', textSecondary:'FFD3C5E8', accent:'FFC9A6FF', onAccent:'FF1F0F38', surface:'FF24173A', blur:true, defTr:70 },
 };
 const css = (c, mul) => `rgba(${c.r},${c.g},${c.b},${+(Math.max(0, Math.min(1, c.a * (mul == null ? 1 : mul)))).toFixed(3)})`;
 // App 0.9.39 Glasglans: svag vit diagonal reflex + mjukt ljussken som följer lutningen (här musen, --sx/--sy på skärmen).
@@ -2174,7 +2178,7 @@ function renderPanel(){
   const dockCard = ui.dockStyle !== 'ingen';
   const TABS = [
     ['tema', 'Tema', `
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button></div></label>
       ${rng('transparency', 'Genomskinlighet på kort', ui.transparency, 0, 100, ' %')}
       <label class="full"><span class="lbl">Accentfärg</span>${swatches('accent', PV_ACCENTS, ui.accent, 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)', '#5FD0C8')}</label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
