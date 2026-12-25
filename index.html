@@ -207,7 +207,7 @@
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
 <link rel="stylesheet" href="design.css?v=2026-12-25.3">
-<link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.5">
+<link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
 <script src="/savidden-hub/kort.js"></script>
@@ -455,7 +455,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-25.6';
+const PAGE_VERSION = '2026-12-25.7';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -619,7 +619,7 @@ function apply(r){
 
 /** Uppdaterar listor efter en enskild åtgärd utan att kasta osparade ändringar. */
 function applyLists(r){
-  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions; if ('stable' in r) DATA.stable = r.stable; if (r.settingsDesigns) DATA.settingsDesigns = r.settingsDesigns;
+  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions; if ('stable' in r) DATA.stable = r.stable; if (r.settingsDesigns) DATA.settingsDesigns = r.settingsDesigns; if (r.settingsVisibility) DATA.settingsVisibility = r.settingsVisibility;
   const keepEdits = EDITS; PHONES = r.phones || []; DATA.phones = PHONES; EDITS = keepEdits;
   render();
 }
@@ -1420,7 +1420,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="mobile.js?v=2026-12-25.4"></script>
 <script src="preview.js?v=2026-12-25.2"></script>
 <script src="tablet-preview.js?v=2026-12-25.3"></script>
-<script src="installningskatalog.js?v=2026-12-25.5"></script>
-<script src="installningsdesign.js?v=2026-12-25.5"></script>
+<script src="installningskatalog.js?v=2026-12-25.7"></script>
+<script src="installningsdesign.js?v=2026-12-25.7"></script>
 </body>
 </html>

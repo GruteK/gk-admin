@@ -8,11 +8,17 @@
   if (!KAT || !vy) return;
 
   const MIN_BYGGE = 266; // första bygget som visar möbleringen
+  const MIN_BYGGE_PROFIL = 267; // … och som döljer efter profil och ritar avgränsare
   const FORMER = { mobil: 'Mobil', tablet: 'Tablet' };
   const LOOK_STD = { stil: 'lista', info: true, oftast: true, snabbval: true };
   const SIDA = Object.fromEntries(KAT.sidor.map(s => [s.id, s]));
   const RAD = {}; // "SIDA/namn" → { n, u, l, k, sid, nr }
   KAT.sidor.forEach(s => { let nr = 0; s.grupper.forEach(g => g.r.forEach(r => { RAD[s.id + '/' + r.n] = Object.assign({ sid: s.id, nr: nr++ }, r); })); });
+
+  // Tabletmode finns bara på plattan. KAT.mobil = plattans kort som även är widgetar på mobilen, under Widgetar.
+  const finns = (form, sid) => !!SIDA[sid] && (form === 'tablet' || SIDA[sid].kat !== 'PLATTA' || KAT.mobil.includes(sid));
+  const hemKat = (form, s) => form === 'mobil' && KAT.mobil.includes(s.id) ? 'WIDGETAR' : s.kat;
+  const sidorFor = form => KAT.sidor.filter(s => finns(form, s.id));
 
   const kopia = o => JSON.parse(JSON.stringify(o));
   const ikon = (n, k) => `<svg class="id-ik ${k || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${KAT.ikoner[n] || KAT.ikoner.LISTA}"/></svg>`;
@@ -25,41 +31,51 @@
   };
 
   // ---------- Modell ----------
-  // { k:[{i,n,t,c,p,s:[sid]}], sidor:{sid:{n,c,g:[{n,r:[rid]}]}}, d:[sid|rid], u }
+  // { k:[{i,n,t,c,p,s:[sid]}], sidor:{sid:{n,c,g:[{n,r:[rid]}]}}, d:[sid|rid], a:{aid:rubrik}, u }
+  // En avgränsare (aid, "AVD_…") ligger bland sidorna i en kategori eller bland inställningarna i en grupp.
+  const arAvd = id => id.startsWith('AVD_');
+  const utanAvd = lista => lista.filter(id => !arAvd(id));
+  /** Det i listan som syns, med avgränsaren före: [{id, avd}]. Samma regel som i launchern: följs den av inget syns den inte. */
+  function medAvd(m, lista, syns){
+    const ut = []; let avd = null;
+    lista.forEach(id => { if (arAvd(id)) avd = m.a[id] || ''; else if (syns(id)) { ut.push({ id, avd: avd === '' && !ut.length ? null : avd }); avd = null; } });
+    return ut;
+  }
 
   const stdGrupper = sid => SIDA[sid] ? SIDA[sid].grupper.map(g => ({ n: g.n, r: g.r.map(r => sid + '/' + r.n) })) : [];
   const stdSida = sid => ({ n: SIDA[sid] ? SIDA[sid].namn : 'Egen sida', c: SIDA[sid] ? SIDA[sid].ikon : 'LISTA', g: stdGrupper(sid) });
   function stdKategorier(form){
     const egna = k => ({ i: k.id, n: k.namn, t: k.info || '', c: k.ikon, p: false, s: [] });
-    if (form !== 'tablet') return KAT.kategorier.map(k => Object.assign(egna(k), { s: KAT.sidor.filter(s => s.kat === k.id).map(s => s.id) }));
+    if (form !== 'tablet') return KAT.kategorier.map(k => Object.assign(egna(k), { s: sidorFor(form).filter(s => hemKat(form, s) === k.id).map(s => s.id) })).filter(k => k.s.length);
     const iPanel = new Set(KAT.panel.flatMap(p => p.sidor));
     return KAT.panel.map(p => Object.assign(egna(p), { p: true, s: p.sidor.slice() }))
       .concat(KAT.kategorier.map(k => Object.assign(egna(k), { s: KAT.sidor.filter(s => s.kat === k.id && !iPanel.has(s.id)).map(s => s.id) })).filter(k => k.s.length));
   }
   function standard(form){
-    return { k: stdKategorier(form), sidor: Object.fromEntries(KAT.sidor.map(s => [s.id, stdSida(s.id)])), d: [], u: Object.assign({}, LOOK_STD) };
+    return { k: stdKategorier(form), sidor: Object.fromEntries(sidorFor(form).map(s => [s.id, stdSida(s.id)])), d: [], a: {}, u: Object.assign({}, LOOK_STD) };
   }
   const allaStdKat = form => Object.fromEntries(standard(form).k.concat(KAT.kategorier.map(k => ({ i: k.id, n: k.namn, t: k.info, c: k.ikon, p: false, s: [] }))).reverse().map(k => [k.i, k]));
 
   /** Den sparade designen till modell. Det launchern fått sedan dess läggs på sin vanliga plats, som i launchern. */
   function las(design, form){
     if (!design) return standard(form);
-    const stdK = allaStdKat(form), m = { k: [], sidor: {}, d: [], u: Object.assign({}, LOOK_STD, design.u) };
+    const stdK = allaStdKat(form), m = { k: [], sidor: {}, d: [], a: {}, u: Object.assign({}, LOOK_STD, design.u) };
     const S = design.s || {}, anvandS = new Set(), anvandR = new Set();
-    const finnsSida = sid => SIDA[sid] || S[sid];
+    const finnsSida = sid => SIDA[sid] ? finns(form, sid) : S[sid], finnsRad = rid => RAD[rid] && finns(form, RAD[rid].sid);
+    const A = design.a || {}, nyAvd = id => arAvd(id) && !(id in m.a) && (m.a[id] = A[id] || '', true);
     (design.d || []).forEach(id => {
-      if (id.includes('/') ? RAD[id] && !anvandR.has(id) : SIDA[id] && !anvandS.has(id)) { m.d.push(id); (id.includes('/') ? anvandR : anvandS).add(id); }
+      if (id.includes('/') ? finnsRad(id) && !anvandR.has(id) : finns(form, id) && !anvandS.has(id)) { m.d.push(id); (id.includes('/') ? anvandR : anvandS).add(id); }
     });
-    (design.k || []).forEach(k => {
+    (design.k || []).filter(k => form === 'tablet' || k.i !== 'PLATTA').forEach(k => {
       const std = stdK[k.i];
       m.k.push({ i: k.i, n: k.n || (std ? std.n : 'Egen kategori'), t: k.t != null ? k.t : std ? std.t : '', c: k.c || (std ? std.c : 'LISTA'), p: form === 'tablet' && !!k.p,
-        s: (k.s || []).filter(sid => finnsSida(sid) && !anvandS.has(sid) && anvandS.add(sid)) });
+        s: (k.s || []).filter(sid => nyAvd(sid) || finnsSida(sid) && !anvandS.has(sid) && anvandS.add(sid)) });
     });
     Object.keys(S).concat(Object.keys(SIDA)).forEach(sid => {
-      if (m.sidor[sid]) return;
+      if (m.sidor[sid] || !finnsSida(sid)) return;
       const e = S[sid] || {}, std = stdSida(sid);
       m.sidor[sid] = { n: e.n || std.n, c: e.c || std.c, g: e.g ? e.g.map(g => ({ n: g.n || '',
-        r: (g.r || []).flatMap(r => r.slice(1).map(n => r[0] + '/' + n)).filter(rid => RAD[rid] && !anvandR.has(rid) && anvandR.add(rid)) })) : null };
+        r: (g.r || []).flatMap(r => arAvd(r[0]) ? [r[0]] : r.slice(1).map(n => r[0] + '/' + n)).filter(rid => nyAvd(rid) || finnsRad(rid) && !anvandR.has(rid) && anvandR.add(rid)) })) : null };
     });
     Object.keys(m.sidor).forEach(sid => {
       const s = m.sidor[sid], orord = !s.g, nya = stdGrupper(sid);
@@ -67,7 +83,7 @@
       else { const kvar = nya.flatMap(g => g.r).filter(r => !anvandR.has(r)); if (kvar.length) { s.g.push({ n: '', r: kvar }); kvar.forEach(r => anvandR.add(r)); } }
       if (!SIDA[sid] && !anvandS.has(sid)) delete m.sidor[sid];
     });
-    KAT.sidor.filter(s => !anvandS.has(s.id)).forEach(s => {
+    sidorFor(form).filter(s => !anvandS.has(s.id)).forEach(s => {
       const hem = stdKategorier(form).find(k => k.s.includes(s.id));
       let k = m.k.find(x => x.i === hem.i);
       if (!k) m.k.push(k = Object.assign({}, hem, { s: [] }));
@@ -94,14 +110,16 @@
       if (egen || JSON.stringify(s.g) !== JSON.stringify(std.g)) o.g = s.g.map(g => ({ n: g.n, r: stracken(g.r) }));
       if (Object.keys(o).length) ut.s[sid] = o;
       // En tömd sida ska inte ligga kvar i menyn på enheten.
-      if (!egen && !m.d.includes(sid) && !s.g.some(g => g.r.length)) { ut.d.push(sid); ut.k.forEach(k => { k.s = k.s.filter(x => x !== sid); }); }
+      if (!egen && !m.d.includes(sid) && !antalSida(s)) { ut.d.push(sid); ut.k.forEach(k => { k.s = k.s.filter(x => x !== sid); }); }
     });
+    if (Object.keys(m.a).length) ut.a = m.a;
     return ut;
   }
   // Launchern ritar rader från samma sida i kodens ordning, så varje avvikelse blir en ny sträcka.
   function stracken(rider){
     const ut = []; let forra = null;
     rider.forEach(rid => {
+      if (arAvd(rid)) { ut.push([rid, '-']); forra = null; return; }
       const r = RAD[rid];
       if (forra && forra.sid === r.sid && forra.nr < r.nr) ut[ut.length - 1].push(r.n); else ut.push([r.sid, r.n]);
       forra = r;
@@ -109,11 +127,76 @@
     return ut;
   }
 
+  // ---------- Profiler ----------
+  // En enhet kan ha en profil, och en inställning kan visas för bara vissa profiler. Gäller oavsett möblering, och bara
+  // om den syns: värden och synk fortsätter. En enhet utan profil ser allt.
+  // SYN = { p:[{i,n}], e:{enhet:profil}, r:{"SIDA" eller "SIDA/namn": [profiler som ser den]} }
+
+  const PROFILER = [{ i: 'ADMIN', n: 'Admin' }, { i: 'ANVANDARE', n: 'Användare' }];
+  let SYN = null, SYN_BAS = '', SYN_AT = 0;
+  const profilKlar = () => backendKlar() && 'settingsVisibility' in DATA;
+  const sorterad = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
+  const synText = s => JSON.stringify({ p: s.p, e: sorterad(s.e), r: sorterad(s.r) });
+  function lasSyn(){
+    if (SYN) return SYN;
+    const v = (profilKlar() && DATA.settingsVisibility) || {};
+    SYN = kopia({ p: v.p || PROFILER, e: v.e || {}, r: v.r || {} });
+    SYN_BAS = synText(SYN); SYN_AT = v.at || 0;
+    try { const u = JSON.parse(store.get(utkastId('profiler')) || 'null'); if (u && u.at === SYN_AT) SYN = u.d; } catch (e) { /* trasigt utkast */ }
+    return SYN;
+  }
+  const synOsparad = () => !!SYN && synText(SYN) !== SYN_BAS;
+  function sparaSynUtkast(){ if (synOsparad()) store.set(utkastId('profiler'), JSON.stringify({ at: SYN_AT, d: SYN })); else store.del(utkastId('profiler')); }
+  function andraSyn(fn){
+    const fore = JSON.stringify(lasSyn());
+    fn(SYN);
+    if (JSON.stringify(SYN) === fore) return rita();
+    const l = nu(); l.bak.push(JSON.stringify({ syn: JSON.parse(fore) })); l.fram = [];
+    sparaSynUtkast(); rita();
+  }
+  const profilNamn = id => (lasSyn().p.find(p => p.i === id) || { n: '?' }).n;
+  const serText = id => { const r = lasSyn().r[id]; return !r ? '' : r.length ? 'Syns för ' + r.map(profilNamn).join(' och ') : 'Syns inte för någon profil'; };
+  const doltFor = (id, profil) => { const r = profil && lasSyn().r[id]; return !!r && !r.includes(profil); };
+  /** Grupperna på sidor där enskilda inställningar har en regel, så att launchern vet när en rubrik blir tom. */
+  function synGrupper(){
+    const ut = {};
+    new Set(Object.keys(SYN.r).filter(x => x.includes('/') && RAD[x]).map(x => RAD[x].sid)).forEach(sid =>
+      SIDA[sid].grupper.forEach(g => { ut[sid + '#' + g.n] = g.r.map(r => sid + '/' + r.n); }));
+    return ut;
+  }
+  function synsFor(ids, titel){
+    const S = lasSyn(), pa = id => ids.every(x => !S.r[x] || S.r[x].includes(id));
+    dialog('Syns för', `<p class="muted">${esc(titel)}. Det som är dolt fungerar som förut på enheten, det syns bara inte i inställningarna. Enheter utan profil ser allt.</p>
+      ${S.p.map(p => `<label class="id-bock"><input type="checkbox" value="${esc(p.i)}" ${pa(p.i) ? 'checked' : ''}>${esc(p.n)}</label>`).join('')}
+      <input type="hidden" data-falt value="ok"><div class="row id-slut"><button class="primary pill" value="ok">Klar</button></div>`, (v, d) => {
+      const val = [...d.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value);
+      andraSyn(S => ids.forEach(x => { if (val.length === S.p.length) delete S.r[x]; else S.r[x] = val; }));
+    });
+  }
+  function ritaProfiler(){
+    const S = lasSyn(), alla = typeof PHONES !== 'undefined' ? PHONES : [];
+    vy.querySelector('#idProfiler').innerHTML = `<details class="card id-profiler" ${PROFIL_OPPEN ? 'open' : ''}><summary>Profiler <span class="id-antal">${alla.filter(p => S.e[p.id]).map(p => esc(phoneName(p.id)) + ': ' + esc(profilNamn(S.e[p.id]))).join(', ') || 'ingen vald, alla ser allt'}</span></summary>
+      <p class="muted">Ge varje enhet en profil. Välj sedan Syns för i menyn (tre punkter) på en kategori, sida, grupp eller inställning.</p>
+      ${alla.map(p => `<label class="id-enhetsrad"><span>${esc(phoneName(p.id))}</span><select data-profil="${esc(p.id)}"><option value="">Ingen profil, ser allt</option>${S.p.map(x => `<option value="${esc(x.i)}" ${S.e[p.id] === x.i ? 'selected' : ''}>${esc(x.n)}</option>`).join('')}</select></label>`).join('')}
+      <div class="row id-proflista">${S.p.map(x => `<button class="pill" data-gor="profil" data-id="${esc(x.i)}">${esc(x.n)}</button>`).join('')}<button class="pill" data-gor="nyprofil">Ny profil</button></div></details>`;
+  }
+  function profilVal(id){
+    const anvands = Object.values(lasSyn().e).includes(id);
+    dialog(profilNamn(id), `<div class="id-platser"><button type="button" data-val="namn"><span>Byt namn</span></button>${anvands ? '' : '<button type="button" data-val="bort"><span>Ta bort</span></button>'}</div>${anvands ? '<p class="muted">Profilen används av en enhet och går inte att ta bort.</p>' : ''}`, v => {
+      if (v === 'namn') fraga('Profilens namn', profilNamn(id), n => andraSyn(S => { S.p.find(p => p.i === id).n = n.slice(0, 40); }));
+      if (v === 'bort') andraSyn(S => {
+        S.p = S.p.filter(p => p.i !== id);
+        // En regel som därmed gäller alla kvarvarande profiler behövs inte längre.
+        Object.keys(S.r).forEach(x => { S.r[x] = S.r[x].filter(p => p !== id); if (S.r[x].length === S.p.length) delete S.r[x]; });
+      });
+    });
+  }
+
   // ---------- Läget ----------
 
   const LAGEN = {};            // "mobil:<enhet>" → { m, bas, folj, bak:[], fram:[] }
   let FORM = 'mobil', GALLER = { mobil: null, tablet: null };
-  let OPPNA = new Set(), SOK = '', SAVING = false, TITTA = {}, DOLDA_OPPEN = null;
+  let OPPNA = new Set(), SOK = '', SAVING = false, TITTA = {}, DOLDA_OPPEN = null, PROFIL_OPPEN = false;
   const DESIGNER = () => (typeof DATA !== 'undefined' && DATA && DATA.settingsDesigns) || {};
   const backendKlar = () => typeof DATA !== 'undefined' && DATA && 'settingsDesigns' in DATA;
   const enheter = form => (typeof PHONES !== 'undefined' ? PHONES : []).filter(p => (window.arPlatta && arPlatta(p.id)) === (form === 'tablet'));
@@ -155,7 +238,7 @@
   const nu = () => lage(FORM, galler(FORM));
   const osparad = n => { const i = n.indexOf(':'); return LAGEN[n] && resultat(LAGEN[n], n.slice(0, i), n.slice(i + 1)) !== LAGEN[n].bas; };
   const osparade = () => Object.keys(LAGEN).filter(osparad);
-  window.idOsparat = () => osparade().length > 0;
+  window.idOsparat = () => osparade().length > 0 || synOsparad();
 
   function sparaUtkast(){
     const id = galler(FORM), n = nyckel(FORM, id), l = LAGEN[n];
@@ -173,6 +256,8 @@
   }
   function hoppa(fran, till){
     const l = nu(); if (!l[fran].length) return;
+    const s = JSON.parse(l[fran][l[fran].length - 1]);
+    if (s.syn) { l[fran].pop(); l[till].push(JSON.stringify({ syn: SYN })); SYN = s.syn; sparaSynUtkast(); return rita(); }
     l[till].push(JSON.stringify({ m: l.m, folj: l.folj }));
     Object.assign(l, JSON.parse(l[fran].pop()));
     sparaUtkast(); rita();
@@ -182,7 +267,7 @@
 
   const varRad = (m, rid) => { for (const sid in m.sidor) { const g = m.sidor[sid].g; for (let i = 0; i < g.length; i++) { const j = g[i].r.indexOf(rid); if (j >= 0) return { sid, gi: i, ri: j, g: g[i] }; } } return null; };
   const katFor = (m, sid) => m.k.find(k => k.s.includes(sid));
-  const nyttId = () => 'EGEN_' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
+  const nyttId = (slag = 'EGEN_') => slag + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase();
 
   function lossaRad(m, rid){
     m.d = m.d.filter(x => x !== rid);
@@ -226,11 +311,36 @@
     const ut = m.sidor[mal.sid].g;
     ut.splice(ref ? ut.indexOf(ref) + (mal.efter ? 1 : 0) : ut.length, 0, g);
   }
+  /** Allt på sidan blir grupper sist på en annan sida. Den tömda sidan syns inte på enheten. */
+  function slaIhop(m, sid, till){
+    const s = m.sidor[sid];
+    m.sidor[till].g.push(...s.g.filter(g => g.r.length).map((g, i) => ({ n: g.n || (i ? '' : s.n), r: g.r })));
+    s.g = [];
+    OPPNA.add(till); OPPNA.delete(sid);
+    if (!SIDA[sid]) { lossaSida(m, sid); delete m.sidor[sid]; }
+  }
   function flyttaSida(m, sid, mal){
     if (mal.fore === sid || mal.efter === sid) return false;
     lossaSida(m, sid);
     const ref = mal.fore || mal.efter, k = mal.kid ? m.k.find(x => x.i === mal.kid) : katFor(m, ref);
     k.s.splice(ref ? k.s.indexOf(ref) + (mal.efter ? 1 : 0) : k.s.length, 0, sid);
+  }
+  // En avgränsare flyttas fritt mellan kategorier och sidor.
+  const listaMed = (m, id) => { const k = katFor(m, id), v = !k && varRad(m, id); return k ? k.s : v ? v.g.r : null; };
+  const lossaAvd = (m, id) => { const l = listaMed(m, id); if (l) l.splice(l.indexOf(id), 1); };
+  function flyttaAvd(m, id, mal){
+    const ref = mal.fore || mal.efter;
+    if (ref === id) return false;
+    if (mal.sid && !m.sidor[mal.sid].g.length) m.sidor[mal.sid].g.push({ n: '', r: [] });
+    const g = mal.sid && m.sidor[mal.sid].g, lista = ref ? listaMed(m, ref) : mal.kid ? m.k.find(k => k.i === mal.kid).s : g[mal.gi != null ? mal.gi : g.length - 1].r;
+    if (!lista) return false;
+    lossaAvd(m, id);
+    lista.splice(ref ? lista.indexOf(ref) + (mal.efter ? 1 : 0) : lista.length, 0, id);
+  }
+  function nyAvdelare(mal){
+    const id = nyttId('AVD_');
+    andra(m => { m.a[id] = ''; return flyttaAvd(m, id, mal); });
+    const falt = vy.querySelector(`[data-avd="${id}"] input`); if (falt) falt.focus({ preventScroll: true });
   }
   function flyttaKat(m, kid, mal){
     if (mal.fore === kid || mal.efter === kid) return false;
@@ -238,16 +348,18 @@
     if (ref) { k.p = ref.p; m.k.splice(m.k.indexOf(ref) + (mal.efter ? 1 : 0), 0, k); }
     else { k.p = !!mal.panel; m.k.push(k); }
   }
+  const rensaAvd = (m, lista) => lista.filter(arAvd).forEach(id => { delete m.a[id]; });
   function doljRad(m, rid){ lossaRad(m, rid); m.d.push(rid); }
   function doljSida(m, sid){
-    const s = m.sidor[sid];
+    const s = m.sidor[sid], avd = s.g.flatMap(g => g.r).filter(arAvd);
     // Inställningar som hör till andra sidor följer inte med: de läggs för sig bland de dolda.
-    s.g.forEach(g => { g.r = g.r.filter(r => { if (RAD[r].sid === sid) return true; m.d.push(r); return false; }); });
+    s.g.forEach(g => { g.r = g.r.filter(r => { if (arAvd(r)) return !!SIDA[sid]; if (RAD[r].sid === sid) return true; m.d.push(r); return false; }); });
     s.g = s.g.filter(g => g.r.length);
+    if (!SIDA[sid]) rensaAvd(m, avd);
     lossaSida(m, sid);
     if (SIDA[sid]) m.d.push(sid); else delete m.sidor[sid];
   }
-  function doljKat(m, kid){ m.k.find(k => k.i === kid).s.slice().forEach(sid => doljSida(m, sid)); m.k = m.k.filter(k => k.i !== kid); }
+  function doljKat(m, kid){ const s = m.k.find(k => k.i === kid).s; utanAvd(s).forEach(sid => doljSida(m, sid)); rensaAvd(m, s); m.k = m.k.filter(k => k.i !== kid); }
   function visaIgen(m, id){
     if (!id.includes('/')) {
       const hem = stdKategorier(FORM).find(k => k.s.includes(id));
@@ -265,23 +377,25 @@
     const namn = SIDA[r.sid].grupper.find(g => g.r.some(x => x.n === r.n)).n;
     let g = s.g.find(x => x.n === namn);
     if (!g) s.g.push(g = { n: namn, r: [] });
-    let plats = 0; g.r.forEach((x, i) => { if (RAD[x].sid === r.sid && RAD[x].nr < r.nr) plats = i + 1; });
+    let plats = 0; g.r.forEach((x, i) => { if (!arAvd(x) && RAD[x].sid === r.sid && RAD[x].nr < r.nr) plats = i + 1; });
     g.r.splice(plats, 0, id);
   }
 
   // ---------- Rita ----------
 
-  const antalSida = s => s.g.reduce((n, g) => n + g.r.length, 0);
+  const antalSida = s => s.g.reduce((n, g) => n + utanAvd(g.r).length, 0);
   const traff = (m, sid, s) => {
     if (!SOK) return null;
     const q = SOK.toLowerCase(), har = t => String(t || '').toLowerCase().includes(q);
-    const rader = new Set(s.g.flatMap(g => har(g.n) ? g.r : g.r.filter(r => har(RAD[r].n) || (RAD[r].u || []).some(har))));
+    const rader = new Set(s.g.flatMap(g => har(g.n) ? g.r : utanAvd(g.r).filter(r => har(RAD[r].n) || (RAD[r].u || []).some(har))));
     return har(s.n) ? new Set(s.g.flatMap(g => g.r)) : rader.size ? rader : false;
   };
 
+  const ritaAvd = (m, id) => `<div class="id-avd" data-avd="${esc(id)}"><span class="id-grepp" title="Dra för att flytta avgränsaren">${UI.grepp}</span>
+      <input class="id-namn" data-namn="avd" value="${esc(m.a[id])}" placeholder="Avgränsare, skriv en rubrik om du vill" aria-label="Avgränsarens rubrik" maxlength="60"><button class="id-mer" data-gor="meny" aria-label="Fler val för avgränsaren">${UI.mer}</button></div>`;
   function ritaRad(rid, sid){
     const r = RAD[rid], fran = r.sid !== sid ? SIDA[r.sid].namn : '';
-    const under = [r.u ? r.u.join(', ') : '', r.l ? 'Genväg' : '', fran ? 'Från ' + fran : ''].filter(Boolean).join(' · ');
+    const under = [r.u ? r.u.join(', ') : '', r.l ? 'Genväg' : '', fran ? 'Från ' + fran : '', serText(rid)].filter(Boolean).join(' · ');
     return `<div class="id-rad" data-rad="${esc(rid)}"><span class="id-grepp" title="Dra för att flytta">${UI.grepp}</span>
       <span class="id-txt"><b>${esc(r.n)}</b>${under ? `<small>${esc(under)}</small>` : ''}</span>
       <button class="id-mer" data-gor="meny" aria-label="Fler val för ${esc(r.n)}">${UI.mer}</button></div>`;
@@ -294,18 +408,18 @@
       const rader = t ? g.r.filter(r => t.has(r)) : g.r;
       return t && !rader.length ? '' : `<div class="id-grupp" data-grupp="${esc(sid)}|${gi}"><div class="id-ghuv"><span class="id-grepp" title="Dra för att flytta gruppen">${UI.grepp}</span>
         <input class="id-namn" data-namn="grupp" value="${esc(g.n)}" placeholder="Utan rubrik" aria-label="Gruppens rubrik" maxlength="60"><button class="id-mer" data-gor="meny" aria-label="Fler val för gruppen">${UI.mer}</button></div>
-        ${rader.map(r => ritaRad(r, sid)).join('') || '<div class="id-tomt">Dra hit inställningar</div>'}</div>`;
-    }).join('')}<div class="id-nygrupp" data-nygrupp="${esc(sid)}"><button data-gor="nygrupp">Ny grupp</button></div></div>`;
+        ${rader.map(r => arAvd(r) ? ritaAvd(m, r) : ritaRad(r, sid)).join('') || '<div class="id-tomt">Dra hit inställningar</div>'}</div>`;
+    }).join('')}<div class="id-nygrupp" data-nygrupp="${esc(sid)}"><button data-gor="nygrupp">Ny grupp</button><button data-gor="nyavd">Avgränsare</button></div></div>`;
     return `<div class="id-sida ${oppen ? 'oppen' : ''}" data-sida="${esc(sid)}"><div class="id-shuv"><span class="id-grepp" title="Dra för att flytta sidan">${UI.grepp}</span>
-      <button class="id-vik" data-gor="vik" aria-expanded="${oppen}">${ikon(s.c)}<b>${esc(s.n)}</b><span class="id-antal">${n || 'tom, visas inte'}</span>${UI.pil}</button>
+      <button class="id-vik" data-gor="vik" aria-expanded="${oppen}">${ikon(s.c)}<b>${esc(s.n)}${serText(sid) ? `<small>${esc(serText(sid))}</small>` : ''}</b><span class="id-antal">${n || 'tom, visas inte'}</span>${UI.pil}</button>
       <button class="id-mer" data-gor="meny" aria-label="Fler val för ${esc(s.n)}">${UI.mer}</button></div>${grupper}</div>`;
   }
   function ritaKat(m, k){
-    const sidor = k.s.map(sid => ritaSida(m, sid)).join('');
+    const sidor = (SOK ? utanAvd(k.s) : k.s).map(sid => arAvd(sid) ? ritaAvd(m, sid) : ritaSida(m, sid)).join('');
     if (SOK && !sidor) return '';
     return `<article class="id-kat" data-kat="${esc(k.i)}"><header><span class="id-grepp" title="Dra för att flytta kategorin">${UI.grepp}</span>${ikon(k.c, 'stor')}
       <input class="id-namn" data-namn="kat" value="${esc(k.n)}" aria-label="Kategorins namn" maxlength="60"><button class="id-mer" data-gor="meny" aria-label="Fler val för ${esc(k.n)}">${UI.mer}</button></header>
-      <div class="id-sidor">${sidor || '<div class="id-tomt">Tom kategori, visas inte. Dra hit en sida.</div>'}</div><button class="id-ny" data-gor="nysida">Ny sida</button></article>`;
+      <div class="id-sidor">${sidor || '<div class="id-tomt">Tom kategori, visas inte. Dra hit en sida.</div>'}</div><div class="id-nytt"><button class="id-ny" data-gor="nysida">Ny sida</button><button class="id-ny" data-gor="nyavd">Avgränsare</button></div></article>`;
   }
   // Fasta kolumner i stället för CSS columns, så att korten inte hoppar mellan kolumnerna när en sida viks ut.
   function ritaBrada(m, katter, panel){
@@ -327,18 +441,18 @@
         <div class="id-status" id="idStatus" aria-live="polite"></div></div>
       <div class="id-yta"><div class="id-bradyta">
         <div class="id-verktyg"><input id="idSok" type="search" placeholder="Sök inställning" aria-label="Sök inställning"><button class="pill" data-gor="allt">Visa allt</button><button class="pill" data-gor="nykat">Ny kategori</button></div>
-        <div id="idBrada"></div><div id="idDolda"></div></div>
+        <div id="idProfiler"></div><div id="idBrada"></div><div id="idDolda"></div></div>
         <aside class="id-sidospalt"><div class="id-utseende card" id="idUtseende"></div><div id="idVisning"></div></aside></div>`;
     vy.querySelector('#idSok').addEventListener('input', e => { SOK = e.target.value.trim(); ritaTavla(); });
-    vy.querySelector('#idGaller').addEventListener('change', e => { GALLER[FORM] = e.target.value; TITTA = {}; rita(); });
+    vy.querySelector('#idGaller').addEventListener('change', e => { GALLER[FORM] = e.target.value; TITTA = {}; VISA_VAL = null; rita(); });
   }
 
   function rita(){
     if (!vy.firstChild) stomme();
-    ritaList(); ritaTavla(); ritaUtseende(); ritaVisning();
+    ritaList(); ritaProfiler(); ritaTavla(); ritaUtseende(); ritaVisning();
   }
   function ritaList(){
-    const id = galler(FORM), l = nu(), o = osparade();
+    const id = galler(FORM), l = nu(), o = osparade(), syn = synOsparad();
     vy.querySelectorAll('[data-form]').forEach(b => {
       b.classList.toggle('on', b.dataset.form === FORM); b.setAttribute('aria-selected', b.dataset.form === FORM);
       b.querySelector('i').classList.toggle('hidden', !o.some(n => n.startsWith(b.dataset.form + ':')));
@@ -349,13 +463,18 @@
     vy.querySelector('[data-gor="angra"]').disabled = !l.bak.length;
     vy.querySelector('[data-gor="gorom"]').disabled = !l.fram.length;
     const knapp = vy.querySelector('#idSpara');
-    knapp.disabled = SAVING || !o.length || !backendKlar(); knapp.textContent = SAVING ? 'Sparar …' : 'Spara';
+    knapp.disabled = SAVING || !(o.length || syn) || !backendKlar() || (syn && !profilKlar()); knapp.textContent = SAVING ? 'Sparar …' : 'Spara';
     const rader = [];
-    if (o.length) rader.push('<b>Osparat: ' + o.map(n => { const i = n.indexOf(':'); return esc(gallerNamn(n.slice(0, i), n.slice(i + 1))); }).join(' och ') + '.</b> Inget ändras på enheterna förrän du trycker på Spara.');
+    if (o.length || syn) rader.push('<b>Osparat: ' + o.map(n => { const i = n.indexOf(':'); return esc(gallerNamn(n.slice(0, i), n.slice(i + 1))); }).concat(syn ? ['Profiler'] : []).join(' och ') + '.</b> Inget ändras på enheterna förrän du trycker på Spara.');
     else rader.push('Dra inställningar, grupper, sidor och kategorier dit du vill ha dem. Inget ändras på enheterna förrän du trycker på Spara.');
     if (!backendKlar()) rader.push('<span class="id-varn">Backend behöver publiceras innan det går att spara: Inställningar, Versioner, Publicera till live. Ladda sedan om sidan.</span>');
+    else if (!profilKlar()) rader.push('<span class="id-varn">Profiler går att spara när backend har publicerats igen: Inställningar, Versioner, Publicera till live. Ladda sedan om sidan.</span>');
+    const utanProfil = (typeof PHONES !== 'undefined' ? PHONES : []).filter(p => lasSyn().e[p.id] && p.versionCode && p.versionCode < MIN_BYGGE_PROFIL);
+    if (utanProfil.length) rader.push(`<span class="id-varn">${utanProfil.map(p => esc(phoneName(p.id)) + ' (bygge ' + esc(p.versionCode) + ' vid senaste synken)').join(' och ')} följer sin profil först efter uppdatering till bygge ${MIN_BYGGE_PROFIL}.</span>`);
     const gamla = (id ? enheter(FORM).filter(p => p.id === id) : enheter(FORM)).filter(p => p.versionCode && p.versionCode < MIN_BYGGE);
-    if (gamla.length) rader.push(`<span class="id-varn">${gamla.map(p => esc(phoneName(p.id)) + ' (bygge ' + esc(p.versionCode) + ')').join(' och ')} visar möbleringen först efter uppdatering till bygge ${MIN_BYGGE}.</span>`);
+    if (gamla.length) rader.push(`<span class="id-varn">${gamla.map(p => esc(phoneName(p.id)) + ' (bygge ' + esc(p.versionCode) + ' vid senaste synken)').join(' och ')} visar möbleringen först efter uppdatering till bygge ${MIN_BYGGE}.</span>`);
+    const utanAvdelare = Object.keys(l.m.a).length ? (id ? enheter(FORM).filter(p => p.id === id) : enheter(FORM)).filter(p => p.versionCode >= MIN_BYGGE && p.versionCode < MIN_BYGGE_PROFIL) : [];
+    if (utanAvdelare.length) rader.push(`<span class="id-varn">${utanAvdelare.map(p => esc(phoneName(p.id)) + ' (bygge ' + esc(p.versionCode) + ' vid senaste synken)').join(' och ')} visar avgränsarna först efter uppdatering till bygge ${MIN_BYGGE_PROFIL}.</span>`);
     const egna = !id ? enheter(FORM).filter(p => D[enhetNyckel(FORM, p.id)]) : [];
     if (egna.length) rader.push(egna.map(p => esc(phoneName(p.id))).join(' och ') + ' har en egen design och påverkas inte här.');
     vy.querySelector('#idStatus').innerHTML = rader.map(r => `<p>${r}</p>`).join('');
@@ -388,33 +507,38 @@
     const r = RAD[rid];
     return `<div class="v-rad"><span>${esc(r.n)}</span>${r.l ? '<i class="v-pil">›</i>' : r.k === 's' ? '<i class="v-sw"></i>' : r.k === 'r' ? '' : '<i class="v-val"></i>'}</div>${r.k === 'r' ? '<i class="v-reg"></i>' : ''}`;
   }
-  const visaSida = s => s.g.filter(g => g.r.length).map(g => `${g.n ? `<h5>${esc(g.n)}</h5>` : ''}<div class="v-grupp">${g.r.map(visaRad).join('')}</div>`).join('') || '<p class="v-tom">Sidan är tom.</p>';
+  const visaAvd = (avd, forst) => avd == null ? '' : `<div class="v-avd ${forst ? 'forst' : ''}">${esc(avd)}</div>`;
+  const visaSida = (m, s) => s.g.map(g => ({ n: g.n, r: medAvd(m, g.r, r => !doltFor(r, VISA)) })).filter(g => g.r.length).map(g => `${g.n ? `<h5>${esc(g.n)}</h5>` : ''}<div class="v-grupp">${g.r.map((r, i) => visaAvd(r.avd, !i) + visaRad(r.id)).join('')}</div>`).join('') || '<p class="v-tom">Sidan är tom.</p>';
   const visaNav = (ic, namn, info, attr) => `<button class="v-nav" ${attr}>${ikon(ic)}<span>${esc(namn)}${info ? `<small>${esc(info)}</small>` : ''}</span><i class="v-pil">›</i></button>`;
-  const synligaSidor = (m, k) => k.s.filter(sid => antalSida(m.sidor[sid]));
+  const synligMedAvd = (m, k) => medAvd(m, k.s, sid => !doltFor(sid, VISA) && m.sidor[sid].g.some(g => utanAvd(g.r).some(r => !doltFor(r, VISA))));
+  const synligaSidor = (m, k) => synligMedAvd(m, k).map(x => x.id);
+  let VISA = '', VISA_VAL = null; // profilen som förhandsvisas, null = enhetens egen
 
   function visaLauncher(m, katter){
     const s = TITTA.sida && m.sidor[TITTA.sida], k = TITTA.kat && katter.find(x => x.i === TITTA.kat);
     const huv = (namn, over) => `<div class="v-huv">${namn === 'Inställningar' ? '' : '<button data-titta="tillbaka" aria-label="Tillbaka">‹</button>'}<div>${over && over !== namn ? `<small>${esc(over)}</small>` : ''}<h4>${esc(namn)}</h4></div><b>Klar</b></div>`;
-    if (s) { const kk = katFor(m, TITTA.sida); return huv(s.n, kk && kk.n) + visaSida(s); }
-    if (k) return huv(k.n) + `<div class="v-grupp">${synligaSidor(m, k).map(sid => visaNav(m.sidor[sid].c, m.sidor[sid].n, m.u.info ? m.sidor[sid].g.map(g => g.n).filter(Boolean).join(' · ') : '', `data-titta="sida" data-id="${esc(sid)}"`)).join('')}</div>`;
+    if (s) { const kk = katFor(m, TITTA.sida); return huv(s.n, kk && kk.n) + visaSida(m, s); }
+    if (k) return huv(k.n) + `<div class="v-grupp">${synligMedAvd(m, k).map(({ id: sid, avd }, i) => visaAvd(avd, !i) + visaNav(m.sidor[sid].c, m.sidor[sid].n, m.u.info ? m.sidor[sid].g.map(g => g.n).filter(Boolean).join(' · ') : '', `data-titta="sida" data-id="${esc(sid)}"`)).join('')}</div>`;
     const lista = katter.filter(x => synligaSidor(m, x).length), a = x => `data-titta="kat" data-id="${esc(x.i)}"`;
     return huv('Inställningar') + '<div class="v-falt">Sök inställningar</div>'
-      + (m.u.oftast ? `<h5>Används oftast</h5><div class="v-chip">${['BAKGRUND', 'LADA', 'WIDGETAR', 'FLODE'].map(x => `<i>${esc(m.sidor[x].n)}</i>`).join('')}</div>` : '')
+      + (m.u.oftast ? `<h5>Används oftast</h5><div class="v-chip">${['BAKGRUND', 'LADA', 'WIDGETAR', 'FLODE'].filter(x => !doltFor(x, VISA)).map(x => `<i>${esc(m.sidor[x].n)}</i>`).join('')}</div>` : '')
       + '<h5>Kategorier</h5>' + (m.u.stil === 'rutor'
         ? `<div class="v-rutor">${lista.map(x => `<button ${a(x)}>${ikon(x.c)}<span>${esc(x.n)}</span>${m.u.info && x.t ? `<small>${esc(x.t)}</small>` : ''}</button>`).join('')}</div>`
         : `<div class="v-grupp">${lista.map(x => visaNav(x.c, x.n, m.u.info ? x.t : '', a(x))).join('')}</div>`)
       + (m.u.snabbval ? `<h5>Snabbval</h5><div class="v-grupp">${['Färger efter bakgrunden', 'Notisprickar', 'Små vibrationer'].map(x => `<div class="v-rad"><span>${x}</span><i class="v-sw"></i></div>`).join('')}</div>` : '');
   }
   function ritaVisning(){
+    VISA = VISA_VAL !== null && (!VISA_VAL || lasSyn().p.some(p => p.i === VISA_VAL)) ? VISA_VAL : lasSyn().e[galler(FORM)] || '';
+    if (TITTA.sida && doltFor(TITTA.sida, VISA)) TITTA = { zon: TITTA.zon };
     const m = nu().m, ruta = vy.querySelector('#idVisning'), forra = ruta.querySelector('.v-skroll'), topp = forra ? forra.scrollTop : 0;
     const paneler = m.k.filter(k => k.p && synligaSidor(m, k).length);
     let inne;
     if (FORM === 'tablet' && TITTA.zon !== 'ovriga' && paneler.length) {
       const sidor = paneler.flatMap(k => synligaSidor(m, k)), vald = sidor.includes(TITTA.sida) ? TITTA.sida : sidor[0];
-      inne = `<div class="v-panel"><div class="v-vanster"><h4>Tabletmode</h4><div class="v-lista">${paneler.map(k => `<h6>${esc(k.n)}</h6>${synligaSidor(m, k).map(sid => `<button class="${sid === vald ? 'on' : ''}" data-titta="sida" data-id="${esc(sid)}">${ikon(m.sidor[sid].c)}${esc(m.sidor[sid].n)}</button>`).join('')}`).join('')}</div>
-        <button class="v-ovriga" data-titta="ovriga">Övriga inställningar ›</button></div><div class="v-hoger v-skroll"><h4>${esc(m.sidor[vald].n)}</h4>${visaSida(m.sidor[vald])}</div></div>`;
+      inne = `<div class="v-panel"><div class="v-vanster"><h4>Tabletmode</h4><div class="v-lista">${paneler.map(k => `<h6>${esc(k.n)}</h6>${synligMedAvd(m, k).map(({ id: sid, avd }, i) => `${visaAvd(avd, !i)}<button class="${sid === vald ? 'on' : ''}" data-titta="sida" data-id="${esc(sid)}">${ikon(m.sidor[sid].c)}${esc(m.sidor[sid].n)}</button>`).join('')}`).join('')}</div>
+        <button class="v-ovriga" data-titta="ovriga">Övriga inställningar ›</button></div><div class="v-hoger v-skroll"><h4>${esc(m.sidor[vald].n)}</h4>${visaSida(m, m.sidor[vald])}</div></div>`;
     } else inne = `<div class="v-skroll v-hel">${FORM === 'tablet' ? '<button class="v-till" data-titta="panel">‹ Till panelen</button>' : ''}${visaLauncher(m, m.k.filter(k => !k.p))}</div>`;
-    ruta.innerHTML = `<div class="id-enhet ${FORM}">${inne}</div><p class="muted id-bildtext">Så blir ordningen på ${FORM === 'tablet' ? 'plattan' : 'mobilen'}. Tryck dig runt för att se sidorna. Färger och värden är exempel.</p>`;
+    ruta.innerHTML = `<label class="id-visasom"><span>Visa som</span><select data-visasom><option value="">Utan profil</option>${lasSyn().p.map(p => `<option value="${esc(p.i)}" ${p.i === VISA ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</select></label><div class="id-enhet ${FORM}">${inne}</div><p class="muted id-bildtext">Så blir ordningen på ${FORM === 'tablet' ? 'plattan' : 'mobilen'}. Tryck dig runt för att se sidorna. Färger och värden är exempel.</p>`;
     const s = ruta.querySelector('.v-skroll'); if (s) s.scrollTop = topp;
   }
   function titta(sid){ const k = katFor(nu().m, sid); TITTA = { sida: sid, zon: k && !k.p ? 'ovriga' : 'panel' }; ritaVisning(); const s = vy.querySelector('#idVisning .v-skroll'); if (s) s.scrollTop = 0; }
@@ -442,18 +566,19 @@
     const ut = [];
     m.k.forEach(k => {
       const zon = FORM === 'tablet' ? (k.p ? 'Panelen › ' : 'Övriga › ') : '';
-      ut.push({ t: slag === 'sida' ? zon + k.n : 'Ny sida i ' + zon + k.n, c: k.c, mal: { kid: k.i }, sok: k.n, niva: 'kat' });
-      if (slag !== 'sida') k.s.forEach(sid => {
+      ut.push({ t: slag === 'sida' || slag === 'avd' ? zon + k.n : 'Ny sida i ' + zon + k.n, c: k.c, mal: { kid: k.i }, sok: k.n, niva: 'kat' });
+      if (slag !== 'sida') utanAvd(k.s).forEach(sid => {
         const s = m.sidor[sid];
         ut.push({ t: s.n, c: s.c, mal: { sid }, sok: k.n + ' ' + s.n, niva: 'sid' });
-        if (slag === 'rad') s.g.forEach((g, gi) => { if (g.n) ut.push({ t: g.n, mal: { sid, gi }, sok: k.n + ' ' + s.n + ' ' + g.n, niva: 'gru' }); });
+        if (slag === 'rad' || slag === 'avd') s.g.forEach((g, gi) => { if (g.n) ut.push({ t: g.n, mal: { sid, gi }, sok: k.n + ' ' + s.n + ' ' + g.n, niva: 'gru' }); });
       });
     });
     return ut;
   }
 
   function vad(el){
-    const e = el.closest('[data-rad],[data-doldsida],[data-grupp],[data-sida],[data-kat]'); if (!e) return null;
+    const e = el.closest('[data-avd],[data-rad],[data-doldsida],[data-grupp],[data-sida],[data-kat]'); if (!e) return null;
+    if (e.dataset.avd) return { slag: 'avd', id: e.dataset.avd, el: e };
     if (e.dataset.rad) return { slag: 'rad', id: e.dataset.rad, el: e };
     if (e.dataset.doldsida) return { slag: 'sida', id: e.dataset.doldsida, el: e };
     if (e.dataset.grupp) { const i = e.dataset.grupp.lastIndexOf('|'); return { slag: 'grupp', id: e.dataset.grupp.slice(0, i), gi: Number(e.dataset.grupp.slice(i + 1)), el: e }; }
@@ -461,31 +586,37 @@
     return { slag: 'kat', id: e.dataset.kat, el: e };
   }
   function flytta(m, v, mal){
-    return v.slag === 'rad' ? flyttaRad(m, v.id, mal) : v.slag === 'grupp' ? flyttaGrupp(m, v.id, v.gi, mal) : v.slag === 'sida' ? flyttaSida(m, v.id, mal) : flyttaKat(m, v.id, mal);
+    return v.slag === 'avd' ? flyttaAvd(m, v.id, mal) : v.slag === 'rad' ? flyttaRad(m, v.id, mal) : v.slag === 'grupp' ? flyttaGrupp(m, v.id, v.gi, mal) : v.slag === 'sida' ? flyttaSida(m, v.id, mal) : flyttaKat(m, v.id, mal);
   }
-  const dolj = (m, v) => v.slag === 'rad' ? doljRad(m, v.id) : v.slag === 'sida' ? doljSida(m, v.id) : v.slag === 'kat' ? doljKat(m, v.id) : m.sidor[v.id].g.splice(v.gi, 1)[0].r.forEach(r => m.d.push(r));
+  const dolj = (m, v) => v.slag === 'avd' ? (lossaAvd(m, v.id), rensaAvd(m, [v.id])) : v.slag === 'rad' ? doljRad(m, v.id) : v.slag === 'sida' ? doljSida(m, v.id) : v.slag === 'kat' ? doljKat(m, v.id) : doljGrupp(m, m.sidor[v.id].g.splice(v.gi, 1)[0]);
+  function doljGrupp(m, g){ m.d.push(...utanAvd(g.r)); rensaAvd(m, g.r); }
   /** Ett steg upp eller ner i sin egen lista. */
   function steg(m, v, d){
-    const lista = v.slag === 'rad' ? varRad(m, v.id).g.r : v.slag === 'grupp' ? m.sidor[v.id].g : v.slag === 'sida' ? katFor(m, v.id).s : null;
+    const lista = v.slag === 'avd' ? listaMed(m, v.id) : v.slag === 'rad' ? varRad(m, v.id).g.r : v.slag === 'grupp' ? m.sidor[v.id].g : v.slag === 'sida' ? katFor(m, v.id).s : null;
     if (lista) { const i = v.slag === 'grupp' ? v.gi : lista.indexOf(v.id), j = i + d; if (j < 0 || j >= lista.length) return false; [lista[i], lista[j]] = [lista[j], lista[i]]; return; }
     const samma = m.k.filter(k => k.p === m.k.find(x => x.i === v.id).p), i = samma.findIndex(k => k.i === v.id), ref = samma[i + d];
     return ref ? flyttaKat(m, v.id, d < 0 ? { fore: ref.i } : { efter: ref.i }) : false;
   }
-  let MENY = null;
+  let MENY = null, MENY_TID = 0;
   function stangMeny(){ if (MENY) { MENY.remove(); MENY = null; } }
   function meny(knapp, v){
     stangMeny();
     const m = nu().m, k = v.slag === 'kat' && m.k.find(x => x.i === v.id), s = v.slag === 'sida' && m.sidor[v.id];
+    const synIds = v.slag === 'avd' ? [] : v.slag === 'kat' ? utanAvd(k.s) : v.slag === 'grupp' ? utanAvd(m.sidor[v.id].g[v.gi].r) : [v.id];
+    const synNamn = k ? k.n + ', alla sidor' : s ? s.n : v.slag === 'grupp' ? m.sidor[v.id].g[v.gi].n || 'Gruppen' : v.slag === 'rad' ? RAD[v.id].n : '';
     const val = [
+      synIds.length && ['Syns för …', () => synsFor(synIds.slice(), synNamn)],
       v.slag !== 'kat' && ['Flytta till …', () => valjPlats('Flytta till', platser(m, v.slag), mal => andra(m => flytta(m, v, mal)))],
       k && FORM === 'tablet' && [k.p ? 'Flytta till Övriga inställningar' : 'Flytta till panelen', () => andra(m => flyttaKat(m, v.id, { panel: !k.p }))],
       ['Flytta upp', () => andra(m => steg(m, v, -1))], ['Flytta ner', () => andra(m => steg(m, v, 1))],
+      (s || v.slag === 'rad') && !nu().m.d.includes(v.id) && ['Avgränsare ovanför', () => nyAvdelare({ fore: v.id })],
+      s && antalSida(s) && ['Lägg in i sidan …', () => valjPlats('Lägg in ' + s.n + ' i', platser(m, 'grupp').filter(p => p.mal.sid && p.mal.sid !== v.id), mal => andra(m => slaIhop(m, v.id, mal.sid)))],
       s && ['Byt namn', () => fraga('Sidans namn', s.n, n => andra(m => { m.sidor[v.id].n = n; }))],
       k && ['Ändra beskrivning', () => dialogText(k)],
       (s || k) && ['Byt ikon', () => valjIkon(n => andra(m => { (s ? m.sidor[v.id] : m.k.find(x => x.i === v.id)).c = n; }))],
-      [(k && !k.s.length) || (s && !SIDA[v.id] && !antalSida(s)) ? 'Ta bort' : 'Dölj', () => andra(m => { dolj(m, v); })],
+      [v.slag === 'avd' || (k && !synIds.length) || (s && !SIDA[v.id] && !antalSida(s)) ? 'Ta bort' : 'Dölj', () => andra(m => { dolj(m, v); })],
     ].filter(Boolean);
-    MENY = document.createElement('div');
+    MENY = document.createElement('div'); MENY_TID = Date.now();
     MENY.className = 'id-meny'; MENY.setAttribute('role', 'menu');
     val.forEach(([t, f]) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('role', 'menuitem'); b.onclick = () => { stangMeny(); f(); }; MENY.appendChild(b); });
     document.body.appendChild(MENY);
@@ -498,7 +629,8 @@
     dialog('Beskrivning', `<input data-falt value="${esc(k.t)}" maxlength="120"><div class="row id-slut"><button class="primary pill" value="ok">Klar</button></div>`, v => andra(m => { m.k.find(x => x.i === k.i).t = v; })).querySelector('[data-falt]').focus();
   }
   document.addEventListener('pointerdown', e => { if (MENY && !MENY.contains(e.target)) stangMeny(); }, true);
-  addEventListener('scroll', stangMeny, { passive: true });
+  // Skrollen som kan följa direkt på trycket ska inte stänga menyn.
+  addEventListener('scroll', () => { if (Date.now() - MENY_TID > 250) stangMeny(); }, { passive: true });
   document.addEventListener('keydown', e => {
     if (VIEW !== 'installningsdesign') return;
     if (e.key === 'Escape') { stangMeny(); if (DRAG) slappt(false); }
@@ -547,14 +679,16 @@
     const nara = s => el && el.closest(s);
     const stall = (e, lage, tt) => { r = e.getBoundingClientRect(); sort = lage; text = tt || ''; };
     if (el && vy.contains(el)) {
-      const dolda = nara('[data-dolda]'), rad = nara('[data-rad]'), grupp = nara('[data-grupp]'), ny = nara('[data-nygrupp]'), sida = nara('[data-sida]'), kat = nara('[data-kat]'), zon = nara('[data-zon]');
-      if (dolda) { d.mal = { dolj: true }; stall(dolda, 'ruta', 'Dölj'); }
-      else if (t === 'rad') {
+      const dolda = nara('[data-dolda]'), avd = nara('[data-avd]'), rad = nara('[data-rad]'), grupp = nara('[data-grupp]'), ny = nara('[data-nygrupp]'), sida = nara('[data-sida]'), kat = nara('[data-kat]'), zon = nara('[data-zon]');
+      if (dolda) { d.mal = { dolj: true }; stall(dolda, 'ruta', t === 'avd' ? 'Ta bort' : 'Dölj'); }
+      else if (avd && (t === 'avd' || (t === 'rad' && grupp) || (t === 'sida' && !grupp))) { const e = halva(avd); d.mal = e ? { efter: avd.dataset.avd } : { fore: avd.dataset.avd }; stall(avd, e ? 'under' : 'over'); }
+      else if (t === 'avd' && sida && !rad && !grupp && !ny) { const e = halva(sida.querySelector('.id-shuv')); d.mal = e ? { efter: sida.dataset.sida } : { fore: sida.dataset.sida }; stall(sida, e ? 'under' : 'over'); }
+      else if (t === 'rad' || t === 'avd') {
         if (rad) { const e = halva(rad); d.mal = e ? { efter: rad.dataset.rad } : { fore: rad.dataset.rad }; stall(rad, e ? 'under' : 'over'); }
-        else if (ny) { d.mal = { sid: ny.dataset.nygrupp, ny: true }; stall(ny, 'ruta', 'Ny grupp'); }
-        else if (grupp) { const g = vad(grupp); if (nara('.id-ghuv') && g.gi >= 0 && grupp.querySelector('[data-rad]')) { const f = grupp.querySelector('[data-rad]'); d.mal = { fore: f.dataset.rad }; stall(f, 'over'); } else { d.mal = { sid: g.id, gi: g.gi }; stall(grupp, 'ruta'); } }
+        else if (ny) { d.mal = { sid: ny.dataset.nygrupp, ny: true }; stall(ny, 'ruta', t === 'avd' ? 'Sist på sidan' : 'Ny grupp'); }
+        else if (grupp) { const g = vad(grupp); if (nara('.id-ghuv') && g.gi >= 0 && grupp.querySelector('[data-rad],[data-avd]')) { const f = grupp.querySelector('[data-rad],[data-avd]'); d.mal = { fore: f.dataset.rad || f.dataset.avd }; stall(f, 'over'); } else { d.mal = { sid: g.id, gi: g.gi }; stall(grupp, 'ruta'); } }
         else if (sida) { d.mal = { sid: sida.dataset.sida }; stall(sida, 'ruta', 'Sist på sidan'); }
-        else if (kat) { d.mal = { kid: kat.dataset.kat }; stall(kat, 'ruta', 'Ny sida här'); }
+        else if (kat) { d.mal = { kid: kat.dataset.kat }; stall(kat, 'ruta', t === 'avd' ? 'Sist i kategorin' : 'Ny sida här'); }
       } else if (t === 'grupp') {
         if (grupp) { const g = vad(grupp), e = halva(grupp); d.mal = { sid: g.id, gi: g.gi, efter: e }; stall(grupp, e ? 'under' : 'over'); }
         else if (sida) { d.mal = { sid: sida.dataset.sida }; stall(sida, 'ruta', 'Sist på sidan'); }
@@ -565,7 +699,7 @@
       } else if (kat) { const e = halva(kat); d.mal = e ? { efter: kat.dataset.kat } : { fore: kat.dataset.kat }; stall(kat, e ? 'under' : 'over'); }
       else if (zon) { d.mal = { panel: zon.dataset.zon === 'panel' }; stall(zon, 'ruta'); }
       // Håll still över en stängd sida så öppnas den.
-      const stangd = (t === 'rad' || t === 'grupp') && sida && !sida.classList.contains('oppen') ? sida.dataset.sida : null;
+      const stangd = (t === 'rad' || t === 'grupp' || t === 'avd') && sida && !sida.classList.contains('oppen') ? sida.dataset.sida : null;
       if (stangd !== d.over) { d.over = stangd; clearTimeout(d.klocka); if (stangd) d.klocka = setTimeout(() => { if (!DRAG) return; OPPNA.add(stangd); ritaTavla(); markeraDragen(); sikta(); }, 600); }
     }
     linje.className = 'id-linje ' + (d.mal ? sort : 'hidden'); linje.dataset.text = text;
@@ -600,17 +734,20 @@
   // ---------- Klick ----------
 
   vy.addEventListener('change', e => {
+    if ('profil' in e.target.dataset) return andraSyn(S => { if (e.target.value) S.e[e.target.dataset.profil] = e.target.value; else delete S.e[e.target.dataset.profil]; });
+    if ('visasom' in e.target.dataset) { VISA_VAL = e.target.value; return ritaVisning(); }
     const n = e.target.dataset.namn, v = n && vad(e.target);
     if (n === 'grupp') andra(m => { m.sidor[v.id].g[v.gi].n = e.target.value.trim(); });
+    if (n === 'avd') andra(m => { m.a[v.id] = e.target.value.trim(); });
     if (n === 'kat') andra(m => { m.k.find(k => k.i === v.id).n = e.target.value.trim() || m.k.find(k => k.i === v.id).n; });
     if (e.target.dataset.u) andra(m => { m.u[e.target.dataset.u] = e.target.checked; });
   });
   vy.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.namn) e.target.blur(); });
-  vy.addEventListener('toggle', e => { if (e.target.matches('[data-dolda]')) DOLDA_OPPEN = e.target.open; }, true);
+  vy.addEventListener('toggle', e => { if (e.target.matches('[data-dolda]')) DOLDA_OPPEN = e.target.open; if (e.target.matches('.id-profiler')) PROFIL_OPPEN = e.target.open; }, true);
   vy.addEventListener('click', e => {
     if (Date.now() < KLICKSTOPP) return e.preventDefault();
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.form) { FORM = b.dataset.form; TITTA = {}; return rita(); }
+    if (b.dataset.form) { FORM = b.dataset.form; TITTA = {}; VISA_VAL = null; return rita(); }
     if (b.dataset.stil) return andra(m => { m.u.stil = b.dataset.stil; });
     if (b.dataset.titta) return titta2(b);
     switch (b.dataset.gor) {
@@ -618,8 +755,11 @@
       case 'allt': if (OPPNA.size) OPPNA.clear(); else Object.keys(nu().m.sidor).forEach(s => OPPNA.add(s)); return ritaTavla();
       case 'meny': return meny(b, vad(b));
       case 'nygrupp': { const sid = b.parentNode.dataset.nygrupp; return fraga('Gruppens rubrik', '', n => andra(m => { m.sidor[sid].g.push({ n, r: [] }); })); }
+      case 'nyavd': { const ny = b.closest('[data-nygrupp]'); return nyAvdelare(ny ? { sid: ny.dataset.nygrupp } : { kid: vad(b).id }); }
       case 'nysida': { const kid = vad(b).id; return fraga('Sidans namn', '', n => andra(m => { nySida(m, kid, n); })); }
       case 'nykat': return fraga('Kategorins namn', '', n => andra(m => { m.k.push({ i: nyttId(), n, t: '', c: 'LISTA', p: false, s: [] }); }));
+      case 'profil': return profilVal(b.dataset.id);
+      case 'nyprofil': return fraga('Profilens namn', '', n => andraSyn(S => { S.p.push({ i: nyttId(), n: n.slice(0, 40) }); }));
       case 'visaigen': return andra(m => visaIgen(m, b.dataset.id));
       case 'angra': return hoppa('bak', 'fram');
       case 'gorom': return hoppa('fram', 'bak');
@@ -653,7 +793,7 @@
   // ---------- Spara ----------
 
   async function spara(){
-    const lista = osparade(); if (!lista.length || SAVING) return;
+    const lista = osparade(); if (!(lista.length || synOsparad()) || SAVING) return;
     SAVING = true; ritaList();
     const klara = [];
     try {
@@ -667,6 +807,13 @@
         klara.push(gallerNamn(form, id));
         // Enheter som följer den gemensamma designen ska visa den nya.
         if (!id) Object.keys(LAGEN).forEach(x => { if (x !== n && x.startsWith(form + ':') && LAGEN[x].folj) delete LAGEN[x]; });
+      }
+      if (synOsparad()) {
+        const text = synText(SYN), r = await api('adminOp', { op: 'setSettingsVisibility', visibility: Object.assign({}, SYN, { g: synGrupper() }) });
+        if (!r.settingsVisibility) throw new Error('Publicera backend först');
+        DATA.settingsVisibility = r.settingsVisibility;
+        SYN_BAS = text; SYN_AT = r.settingsVisibility.at || 0; store.del(utkastId('profiler'));
+        klara.push('profilerna');
       }
       toast('Sparat för ' + klara.join(' och ') + '. Ändringen kommer vid nästa synk.');
     } catch (e) {
@@ -682,11 +829,12 @@
   window.idRefresh = () => {
     const o = new Set(osparade());
     Object.keys(LAGEN).forEach(n => { if (!o.has(n)) delete LAGEN[n]; });
+    if (!synOsparad()) SYN = null;
     if (VIEW === 'installningsdesign' && !DRAG && !vy.contains(document.activeElement && document.activeElement.dataset.namn ? document.activeElement : null)) rita();
   };
   window.idVisa = v => { document.body.classList.toggle('id-lage', v === 'installningsdesign'); stangMeny(); if (v === 'installningsdesign') { vackUtkast(); rita(); } };
   // Osparat arbete i båda flikarna ska synas och följa med när man trycker på Spara.
-  const vackUtkast = () => Object.keys(FORMER).forEach(f => [''].concat(enheter(f).map(p => p.id)).forEach(id => { if (store.get(utkastId(nyckel(f, id)))) lage(f, id); }));
+  const vackUtkast = () => lasSyn() && Object.keys(FORMER).forEach(f => [''].concat(enheter(f).map(p => p.id)).forEach(id => { if (store.get(utkastId(nyckel(f, id)))) lage(f, id); }));
   let bredd = 0;
   addEventListener('resize', () => { if (VIEW === 'installningsdesign' && innerWidth !== bredd && vy.firstChild && !DRAG) { bredd = innerWidth; ritaTavla(); } });
   window.idTest = { las, skriv, standard, RAD, SIDA };
