@@ -332,7 +332,7 @@ let OPEN = null;
 // Gissningen känner igen ord som Pad/Tab/Platta och modellkoder som OnePlus OPD2304 (Pad Go), Samsung SM-T/SM-X och Lenovo TB.
 const PLATT_RE = /pad|tab|platta|surf|\bopd\d{3,4}|\bsm-[tx]\d|\btb-?[a-z]?\d{3}|mediapad/i;
 let ENHET_TYP = {}; try { ENHET_TYP = JSON.parse(localStorage.getItem('gkEnhetTyp') || '{}') || {}; } catch (e) {}
-const gissaPlatta = id => { const p = typeof phone === 'function' ? phone(id) : null; return PLATT_RE.test([typeof phoneName === 'function' ? phoneName(id) : '', p && p.name, id].filter(Boolean).join(' ')); };
+const gissaPlatta = id => { const p = typeof phone === 'function' ? phone(id) : null; return PLATT_RE.test([typeof phoneName === 'function' ? phoneName(id) : '', p && p.name, p && p.model, id].filter(Boolean).join(' ')); };
 const arPlatta = id => ENHET_TYP[id] ? ENHET_TYP[id] === 'platta' : gissaPlatta(id);
 window.enhetTyp = id => ENHET_TYP[id] || '';
 window.enhetGissning = id => gissaPlatta(id) ? 'platta' : 'telefon';

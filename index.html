@@ -137,6 +137,14 @@
   .phone { border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:14px; background:var(--card2); }
   .phone .hd { display:flex; gap:12px; align-items:center; flex-wrap:wrap; justify-content:space-between; }
   .phone .hd input { font-weight:700; font-size:15px; background:transparent; border-color:transparent; padding:4px 6px; }
+  .phone .hd > .row:first-child, .phone .namn .row { flex-wrap:nowrap; min-width:0; }
+  .phone .hd > .row:first-child { max-width:100%; }
+  .phone .hd > .row:first-child > :first-child { flex:none; }
+  .phone .namn { min-width:0; }
+  .phone .namn input { width:auto; min-width:0; flex:1 1 220px; }
+  .phone .namn .pill { flex:none; display:inline-flex; align-items:center; gap:6px; }
+  .phone .namn .pill svg { width:14px; height:14px; }
+  .phone .modell { font-size:12px; padding:2px 7px 0; }
   .phone .hd input:hover, .phone .hd input:focus { border-color:var(--line); }
   .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; margin:12px 0; }
   .stat { background:var(--card2); border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
@@ -199,7 +207,7 @@
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="design.css?v=2026-12-25.2">
 <script src="kort.js?v=2026-12-20.5"></script>
-<script src="icons.js?v=2026-12-20.5"></script>
+<script src="icons.js?v=2026-12-25.1"></script>
 </head>
 <body>
 
@@ -438,7 +446,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-25.1';
+const PAGE_VERSION = '2026-12-25.2';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -608,7 +616,10 @@ function applyLists(r){
 }
 
 function phone(id){ return PHONES.find(p => p.id === id); }
-function phoneName(id){ const p = phone(id); return (EDITS[id] && EDITS[id].name) || (p ? p.name : id || 'okänd'); }
+// Eget namn (Jessis telefon) eller modellnamnet. Tömt namn = modellnamnet igen.
+function phoneModel(id){ const p = phone(id); return p ? p.model || p.name : ''; }
+function phoneName(id){ const p = phone(id), e = EDITS[id]; if (e && 'name' in e) return e.name || phoneModel(id) || id; return p ? p.name : id || 'okänd'; }
+function renamePhone(id, v){ edit(id).name = v.trim(); markDirty('phones'); render(); }
 function edit(id){ return EDITS[id] || (EDITS[id] = {}); }
 function phonePref(id, k){ const e = EDITS[id]; if (e && k in e) return e[k]; const p = phone(id); return p && p.prefs ? p.prefs[k] : undefined; }
 function isDirty(){ return DIRTY_PARTS.size > 0; }
@@ -1053,7 +1064,7 @@ function renderPhones(){
     const backups = (DATA.backups || []).filter(b => b.deviceId === p.id);
     const updSel = upd == null ? 'inherit' : upd.maxVersionCode ? String(upd.maxVersionCode) : '';
     return `<div class="phone" data-i="${i}">
-      <div class="hd"><div class="row">${statusDot(p)}<input value="${esc(phoneName(p.id))}" onchange="edit('${esc(p.id)}').name=this.value.trim();markDirty('phones');render()" title="Byt namn"></div>
+      <div class="hd"><div class="row">${statusDot(p)}<div class="namn"><div class="row"><input value="${esc(phoneName(p.id))}" maxlength="80" placeholder="${esc(phoneModel(p.id))}" onchange="renamePhone('${esc(p.id)}', this.value)" onkeydown="if(event.key==='Enter')this.blur()" aria-label="Namn på enheten" title="Byt namn, till exempel Jessis telefon. Töm fältet för att få tillbaka modellnamnet."><button class="pill" onclick="const f=this.previousElementSibling;f.focus();f.select()">${ICON('pencil')} Byt namn</button></div>${phoneModel(p.id) !== phoneName(p.id) ? `<div class="muted modell">${esc(phoneModel(p.id))}</div>` : ''}</div></div>
         <div class="row"><span class="muted">${p.seen ? 'Hördes av ' + ago(p.seen) : 'Aldrig hörts av'}</span>
         <button class="pill vipbtn ${p.prefs && p.prefs.vip ? 'on' : ''}" onclick="setVip(${i})" title="Visa telefonen i toppraden">★ ${p.prefs && p.prefs.vip ? 'Min telefon' : 'Gör till min'}</button>
         <button class="pill" onclick="removePhone(${i})" title="Ta bort telefonen från listan">Ta bort</button></div></div>
@@ -1395,7 +1406,7 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-25.3"></script>
+<script src="mobile.js?v=2026-12-25.4"></script>
 <script src="preview.js?v=2026-12-25.2"></script>
 <script src="tablet-preview.js?v=2026-12-25.3"></script>
 </body>
