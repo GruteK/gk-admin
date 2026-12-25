@@ -353,7 +353,7 @@
     const rader = [];
     if (o.length) rader.push('<b>Osparat: ' + o.map(n => { const i = n.indexOf(':'); return esc(gallerNamn(n.slice(0, i), n.slice(i + 1))); }).join(' och ') + '.</b> Inget ändras på enheterna förrän du trycker på Spara.');
     else rader.push('Dra inställningar, grupper, sidor och kategorier dit du vill ha dem. Inget ändras på enheterna förrän du trycker på Spara.');
-    if (!backendKlar()) rader.push('<span class="id-varn">Backend behöver publiceras innan det går att spara: Inställningar, Koppling, Publicera backend.</span>');
+    if (!backendKlar()) rader.push('<span class="id-varn">Backend behöver publiceras innan det går att spara: Inställningar, Versioner, Publicera till live. Ladda sedan om sidan.</span>');
     const gamla = (id ? enheter(FORM).filter(p => p.id === id) : enheter(FORM)).filter(p => p.versionCode && p.versionCode < MIN_BYGGE);
     if (gamla.length) rader.push(`<span class="id-varn">${gamla.map(p => esc(phoneName(p.id)) + ' (bygge ' + esc(p.versionCode) + ')').join(' och ')} visar möbleringen först efter uppdatering till bygge ${MIN_BYGGE}.</span>`);
     const egna = !id ? enheter(FORM).filter(p => D[enhetNyckel(FORM, p.id)]) : [];
