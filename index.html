@@ -205,8 +205,11 @@
 </style>
 <link rel="stylesheet" href="preview.css?v=2026-12-20.5">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
+<link rel="stylesheet" href="/savidden-hub/stapel.css">
 <link rel="stylesheet" href="design.css?v=2026-12-25.2">
-<script src="kort.js?v=2026-12-20.5"></script>
+<!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
+<script src="/savidden-hub/stapel.js"></script>
+<script src="/savidden-hub/kort.js"></script>
 <script src="icons.js?v=2026-12-25.1"></script>
 </head>
 <body>
@@ -446,7 +449,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-25.2';
+const PAGE_VERSION = '2026-12-25.3';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
