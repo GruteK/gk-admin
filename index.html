@@ -181,7 +181,6 @@
   .tbl td { border-top:1px solid var(--line); padding:10px 8px 10px 0; vertical-align:top; }
   .tbl textarea { width:100%; min-height:38px; font:inherit; color:var(--text); background:var(--falt); border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
   @media (max-width:900px){ .themewrap { grid-template-columns:1fr; } .tbl .hide-sm { display:none; } }
-  .verbox { display:inline-flex; align-items:center; gap:6px; }
   details.pending { margin:12px 0 0; font-size:13px; }
   details.pending summary { cursor:pointer; color:var(--acc); font-weight:600; }
   details.pending ul { margin:8px 0 0; padding-left:18px; }
@@ -194,8 +193,6 @@
   .vipbtn.on { color:#E8C468; border-color:#E8C468; }
   @media (max-width:720px){ .vipbox { order:4; font-size:11px; padding:5px 10px; } .vipbox .nm { display:none; } }
   .ver.new { color:#39ff6a; font-weight:800; text-shadow:0 0 6px #39ff6a, 0 0 14px rgba(57,255,106,.7); animation:glow 1.6s ease-in-out infinite alternate; }
-  .vercheck { width:30px; height:30px; padding:0; border-radius:50%; border:1px solid #39ff6a; color:#39ff6a; font-weight:900; background:rgba(57,255,106,.08); box-shadow:0 0 10px rgba(57,255,106,.6); }
-  .vercheck:hover { background:rgba(57,255,106,.2); border-color:#39ff6a; }
   @keyframes glow { from { text-shadow:0 0 4px #39ff6a, 0 0 8px rgba(57,255,106,.5); } to { text-shadow:0 0 8px #39ff6a, 0 0 20px rgba(57,255,106,.9); } }
   .enh-rubrik { font-size:11.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
   .enh-rubrik:first-child { margin-top:0; }
@@ -206,7 +203,7 @@
 <link rel="stylesheet" href="preview.css?v=2026-12-20.5">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
-<link rel="stylesheet" href="design.css?v=2026-12-25.3">
+<link rel="stylesheet" href="design.css?v=2026-12-25.4">
 <link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
@@ -262,6 +259,7 @@
       <a onclick="logout()">Logga ut</a>
       <div class="mhead mob-avd">Avdelning</div>
       <a class="mob-avd" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+      <a class="mob-avd" href="https://grutek.github.io/savidden-hub/ekonomi.html">Ekonomi</a>
       <a class="mob-avd" href="./ronny.html">Ronnys hub</a>
       <div class="mhead mob-avd">Tema</div>
       <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
@@ -271,19 +269,31 @@
       <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
     </div>
     <span class="grow"></span>
+    <!-- Högersidan ser likadan ut som i Savidden Hub och Ekonomi: Avdelning och prickarna, resten ligger bakom prickarna. -->
+    <div class="hoger">
     <div class="avdgrupp">
       <button type="button" class="avd" id="avd-knapp" aria-haspopup="true" aria-expanded="false"><span>Avdelning</span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="rull" role="menu">
           <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
+          <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/ekonomi.html">Ekonomi</a>
           <a role="menuitem" class="rv aktiv" href="./" aria-current="page">GK Launcher</a>
           <a role="menuitem" class="rv" href="./ronny.html">Ronnys hub</a>
       </div>
     </div>
-    <span class="verbox"><button id="verBtn" class="vercheck hidden" title="Hämta det nya" onclick="fetchNewer()">✓</button><span id="rev" class="ver muted"></span></span>
-    <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
-    <button class="ibtn" id="moreBtn" data-grp="more" title="Mer"><span data-icon="dots"></span></button>
-    <button class="ibtn gear" title="Inställningar" onclick="go('installningar')"><span data-icon="gear"></span></button>
+    <div class="dolda" id="dolda">
+      <span id="rev" class="ver muted"></span>
+      <button class="ibtn hidden" id="vipIkon" onclick="go('enheter')"><span data-icon="phone"></span></button>
+      <button class="ibtn" title="Inställningar" onclick="go('installningar')"><span data-icon="gear"></span></button>
+      <button class="ibtn" title="Logga ut" onclick="logout()"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
     </div>
+    <button class="ibtn" id="moreBtn" data-grp="more" title="Fler val" aria-expanded="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+    </div>
+    </div>
+  </div>
+  <!-- Syns bara när något är osparat eller när det finns en nyare version -->
+  <div class="flytande">
+    <button id="verBtn" class="pill hidden" onclick="fetchNewer()">Ny version</button>
+    <button id="saveBtn" class="primary pill" onclick="save()"><span id="dirtyDot" class="dirty hidden"></span>Spara</button>
   </div>
   <div class="kpis" id="kpis"></div>
 
@@ -455,7 +465,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-25.7';
+const PAGE_VERSION = '2026-12-25.8';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -641,7 +651,8 @@ function setScope(v){ SCOPE = v; S.apps = LAYOUTS[v].apps; S.folders = LAYOUTS[v
 // Min telefon (VIP): batteri, appversion och senaste version i toppraden.
 function vipPhone(){ return PHONES.find(p => p.prefs && p.prefs.vip); }
 function renderVip(){
-  const p = vipPhone(), box = $('vipBox');
+  const p = vipPhone(), box = $('vipBox'), ikon = $('vipIkon');
+  ikon.classList.toggle('hidden', !p);
   if (!p) { box.classList.add('hidden'); return; }
   const bat = p.battery == null ? '–' : p.battery + ' %' + (p.charging ? ' ⚡' : '');
   const ver = p.appVersion ? p.appVersion + (p.versionCode ? ' b' + p.versionCode : '') : '–';
@@ -652,6 +663,7 @@ function renderVip(){
     + `<span>App <b class="${behind ? 'old' : 'ok'}">${esc(ver)}</b></span>`
     + (behind ? `<span>Nyaste <b>${esc(latest)}</b></span>` : `<span class="ok" title="Senaste versionen">✓</span>`);
   box.title = 'Min telefon: ' + phoneName(p.id) + (p.seen ? ', hördes av ' + ago(p.seen) : '') + (behind ? '. Nyaste version: ' + latest : '. Har senaste versionen');
+  ikon.title = box.title + ', batteri ' + bat;
   box.classList.remove('hidden');
 }
 function setVip(i){
@@ -744,7 +756,13 @@ function toggleNavMenu(e){
   m.classList.remove('hidden'); NAV_OPENED = Date.now();
 }
 document.querySelectorAll('#nav a[data-v], .navmenu a[data-v]').forEach(a => a.onclick = () => go(a.dataset.v));
-document.querySelectorAll('#nav a[data-grp], #moreBtn').forEach(a => a.onclick = toggleNavMenu);
+document.querySelectorAll('#nav a[data-grp]').forEach(a => a.onclick = toggleNavMenu);
+// Prickarna fäller ut de dolda valen i menyn, som i hubben. På mobilen får de inte plats och visas som en lista.
+$('moreBtn').onclick = e => {
+  if (matchMedia('(max-width:720px)').matches) return toggleNavMenu(e);
+  const ut = document.querySelector('.menyrad').classList.toggle('ikon-ut');
+  $('moreBtn').setAttribute('aria-expanded', String(ut));
+};
 if (window.fixIcons) fixIcons();
 // Avdelning: samma val och plats som i Savidden Hubs toppmeny.
 (function(){ const k = document.getElementById('avd-knapp'), g = k.parentElement;
@@ -1418,7 +1436,7 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <script src="mobile.js?v=2026-12-25.4"></script>
-<script src="preview.js?v=2026-12-25.2"></script>
+<script src="preview.js?v=2026-12-25.3"></script>
 <script src="tablet-preview.js?v=2026-12-25.3"></script>
 <script src="installningskatalog.js?v=2026-12-25.7"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>

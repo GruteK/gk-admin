@@ -1475,7 +1475,7 @@ window.pvWsave = () => {
   const t = clone(phonePref(id, 'theme')) || {};
   keys.forEach(k => { t[wKey(k)] = PV.wmoved[k]; });
   edit(id).theme = t; markDirty('phones');
-  PV.wmoved = {}; renderPanel(); toast('Tryck Spara uppe till höger, så flyttas widgetarna på telefonen vid nästa synk');
+  PV.wmoved = {}; renderPanel(); toast('Tryck Spara nere till höger, så flyttas widgetarna på telefonen vid nästa synk');
 };
 window.pvWundo = () => { PV.wmoved = {}; PV.sig = ''; window.pvRefresh(true); };
 
@@ -2362,7 +2362,7 @@ function renderPanel(){
     <div class="pv-bigfoot">
       <p class="pv-note">${tried ? `Du provar ${tried} ändring${tried > 1 ? 'ar' : ''} som bara syns här.` : 'Ändringar här syns bara i previewn.'}</p>
       ${tried ? `<div class="row" style="margin-top:8px"><button class="pill" onclick="pvClearTry()">Ångra provade</button><button class="pill accent" onclick="pvApplyTheme()">Spara till telefonen${m.id && phonePref(m.id, 'theme') ? ' (' + esc(phoneName(m.id)) + ')' : ''}</button></div>
-      <p class="pv-note">"Spara till telefonen" lägger det du provat i Mobilinställningar${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ' för alla telefoner'}. Tryck sedan Spara uppe till höger, så hämtar telefonen det vid nästa synk.</p>` : ''}
+      <p class="pv-note">"Spara till telefonen" lägger det du provat i Mobilinställningar${m.id && phonePref(m.id, 'theme') ? ' för ' + esc(phoneName(m.id)) : ' för alla telefoner'}. Tryck sedan Spara nere till höger, så hämtar telefonen det vid nästa synk.</p>` : ''}
     </div>
     <div class="pv-bigbuild">
       <div class="pv-build"><span class="st" id="pvBuildSt">${buildText(b)}</span><button class="pv-buildbtn" onclick="pvBuild()" ${b.hasToken === false ? 'disabled' : ''}>Bygg APK</button></div>
@@ -2448,7 +2448,7 @@ window.pvApplyTheme = () => {
   LOOK = prevLook;
   PV.tryUi = {};
   render();
-  window.toast('Sparat i Mobilinställningar. Tryck Spara uppe till höger.');
+  window.toast('Sparat i Mobilinställningar. Tryck Spara nere till höger.');
 };
 window.pvBuild = async () => {
   if (!window.confirm('Bygga en ny APK av det som finns i previewn nu?')) return;
