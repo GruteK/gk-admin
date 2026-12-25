@@ -207,6 +207,7 @@
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
 <link rel="stylesheet" href="design.css?v=2026-12-25.3">
+<link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.5">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
 <script src="/savidden-hub/kort.js"></script>
@@ -249,6 +250,7 @@
     </div>
     <div class="navmenu hidden" data-menu="settings">
       <a data-v="installningar">Allmänt</a>
+      <a data-v="installningsdesign">Inställningsdesign</a>
       <a data-v="versioner">Versioner</a>
       <a data-v="kopior">Kopior</a>
       <a data-v="logg">Logg</a>
@@ -419,6 +421,9 @@
       <div class="card"><h2><span class="ic">⚙</span>Launcher</h2><div class="setgrid" id="settings"></div></div>
     </section>
 
+    <!-- Möblera om launcherns inställningar. Innehållet ritas av installningsdesign.js. -->
+    <section data-view="installningsdesign" class="hidden"></section>
+
     <section data-view="koppling" class="hidden">
       <h1>Koppling</h1>
       <div class="card">
@@ -450,7 +455,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-25.5';
+const PAGE_VERSION = '2026-12-25.6';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -614,7 +619,7 @@ function apply(r){
 
 /** Uppdaterar listor efter en enskild åtgärd utan att kasta osparade ändringar. */
 function applyLists(r){
-  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions; if ('stable' in r) DATA.stable = r.stable;
+  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions; if ('stable' in r) DATA.stable = r.stable; if (r.settingsDesigns) DATA.settingsDesigns = r.settingsDesigns;
   const keepEdits = EDITS; PHONES = r.phones || []; DATA.phones = PHONES; EDITS = keepEdits;
   render();
 }
@@ -626,7 +631,7 @@ function phoneName(id){ const p = phone(id), e = EDITS[id]; if (e && 'name' in e
 function renamePhone(id, v){ edit(id).name = v.trim(); markDirty('phones'); render(); }
 function edit(id){ return EDITS[id] || (EDITS[id] = {}); }
 function phonePref(id, k){ const e = EDITS[id]; if (e && k in e) return e[k]; const p = phone(id); return p && p.prefs ? p.prefs[k] : undefined; }
-function isDirty(){ return DIRTY_PARTS.size > 0; }
+function isDirty(){ return DIRTY_PARTS.size > 0 || !!(window.idOsparat && idOsparat()); }
 function markDirty(part){ DIRTY_PARTS.add(part || ('apps:' + SCOPE)); $('dirtyDot').classList.remove('hidden'); }
 
 function setScope(v){ SCOPE = v; S.apps = LAYOUTS[v].apps; S.folders = LAYOUTS[v].folders; FILTER = 'Alla'; render(); }
@@ -698,6 +703,7 @@ function render(){
   renderVip(); autoVip();
   if (window.renderMobile) renderMobile();
   if (window.pvRefresh) pvRefresh();
+  if (window.idRefresh) idRefresh();
 }
 function go(v){
   VIEW = v;
@@ -710,8 +716,9 @@ function go(v){
   if ((v === 'preview' || v === 'mobil' || v === 'utseende') && window.pvShow) pvShow();
   if (v === 'versioner') { refreshBuild(); refreshBackend(); }
   if (v === 'ronny') rhVisa(false);
+  if (window.idVisa) idVisa(v);
 }
-// Undermenyer: Appar (Appar, Mappar), Inställningar (Allmänt, Betatest, Versioner, Kopior, Logg, Koppling).
+// Undermenyer: Appar (Appar, Mappar), Inställningar (Allmänt, Inställningsdesign, Betatest, Versioner, Kopior, Logg, Koppling).
 // Ronnys hub: familjesidan (?familj=1, &beta=1 = betan) laddas först när vyn öppnas, och bara en gång.
 let RH_LAGE = store.get('gkRonnyLage') === 'beta' ? 'beta' : 'live';
 function rhAdress(){ return 'https://grutek.github.io/Ronnyhub/?familj=1' + (RH_LAGE === 'beta' ? '&beta=1' : ''); }
@@ -1380,7 +1387,7 @@ function addManual(){
 // ---------- Spara ----------
 
 async function save(){
-  if (!isDirty()) return toast('Inget att spara');
+  if (!DIRTY_PARTS.size) return toast('Inget att spara');
   const btn=$('saveBtn'); btn.disabled=true;
   try {
     // Telefoner som får egen layout först, så att servern hinner kopiera den delade.
@@ -1413,5 +1420,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 <script src="mobile.js?v=2026-12-25.4"></script>
 <script src="preview.js?v=2026-12-25.2"></script>
 <script src="tablet-preview.js?v=2026-12-25.3"></script>
+<script src="installningskatalog.js?v=2026-12-25.5"></script>
+<script src="installningsdesign.js?v=2026-12-25.5"></script>
 </body>
 </html>
