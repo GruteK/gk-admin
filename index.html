@@ -388,6 +388,7 @@
       </div>
       <div class="card">
         <h2><span class="ic">☰</span>APK:er i Drive</h2>
+        <p class="muted" style="margin-top:-8px">Enheter på Beta får varje nytt bygge. Enheter på Stabil får bara det bygge du trycker Gör stabil på. Vilken en enhet har väljer du under Enheter eller i launcherns inställningar.</p>
         <div id="versions"></div>
       </div>
     </section>
@@ -436,7 +437,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-24.2';
+const PAGE_VERSION = '2026-12-25.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -600,7 +601,7 @@ function apply(r){
 
 /** Uppdaterar listor efter en enskild åtgärd utan att kasta osparade ändringar. */
 function applyLists(r){
-  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions;
+  DATA.wallpapers = r.wallpapers; DATA.backups = r.backups; if (r.build) DATA.build = r.build; DATA.log = r.log; DATA.versions = r.versions; if ('stable' in r) DATA.stable = r.stable;
   const keepEdits = EDITS; PHONES = r.phones || []; DATA.phones = PHONES; EDITS = keepEdits;
   render();
 }
@@ -1040,7 +1041,9 @@ function renderPhones(){
     const platta = arP(p.id);
     const layout = phonePref(p.id, 'layout') === 'own' ? 'own' : 'shared';
     const upd = phonePref(p.id, 'update');
-    const behind = LATEST && p.versionCode && p.versionCode < LATEST.versionCode;
+    // Stabil jämförs med det godkända bygget, beta med det nyaste.
+    const stabil = phonePref(p.id, 'channel') === 'stabil', mal = stabil ? DATA.stable : LATEST && LATEST.versionCode;
+    const behind = mal && p.versionCode && p.versionCode < mal;
     const pendingB = p.prefs && p.prefs.requestBackup, pendingR = p.prefs && p.prefs.restore;
     const unsorted = DEVICES.filter(d => d.device === p.id);
     const own = layout === 'own' && LAYOUTS[p.id] ? LAYOUTS[p.id].apps : LAYOUTS[''].apps;
@@ -1054,7 +1057,7 @@ function renderPhones(){
         <button class="pill vipbtn ${p.prefs && p.prefs.vip ? 'on' : ''}" onclick="setVip(${i})" title="Visa telefonen i toppraden">★ ${p.prefs && p.prefs.vip ? 'Min telefon' : 'Gör till min'}</button>
         <button class="pill" onclick="removePhone(${i})" title="Ta bort telefonen från listan">Ta bort</button></div></div>
       <div class="stats">
-        <div class="stat"><div class="k">App-version</div><div class="v">${esc(p.appVersion || '–')} ${p.versionCode ? `<span class="muted">b${p.versionCode}</span>` : ''} ${behind ? '<span class="tag acc">äldre</span>' : p.versionCode ? '<span class="tag ok">senaste</span>' : ''}</div></div>
+        <div class="stat"><div class="k">App-version</div><div class="v">${esc(p.appVersion || '–')} ${p.versionCode ? `<span class="muted">b${p.versionCode}</span>` : ''} ${behind ? '<span class="tag acc">äldre</span>' : stabil && p.versionCode && DATA.stable !== p.versionCode ? '<span class="tag">nyare än stabil</span>' : p.versionCode ? `<span class="tag ok">${stabil ? 'stabil' : 'senaste'}</span>` : ''}</div></div>
         <div class="stat"><div class="k">Batteri</div><div class="v">${p.battery != null ? p.battery + ' %' : '–'} ${p.charging ? '⚡' : ''}</div></div>
         <div class="stat"><div class="k">Android</div><div class="v">${esc(p.android || '–')}</div></div>
         <div class="stat"><div class="k">Synkad</div><div class="v">${p.revision ? 'v' + p.revision : '–'} ${p.revision && p.revision >= REV ? '<span class="tag ok">aktuell</span>' : p.revision ? '<span class="tag acc">väntar</span>' : ''}</div></div>
@@ -1070,7 +1073,8 @@ function renderPhones(){
           <option value="" ${window.enhetTyp && !enhetTyp(p.id) ? 'selected' : ''}>Automatiskt (${window.enhetGissning && enhetGissning(p.id) === 'platta' ? 'platta' : 'telefon'})</option>
           <option value="telefon" ${window.enhetTyp && enhetTyp(p.id) === 'telefon' ? 'selected' : ''}>Telefon</option>
           <option value="platta" ${window.enhetTyp && enhetTyp(p.id) === 'platta' ? 'selected' : ''}>Platta</option></select></label>
-        <label><span class="lbl">Uppdateringar</span><select onchange="setPhoneUpdate('${esc(p.id)}', this.value)">${versionOptions(updSel, true)}</select></label>
+        ${'stable' in DATA ? `<label><span class="lbl">Version att få</span><select onchange="edit('${esc(p.id)}').channel=this.value;markDirty('phones');render()"><option value="beta">Beta, varje nytt bygge</option><option value="stabil" ${stabil?'selected':''}>Stabil, bara godkända byggen</option></select></label>` : ''}
+        <label><span class="lbl">Uppdateringar</span><select data-upd onchange="setPhoneUpdate('${esc(p.id)}', this.value)">${versionOptions(updSel, true)}</select></label>
         <label><span class="lbl">Installera direkt</span><select ${upd==null?'disabled':''} onchange="setPhoneForce('${esc(p.id)}', this.value==='1')"><option value="0">Fråga först</option><option value="1" ${upd&&upd.force?'selected':''}>Tvinga uppdatering</option></select></label>
         <label><span class="lbl">Utseende</span><div class="row"><span class="muted">${phonePref(p.id,'theme') ? 'Eget tema' : 'Delat tema'} · ${phonePref(p.id,'wallpaper') ? 'egen bakgrund' : 'delad bakgrund'}</span><button class="pill" onclick="go('mobil');mobScope('${esc(p.id)}')">Betatest</button></div></label>
       </div>
@@ -1085,7 +1089,7 @@ function renderPhones(){
   const tel = PHONES.map((p, i) => arP(p.id) ? '' : kort[i]).join(''), pl = PHONES.map((p, i) => arP(p.id) ? kort[i] : '').join('');
   $('phones').innerHTML = (pl ? '<h2 class="enh-rubrik">Telefoner</h2>' : '') + (tel || '<div class="card"><div class="empty">Ingen telefon än.</div></div>') + (pl ? '<h2 class="enh-rubrik">Plattor</h2>' + pl : '');
   // sätt valda värden i versionslistorna (enklare än att markera i strängen)
-  PHONES.forEach((p, i) => { const upd = phonePref(p.id, 'update'); const s = $('phones').querySelector(`.phone[data-i="${i}"]`).querySelectorAll('select')[2];
+  PHONES.forEach((p, i) => { const upd = phonePref(p.id, 'update'); const s = $('phones').querySelector(`.phone[data-i="${i}"]`).querySelector('select[data-upd]');
     s.value = upd == null ? 'inherit' : upd.maxVersionCode ? String(upd.maxVersionCode) : ''; });
 }
 function setLayout(id, v){
@@ -1137,6 +1141,13 @@ async function downloadBackup(i){
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   } catch (e) { toast(e.message, true); }
 }
+/** Godkänner ett bygge för enheterna som valt Stabil (0 = inget bygge är stabilt). Sparas direkt. */
+function setStable(code){
+  const vilka = PHONES.filter(p => phonePref(p.id, 'channel') === 'stabil').map(p => phoneName(p.id));
+  const till = vilka.length ? ' Går ut till: ' + vilka.join(', ') + '.' : ' Ingen enhet har valt Stabil än.';
+  if (!window.confirm(code ? 'Göra bygge ' + code + ' till stabil version?' + till : 'Ta bort den stabila versionen? Enheter på Stabil får då inga uppdateringar.')) return;
+  op({ op:'setStable', versionCode:code }, code ? 'Bygge ' + code + ' är nu stabilt' : 'Ingen version är stabil');
+}
 function delBackup(i){
   if (!window.confirm('Ta bort kopian? Den hamnar i papperskorgen i Drive.')) return;
   op({ op:'deleteBackup', id:DATA.backups[i].id }, 'Borttagen');
@@ -1154,7 +1165,8 @@ function renderVersions(){
     const on = PHONES.filter(p => p.versionCode === v.versionCode).map(p => phoneName(p.id));
     const locked = u.maxVersionCode && v.versionCode > u.maxVersionCode;
     return `<tr><td><b>${esc(v.versionName)}</b> <span class="muted">b${v.versionCode}</span><br><span class="pkg">${size(v.size)}</span>
-      ${v === vs[0] ? ' <span class="tag ok">senaste</span>' : ''}${locked ? ' <span class="tag bad">spärrad</span>' : ''}</td>
+      ${v === vs[0] ? ' <span class="tag acc">senaste</span>' : ''}${DATA.stable === v.versionCode ? ' <span class="tag ok">stabil</span>' : ''}${locked ? ' <span class="tag bad">spärrad</span>' : ''}
+      ${'stable' in DATA ? `<br><button class="pill" style="margin-top:6px" onclick="setStable(${DATA.stable === v.versionCode ? 0 : v.versionCode})">${DATA.stable === v.versionCode ? 'Ta bort som stabil' : 'Gör stabil'}</button>` : ''}</td>
       <td class="hide-sm muted">${when(v.updated)}</td><td>${on.length ? esc(on.join(', ')) : '<span class="muted">–</span>'}</td>
       <td><textarea placeholder="Release notes…" onchange="NOTES[${v.versionCode}]=this.value;markDirty('notes')">${esc(v.versionCode in NOTES ? NOTES[v.versionCode] : v.notes)}</textarea></td></tr>`;
   }).join('') + '</table>' : '<div class="empty">Inga APK:er i Drive-mappen</div>';
