@@ -29,8 +29,6 @@ nav a + a::before { content:""; width:1px; height:16px; background:rgb(var(--ink
 nav a.on { color:var(--stark); font-weight:800; }
 nav a:hover { color:#e8e8e8; }
 .top .grow { flex:1; }
-.top .verbox { margin-right:10px; }
-.top #saveBtn { margin-right:6px; padding:6px 14px; }
 .ibtn { width:36px; height:36px; padding:0; border:0; border-radius:50%; display:grid; place-items:center; color:var(--muted); background:transparent; }
 .ibtn:hover { color:var(--stark); background:rgb(var(--ink) / .06); border:0; }
 .navmenu { background:var(--card); border-color:var(--line); border-radius:14px; box-shadow:var(--skugga); }
@@ -69,6 +67,31 @@ nav a:hover { color:#e8e8e8; }
 .navmenu .mob-avd { display:none; }
 @media (prefers-reduced-motion: reduce) { .avdgrupp.oppen .rull { animation:none; } }
 
+/* Högersidan i menyn: samma mått som .sida.hoger i Savidden Hubs styles.css. Ändras den ena, ändra den andra. */
+.hoger { display:flex; align-items:center; flex:none; height:100%; padding-left:18px; margin-right:8px; }
+.hoger::before { content:""; width:1px; height:22px; margin-right:18px; background:rgb(var(--ink) / .22); }
+.hoger > * + *::before { content:""; flex:0 0 1px; width:1px; height:16px; margin:0 12px; background:rgb(var(--ink) / .12); }
+#app .topwrap { top:8px; margin-top:16px; }
+.hoger .avdgrupp { margin-right:0; }
+.hoger .avdgrupp::before, .hoger .avdgrupp::after { content:none; }
+.hoger .ibtn { width:34px; height:34px; color:var(--meny-text); }
+.hoger .ibtn:hover { color:var(--stark); background:none; }
+.hoger .ibtn.hidden { display:none; }
+.hoger .ibtn svg.li { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+.hoger > .ibtn { display:flex; align-items:center; width:auto; }
+.dolda { display:none; align-items:center; gap:4px; height:100%; animation:iv-in .3s cubic-bezier(.2,.8,.2,1); }
+.menyrad.ikon-ut .dolda { display:flex; }
+.dolda .temagrupp { margin-right:8px; }
+.dolda .ver { font:500 11px Inter, sans-serif; margin:0 4px; }
+@media (max-width:1520px) { .hoger { padding-left:12px; margin-right:0; } .hoger::before { margin-right:12px; } .hoger > * + *::before { margin:0 9px; } .hoger .avd { font-size:10.5px; letter-spacing:.5px; } }
+@media (prefers-reduced-motion: reduce) { .dolda { animation:none; } }
+
+/* Spara och Ny version ligger utanför menyn och syns bara när de behövs */
+.flytande { position:fixed; right:22px; bottom:calc(20px + env(safe-area-inset-bottom)); z-index:20; display:flex; gap:10px; }
+.flytande button { padding:12px 22px; box-shadow:var(--skugga); }
+.flytande #verBtn { background:var(--card); }
+.flytande #saveBtn:has(#dirtyDot.hidden) { display:none; }
+
 /* Nyckeltal blir ett eget kort under menyn */
 .kpis { margin:18px 22px 0; border:1px solid var(--line); border-radius:14px; background:var(--card); box-shadow:var(--skugga); }
 .kpi .ic { color:var(--muted); }
@@ -91,12 +114,15 @@ button:hover { background:rgb(var(--ink) / .05); border-color:rgb(var(--ink) / .
 @media (max-width:720px){
   .topwrap { top:8px; margin-top:8px; padding-left:10px; gap:8px; }
   .ball { flex-basis:42px; width:42px; height:42px; }
-  .ball:first-child, .top .gear, .avdgrupp, .logga { display:none; }
+  .ball:first-child, .avdgrupp, .logga, .menyrad .dolda { display:none; }
+  #app .topwrap { margin-top:8px; }
+  .hoger { padding-left:6px; margin-right:0; } .hoger::before, .hoger > * + *::before { content:none; }
+  .flytande { right:12px; bottom:calc(14px + env(safe-area-inset-bottom)); }
+  .toast { bottom:calc(72px + env(safe-area-inset-bottom)); }
+  body.id-lage .flytande { bottom:calc(80px + env(safe-area-inset-bottom)); }
   .navmenu .mob-avd { display:flex; }
-  .top #saveBtn { padding:5px 10px; font-size:10px; }
   .ibtn { width:30px; }
   .top { height:42px; padding:0 6px 0 16px; flex-wrap:nowrap; }
-  .top .ver, .top .verbox .muted { display:none; }
   nav { order:0; flex:1 1 auto; }
   .kpis { margin:14px 10px 0; }
 }
