@@ -125,6 +125,16 @@ html[data-tema="ljus"] .logga .logo { text-shadow:0 2px 6px rgba(31,41,55,.18); 
 html[data-tema="ljus"] :is(.rull, .navmenu) { box-shadow:0 10px 30px rgba(31,41,55,.16); }
 html[data-tema="ljus"] .toast { background:#1d2126; color:#fff; }
 
+/* Grafit (Niklas 2026-12-25): en ljusare mörk, samma som i hubben, efter temat Grafit i Bonway Fordonshantering */
+html[data-tema="grafit"] {
+  --bg:#2f3032; --card:#37383a; --card2:#424346; --line:#4b4c50; --muted:#b7b8bb; --dim:#9a9ba0;
+  --yta:#424346; --yta2:#4b4c50; --kant:#4b4c50; --dov:#b7b8bb; --ljus:#9a9ba0; --meny:#37383a; --meny-kant:#4b4c50;
+  --stark:#fff; --meny-text:#a6a7ab; --rubrik:#dcdcde; --falt:#2a2b2d;
+  --skugga:0 6px 18px rgba(0,0,0,.35);
+  background:var(--bg);
+}
+html[data-tema="grafit"] .topwrap { --card:#26272a; --line:#44464a; }
+
 @property --dA { syntax:"<color>"; inherits:true; initial-value:#3CC8B4; }
 @property --dB { syntax:"<color>"; inherits:true; initial-value:#6AA6FF; }
 @property --dC { syntax:"<color>"; inherits:true; initial-value:#B06AFF; }
@@ -164,6 +174,7 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 .tema-val .rv:focus-visible { outline:2px solid var(--gron); outline-offset:1px; }
 .tema-prov { flex:none; width:22px; height:22px; border-radius:50%; border:1px solid rgb(var(--ink) / .18); }
 .tema-mork .tema-prov { background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
+.tema-grafit .tema-prov { background:linear-gradient(135deg, #5a5c60, #2f3032); }
 .tema-ljus .tema-prov { background:linear-gradient(135deg, #ffffff, #e3e6ea); }
 .tema-dyn .tema-prov { background:conic-gradient(#3CC8B4, #6AA6FF, #B06AFF, #F5B83D, #3CC8B4); }
 .tema-jessi .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
@@ -177,6 +188,7 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 .tema-aterst { all:unset; margin-left:auto; cursor:pointer; color:var(--muted); font:600 10px Inter, sans-serif; letter-spacing:1.2px; text-transform:uppercase; padding:6px 4px; }
 .tema-aterst:hover { color:var(--stark); }
 .tema-knapp-prov { width:12px; height:12px; background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
+html[data-tema="grafit"] .tema-knapp-prov { background:linear-gradient(135deg, #7a7c81, #4b4c50); }
 html[data-tema="ljus"] .tema-knapp-prov { background:linear-gradient(135deg, #ffffff, #d5d9de); }
 html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
 .tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
