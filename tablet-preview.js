@@ -130,6 +130,7 @@ function kor(v){
   const pos = [[22, 25, 85], [80, 30, 75], [55, 85, 90]], off = [0, 2, 4];
   const tick = () => {
     const bg = document.getElementById('tpBg'); if (!bg) return stopp();
+    if (document.hidden || !bg.getClientRects().length) return; // syns inte: räkna inte
     const t = Date.now() - start, p = t / steg;
     bg.querySelectorAll('i').forEach((el, n) => {
       const a = t / (steg * 3.1) + n * 2.1, c = farg(p + off[n]).join(',');
