@@ -67,32 +67,17 @@ const GROUPS = [
     { k:'feedDim', label:'Svart toning', labelOn:['feedGradient','Toning vänster'], type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'feedDimRight', label:'Toning höger', type:'range', min:0, max:100, step:5, unit:' %' },
     { k:'feedGradientWidth', label:'Gradientens bredd', type:'range', min:20, max:100, step:5, unit:' %' },
-    { k:'feedTitle', label:'Rubrik', type:'text', maxLen:40, placeholder:'Mitt Flöde', hint:'högst 40 tecken' },
     { sub:'Utseende i flödet' },
-    { k:'feedColumns', label:'Kolumner', type:'sel', num:true, opts:[[1,'1'],[2,'2'],[3,'3']] },
     { k:'feedTextSize', label:'Textstorlek', type:'range', min:60, max:130, step:5, unit:' %' },
     { k:'feedIconStyle', label:'Ikoner', type:'sel', opts:[['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']] },
-    { k:'feedExpand', label:'Öppna kort vid tryck', type:'bool', hint:'Victron/Tibber visar detaljer och staplar' },
     { k:'feedDetailOpacity', label:'Öppnat kort, täckning', type:'range', min:50, max:100, step:2, unit:' %' },
-    { k:'feedDetailBlur', label:'Sudda flödet bakom', type:'range', min:0, max:30, step:1, unit:' dp' },
-    { k:'feedAnalysisOnly', label:'Bara analyskorten', type:'bool', hint:'Victron och Tibber visar bara analysen, tryck för mer data' },
-    { k:'feedCollapsible', label:'Hopfällbara grupper', type:'bool', hint:'tryck på rubriken' },
-    { k:'feedCollapsed', label:'Dolda från start', type:'csvset', opts:[['smhi','Vädervarning'],['widgets','Widgetar'],['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']] },
     { sub:'SMHI-varningar' },
-    { k:'smhiOn', label:'Visa vädervarningar', type:'bool', hint:'kort överst när en aktiv varning täcker väderorten' },
     { k:'smhiMessages', label:'Ta med meddelanden', type:'bool' },
     { k:'smhiInterval', label:'Hämta var', type:'range', min:5, max:120, step:5, unit:' min' },
     { sub:'Widgetar i flödet' },
-    { k:'feedWidgetsOn', label:'Widgetar i flödet', type:'bool', hint:'vilka som ligger där väljs på telefonen' },
-    { k:'feedWidgetsFirst', label:'Widgetar före korten', type:'bool' },
-    { k:'feedVrmGroup', label:'Visa Victron-gruppen', type:'bool', hint:'av = använd analyswidgeten i stället' },
-    { k:'feedTibberGroup', label:'Visa Tibber-gruppen', type:'bool', hint:'av = använd analyswidgeten i stället' },
-    { k:'feedWidgetHandle', label:'Handtag för att ändra höjd', type:'bool', hint:'i Redigera-läget' },
     { k:'feedWidgetStep', label:'Steg för höjden', type:'range', min:5, max:60, step:5, unit:' dp' },
-    { sub:'Ordning' },
-    { k:'vrmFirst', label:'Victron och Tibber före admin-sidans kort', type:'bool' },
     { sub:'Victron VRM (solceller)' },
-    { k:'vrmOn', label:'Victron VRM', type:'bool', hint:'solceller och batteri i flödet' },
+    { k:'vrmOn', label:'Victron VRM', type:'bool', hint:'solceller och batteri i widgetarna' },
     { k:'vrmAnalysis', label:'Analys överst', type:'bool', hint:'sammanfattning, fördelning sol/batteri/nät och punkter' },
     { k:'vrmToken', label:'VRM-token', type:'secret', hint:'sparas bara på vald telefon' },
     { k:'vrmInterval', label:'Hämta var', type:'range', min:1, max:60, step:1, unit:' min' },
@@ -103,7 +88,7 @@ const GROUPS = [
     { k:'vrmYield', label:'Kort: producerat idag', type:'bool' },
     { k:'vrmGrid', label:'Kort: från nätet', type:'bool' },
     { sub:'Tibber (el hemma)' },
-    { k:'tibberOn', label:'Tibber', type:'bool', hint:'elpris och förbrukning i flödet' },
+    { k:'tibberOn', label:'Tibber', type:'bool', hint:'elpris och förbrukning i widgetarna' },
     { k:'tibberAnalysis', label:'Analys överst', type:'bool', hint:'månadsprognos, fördelning och punkter' },
     { k:'tibberToken', label:'Tibber-token', type:'secret', hint:'sparas bara på vald telefon' },
     { k:'tibberInterval', label:'Hämta var', type:'range', min:5, max:60, step:5, unit:' min' },
@@ -112,7 +97,7 @@ const GROUPS = [
     { k:'tibberCheap', label:'Kort: billigaste tiden', type:'bool' },
     { k:'tibberUsage', label:'Kort: förbrukning idag', type:'bool' },
     { k:'tibberMonth', label:'Kort: denna månad', type:'bool' },
-  ], note:'Panelen glider ut över hemskärmen från vänster. Korten kommer från admin-sidan (data från dina projekt och API:er).' },
+  ], note:'Panelen glider ut över hemskärmen från vänster. Vilka widgetar som ligger i flödet väljs på telefonen.' },
   { id:'lada', title:'Låda', ic:'▤', items:[
     { k:'drawerColor', label:'Färg', type:'color', opts:DRAWER_COLORS },
     { k:'drawerTransparency', label:'Genomskinlighet', type:'orange', min:0, max:100, step:5, unit:' %', follow:'transparency', followText:'Som korten' },
@@ -311,8 +296,8 @@ const GROUPS = [
   ]},
 ];
 window.MOBILE_SETTINGS = GROUPS;
-const OPTIONAL_DEFAULTS = { overtidOn:true, overtidWidget:true, overtidStamp:true, overtidRound:1, overtidSync:true, overtidStart:420, overtidEnd:960, overtidLunch:60, plattStil:'sidomeny', plattVisa:false, plattTand:true, plattSidor:'', plattStart:'', plattTillbaka:0, plattKol:0, plattRader:3, plattMorker:90, plattRam:true, plattRundning:18, plattAnim:'tona', plattStapelAuto:10, plattApparSida:true, plattApparMest:true, plattApparIkon:54, plattAnalysTryck:true, plattKnappGlod:true, plattKortGlod:false, plattGlodStyrka:100, plattLampor:'auto', plattMusik:true, plattKlocka:true, plattDoljStatus:true, plattTema:'midnatt', plattBakgrund:'dynamisk', plattBakgrundTryck:true, plattBgFart:3, chargeInfo:true, chargeInfoAmps:true, chargeInfoWatts:false, chargeInfoTemp:true, chargeInfoEta:true, chargeInfoAlways:false, chargeInfoColor:true, chargeInfoSize:100, elTextMaxTips:2, elTextSun:true, elTextSunHours:4, elTextSunMinTemp:5, elTextCal:true, elTextCalMin:60, elTextAurora:true, elTextAuroraKp:4, elTextSnow:true, elTextBelow:200, elTextRareDays:3, elTextCheapPct:50, elTextWarn:true, elTextSuggest:'Passa på att tvätta.', elTextSize:17, elTextWind:true, elTextWindMs:9, elTipHours:3, elTipAvoid:true, elTipBattery:true, elTipAnim:true, drawerBg:true, weatherBg:true, weatherHdr:true, clockDate:false, drawerGradColor:'#000000', drawerGradBottom:80, drawerGradTop:0, drawerTopNoBg:44, liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockOpacity:95, dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
-  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'eko', folderAnimation:'zoom', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, chargeColorByLevel:true, chargeBgFollow:true, chargeBgAlways:false, chargeBgStrength:100, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedColumns:2, feedTextSize:85, feedIconStyle:'linje', feedExpand:true, feedCollapsible:true, feedCollapsed:'', feedAnalysisOnly:true, smhiOn:true, smhiMessages:false, smhiInterval:15, feedWidgetsOn:true, feedWidgetsFirst:false, feedVrmGroup:true, feedTibberGroup:true, feedWidgetHandle:true, feedWidgetStep:20, feedDetailOpacity:96, feedDetailBlur:14, vrmAnalysis:true, tibberAnalysis:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, vrmFirst:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, energyAnim:true, widgetAdaptive:true, widgetAdaptiveAt:100, energyShowSolar:true, energyShowGrid:true, energyShowCost:true, energyShowForecast:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep', feedTitle:'Mitt Flöde',
+const OPTIONAL_DEFAULTS = { overtidOn:true, overtidWidget:true, overtidStamp:true, overtidRound:1, overtidSync:true, overtidStart:420, overtidEnd:960, overtidLunch:60, plattStil:'sidomeny', plattVisa:false, plattTand:true, plattSidor:'', plattStart:'', plattTillbaka:0, plattKol:0, plattRader:3, plattMorker:90, plattRam:true, plattRundning:18, plattAnim:'tona', plattStapelAuto:10, plattApparSida:true, plattApparMest:true, plattApparIkon:54, plattAnalysTryck:true, plattKnappGlod:true, plattKortGlod:false, plattGlodStyrka:100, plattLampor:'auto', plattMusik:true, plattKlocka:true, plattDoljStatus:true, plattTema:'midnatt', plattBakgrund:'dynamisk', plattBakgrundTryck:true, plattBgFart:3, chargeInfo:true, chargeInfoAmps:true, chargeInfoWatts:false, chargeInfoTemp:true, chargeInfoEta:true, chargeInfoAlways:false, chargeInfoColor:true, chargeInfoSize:100, elTextMaxTips:2, elTextSun:true, elTextSunHours:4, elTextSunMinTemp:5, elTextCal:true, elTextCalMin:60, elTextAurora:true, elTextAuroraKp:4, elTextSnow:true, elTextBelow:200, elTextRareDays:3, elTextCheapPct:50, elTextWarn:true, elTextSuggest:'Passa på att tvätta.', elTextSize:17, elTextWind:true, elTextWindMs:9, elTipHours:3, elTipAvoid:true, elTipBattery:true, elTipAnim:true, drawerBg:true, weatherBg:true, weatherHdr:true, clockDate:false, drawerGradColor:'#000000', drawerGradBottom:80, drawerGradTop:0, drawerTopNoBg:44, liveBgHue:0, liveBgStrength:18, liveBgSpeed:3, dockSlots:5, iconPack:'', notificationDots:true, weatherPlace:'Väddö', folderBlurDp:0, dockStyle:'ingen', dockBlurDp:20, folderColor:null, folderShape:'rundad', folderPreview:'fyra', folderColumns:null, drawerColor:null, background:'tema', 'grid.homeLabels':false, 'grid.drawerLabels':true, allowOverlappingWidgets:false, widgetSnap:'fin',
+  swipeAnimation:'glid', homeTransition:'glid', appOpenAnimation:'skala', returnAnimation:'eko', folderAnimation:'zoom', animationSpeed:1, swipeDown:'sok', springOn:true, springBounce:50, sheenOn:true, sheenStrength:40, searchContacts:true, searchSensitivity:5, dotStyle:'antal', dotSize:100, chargeGlow:true, chargeGlowHeight:80, chargeGlowIntensity:70, chargeGlowSeconds:6, chargeGlowAlways:true, chargeGlowIdle:45, chargeColorByLevel:true, chargeBgFollow:true, chargeBgAlways:false, chargeBgStrength:100, recentFlash:70, settingsTint:null, settingsIconSize:26, settingsTextWhite:true, settingsStartTop:true, folderPreviewDensity:100, folderGapDp:18, folderMaxHeight:80, folderShadow:50, stackTransition:'same', widgetSwipeGuardMs:700, feedTextSize:85, feedIconStyle:'linje', smhiMessages:false, smhiInterval:15, feedWidgetStep:20, feedDetailOpacity:96, vrmAnalysis:true, tibberAnalysis:true, vrmOn:true, vrmInterval:5, vrmSite:0, vrmSolar:true, vrmBattery:true, vrmLoad:true, vrmYield:true, vrmGrid:true, tibberOn:true, tibberInterval:15, tibberQuarter:true, tibberPrice:true, tibberCheap:true, tibberUsage:true, tibberMonth:true, solarAnim:true, solarShowMax:true, solarShowGrid:true, solarShowUsage:true, tibberAnim:true, energyAnim:true, widgetAdaptive:true, widgetAdaptiveAt:100, energyShowSolar:true, energyShowGrid:true, energyShowCost:true, energyShowForecast:true, recentOn:true, recentCount:6, recentZoneDp:80, feedOn:true, feedDim:60, feedGradient:true, feedDimRight:0, feedGradientWidth:100, autoSync:true, widgetWebEdit:true, widgetWebSnap:'fin', transOn:true, transStrength:60, transSoftness:60, sharedOn:true, sharedStrength:60, cascadeOn:true, cascadeDelay:30, cascadeRise:16, depthOn:true, depthStrength:50, parallaxOn:true, parallaxStrength:40, elasticOn:true, elasticStrength:50, clockAnim:'rulla', clockAnimMs:450, lightOn:true, lightStrength:40, lightSize:140, unlockOn:true, unlockStrength:50, popupOn:true, popupWidth:90, popupHeight:200, popupAnimation:'vaxa', popupGesture:'svep',
   blur:true, highFrameRate:true, preloadIcons:true, autoBatterySaver:true };
 
 const TABS = [['utseende','Utseende',['tema','bakgrund','installningsvy']],['skarmar','Skärmar',['hem','docka','flode','lada','mappar','widgetar']],['rorelse','Rörelse',['rorelse']],['system','System',['prestanda','uppdatering']]];
@@ -455,7 +440,7 @@ function field(it, t){
       break;
     }
     case 'csvset': {
-      // Kommaseparerad lista (feedCollapsed): en kryssruta per nyckel. Orörd = telefonen bestämmer.
+      // Kommaseparerad lista (plattSidor): en kryssruta per nyckel. Orörd = telefonen bestämmer.
       const set = new Set(String(cur || '').split(',').map(x => x.trim()).filter(Boolean)), order = it.opts.map(o => o[0]);
       ctl = `<span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${it.opts.map(([x, l]) => `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${set.has(x) ? 'checked' : ''} onchange="mobCsv('${it.k}', '${x}', this.checked, '${order.join(',')}')"> ${l}</label>`).join('')}${has ? `<button class="pill" onclick="mobSet('${it.k}', undefined)">Telefonen bestämmer</button>` : ''}</span>`;
       break;

@@ -184,10 +184,10 @@ function buildModel(){
     // App 0.9.47 Mitt Flöde: panel från vänster på första sidan.
     // App 0.9.61: Victron VRM + Tibber i flödet, sol- och elpriswidget. Tokens visas aldrig här.
     vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
-    feedColumns: Number(W_('feedColumns') ?? 2), feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
-    feedExpand: W_('feedExpand') ?? true, feedCollapsible: W_('feedCollapsible') ?? true, feedCollapsed: W_('feedCollapsed') ?? '', feedAnalysisOnly: W_('feedAnalysisOnly') ?? true, smhiOn: W_('smhiOn') ?? true, smhiMessages: W_('smhiMessages') ?? false, smhiInterval: W_('smhiInterval') ?? 15, feedWidgetsOn: W_('feedWidgetsOn') ?? true, feedWidgetsFirst: W_('feedWidgetsFirst') ?? false, feedVrmGroup: W_('feedVrmGroup') ?? true, feedWidgetHandle: W_('feedWidgetHandle') ?? true, feedWidgetStep: W_('feedWidgetStep') ?? 20, feedTibberGroup: W_('feedTibberGroup') ?? true, feedDetailOpacity: W_('feedDetailOpacity') ?? 96, feedDetailBlur: W_('feedDetailBlur') ?? 14,
+    feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
+    smhiMessages: W_('smhiMessages') ?? false, smhiInterval: W_('smhiInterval') ?? 15, feedWidgetStep: W_('feedWidgetStep') ?? 20, feedDetailOpacity: W_('feedDetailOpacity') ?? 96,
     vrmAnalysis: W_('vrmAnalysis') ?? true, tibberAnalysis: W_('tibberAnalysis') ?? true,
-    vrmFirst: W_('vrmFirst') ?? true, vrmInterval: W_('vrmInterval') ?? 5,
+    vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
     overtidOn: W_('overtidOn') ?? true, overtidWidget: W_('overtidWidget') ?? true, overtidStamp: W_('overtidStamp') ?? true, overtidRound: Number(W_('overtidRound') ?? 1), overtidSync: W_('overtidSync') ?? true, overtidStart: Number(W_('overtidStart') ?? 420), overtidEnd: Number(W_('overtidEnd') ?? 960), overtidLunch: Number(W_('overtidLunch') ?? 60),
@@ -208,7 +208,7 @@ function buildModel(){
     // App 0.9.51–0.9.53: popup-widgetar och automatisk synk.
     popupOn: W_('popupOn') ?? true, popupWidth: W_('popupWidth') ?? 90, popupHeight: W_('popupHeight') ?? 200,
     popupAnimation: (W_('popupAnimation') || 'vaxa').toLowerCase(), popupGesture: (W_('popupGesture') || 'svep').toLowerCase(), autoSync: W_('autoSync') ?? true,
-    feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedGradient: W_('feedGradient') ?? true, feedDimRight: W_('feedDimRight') ?? 0, feedGradientWidth: W_('feedGradientWidth') ?? 100, feedTitle: W_('feedTitle') || 'Mitt Flöde',
+    feedOn: W_('feedOn') ?? true, feedDim: W_('feedDim') ?? 60, feedGradient: W_('feedGradient') ?? true, feedDimRight: W_('feedDimRight') ?? 0, feedGradientWidth: W_('feedGradientWidth') ?? 100,
     dotStyle: (W_('dotStyle') || P.dot_style || 'antal').toLowerCase(), dotSize: W_('dotSize') ?? P.dot_size ?? 100,
     chargeGlow: W_('chargeGlow') ?? P.charge_glow ?? true, chargeGlowHeight: W_('chargeGlowHeight') ?? P.charge_glow_height ?? 80,
     chargeGlowIntensity: W_('chargeGlowIntensity') ?? P.charge_glow_intensity ?? 70, chargeGlowSeconds: W_('chargeGlowSeconds') ?? P.charge_glow_seconds ?? 6,
@@ -216,7 +216,7 @@ function buildModel(){
     searchContacts: W_('searchContacts') ?? P.search_contacts ?? true, searchSensitivity: W_('searchSensitivity') ?? P.search_sensitivity ?? 5,
     blur: W_('blur') ?? P.blur ?? true,
     // Dockans kort (app 0.9.11): ingen | webb | lada. Låda dras då upp ur dockans kort.
-    dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockOpacity: W_('dockOpacity') ?? P.dock_opacity ?? 95, dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
+    dockStyle: (W_('dockStyle') || P.dock_style || 'ingen').toLowerCase(), dockBlurDp: W_('dockBlurDp') ?? P.dock_blur_dp ?? 20,
     drawerColor: W_('drawerColor') || null, drawerTransparency: W_('drawerTransparency') ?? null,
     drawerBg: W_('drawerBg') ?? true, drawerGradColor: W_('drawerGradColor') || '#000000', drawerGradBottom: W_('drawerGradBottom') ?? 80, drawerGradTop: W_('drawerGradTop') ?? 0, drawerTopNoBg: W_('drawerTopNoBg') ?? 44,
     folderColor: W_('folderColor') || null, folderTransparency: W_('folderTransparency') ?? null,
@@ -1693,7 +1693,7 @@ function analysisWidgetHtml(kind, hpx){
 }
 function energySections(){
   const ui = PV.m.ui, E_ = ENERGY, out = [];
-  if (ui.vrmOn && ui.feedVrmGroup) {
+  if (ui.vrmOn) {
     const c = [];
     if (ui.vrmAnalysis) c.push({ analysis:vrmAnalysisData() });
     if (ui.vrmSolar) c.push({ icon:'sun', title:'Solel nu', value:nf(E_.solarW / 1000, 1) + ' kW', subtitle:'max idag ' + nf(E_.maxW) + ' W' });
@@ -1701,34 +1701,21 @@ function energySections(){
     if (ui.vrmLoad) c.push({ icon:'home', title:'Förbrukning nu', value:nf(E_.loadW / 1000, 2) + ' kW' });
     if (ui.vrmYield) c.push({ icon:'chart', title:'Producerat idag', value:nf(E_.yieldKwh, 1) + ' kWh' });
     if (ui.vrmGrid) c.push({ icon:'bolt', title:'Från nätet', value:nf(E_.gridW) + ' W' });
-    if (c.length) out.push({ key:'victron', head:'Solceller · Victron', cards:c });
+    if (c.length) out.push({ key:'victron', cards:c });
   }
-  if (ui.tibberOn && ui.feedTibberGroup) {
+  if (ui.tibberOn) {
     const c = [];
     if (ui.tibberAnalysis) c.push({ analysis:tibberAnalysisData() });
     if (ui.tibberPrice) c.push({ icon:'bolt', title:'Elpris nu', value:E_.priceOre + ' öre/kWh', subtitle:ui.tibberQuarter ? 'kvartspris' : 'timpris' });
     if (ui.tibberCheap) c.push({ icon:'clock', title:'Billigast idag', value:E_.cheap, subtitle:E_.cheapOre + ' öre/kWh' });
     if (ui.tibberUsage) c.push({ icon:'home', title:'Förbrukat idag', value:nf(E_.usedKwh, 1) + ' kWh', subtitle:nf(E_.krToday, 2) + ' kr' });
     if (ui.tibberMonth) c.push({ icon:'calendar', title:'Denna månad', value:E_.monthKwh + ' kWh', subtitle:E_.monthKr + ' kr' });
-    if (c.length) out.push({ key:'tibber', head:'El hemma · Tibber', cards:c });
+    if (c.length) out.push({ key:'tibber', cards:c });
   }
   return out;
 }
-window.pvFeedCollapsed = (k, on) => { const set = new Set(String(PV.m.ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); if (on) set.add(k); else set.delete(k); pvTry('feedCollapsed', ['smhi','widgets','victron','tibber','admin'].filter(x => set.has(x)).join(',')); };
-window.pvSmhi = lv => {
-  const D = { gul:['Gul varning', 'Kraftig vind', 'Sydvästliga vindbyar 23–27 m/s längs kusten.'], orange:['Orange varning', 'Mycket kraftig vind', 'Vindbyar upp till 32 m/s, risk för träd över vägar och elavbrott.'], rod:['Röd varning', 'Extremt kraftig vind', 'Vindbyar över 35 m/s. Undvik att vistas utomhus.'], meddelande:['Meddelande', 'Risk för halka', 'Snöblandat regn som fryser på vägarna under kvällen.'] }[lv];
-  PV.smhiDemo = D ? { level:lv, label:D[0], title:D[1], text:D[2], when:'i dag 18:00 – i morgon 06:00' } : null;
-  const list = document.querySelector('#pvFeed .pv-feed-list'); if (list) fillFeed(list); renderPanel(); if (D && !(PV.feed > 0)) openFeed(true);
-};
 window.pvEnergyDemo = on => { PV.energyDemo = on; PV.sig = ''; window.pvRefresh(true); if (on) setTimeout(() => goPage(PV.m.pages - 1), 50); };
-
-function feedCards(){
-  const D = typeof DATA !== 'undefined' ? DATA : null, S = typeof SHARED !== 'undefined' ? SHARED : null;
-  const f = (D && (D.feed || (D.config && D.config.feed))) || (S && S.feed) || [];
-  return Array.isArray(f) ? f : [];
-}
-// App 0.9.62: grupper (Besparing, Victron, Tibber, admin) med hopfällbara rubriker, 1–3 kolumner, textstorlek,
-// tunna linjeikoner, kort som öppnas med detaljrader och staplar.
+// Linjeikonerna på korten i en öppnad analyswidget.
 const FEED_LINE = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   battery:'<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M21 11v2M6 10v4M9 10v4"/>',
@@ -1744,41 +1731,21 @@ function feedIcon(key, size){
   if (st === 'emoji' || !FEED_LINE[key]) return `<div class="ic" style="font-size:${size}px;width:${size * 1.4}px">${esc(FEED_EMOJI[key] || key)}</div>`;
   return `<div class="ic" style="width:${size * 1.4}px"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${FEED_LINE[key]}</svg></div>`;
 }
-function feedGroups(){
-  const ui = PV.m.ui, E_ = ENERGY, groups = [], energy = energySections(), cards = feedCards();
-  // App 0.9.64: besparingskortet är borttaget.
-  const adm = cards.length ? { key:'admin', head:'Från admin-sidan', cards } : null;
-  // App 0.9.66: SMHI-varning överst (bara när en aktiv varning täcker väderorten; previewn visar ett exempel på knapp).
-  if (ui.smhiOn && PV.smhiDemo) groups.push({ key:'smhi', head:'Vädervarning', cards:[{ smhi:PV.smhiDemo }] });
-  // Widgetar i flödet: vilka som ligger där sparas bara på telefonen, previewn visar ett exempel.
-  const wg = ui.feedWidgetsOn ? { key:'widgets', head:'Widgetar', cards:[!ui.feedVrmGroup && { widget:'vrmanalysis' }, !ui.feedTibberGroup && { widget:'tibberanalysis' }].filter(Boolean).concat(ui.feedVrmGroup && ui.feedTibberGroup ? [{ widget:'tibber' }] : []), edit:true } : null;
-  if (wg && ui.feedWidgetsFirst) groups.push(wg);
-  if (!ui.vrmFirst && adm) groups.push(adm);
-  energy.forEach(g => groups.push(g));
-  if (ui.vrmFirst && adm) groups.push(adm);
-  if (wg && !ui.feedWidgetsFirst) groups.push(wg);
-  return groups;
-}
 function renderFeed(){
   const ui = PV.m.ui;
   // App 0.9.58: gradient svart(feedDim) → svart(feedDimRight) över feedGradientWidth % av bredden, sedan högervärdet.
   const a = x => `rgba(0,0,0,${(x / 100).toFixed(2)})`;
   const bgc = ui.feedGradient ? `linear-gradient(90deg, ${a(ui.feedDim)} 0%, ${a(ui.feedDimRight)} ${ui.feedGradientWidth}%, ${a(ui.feedDimRight)} 100%)` : a(ui.feedDim);
   const el = E('div', 'pv-feed', `background:${bgc}`); el.id = 'pvFeed';
-  el.innerHTML = `<div class="pv-feed-h" style="font-size:${30*T.ts}px">${esc(String(ui.feedTitle).slice(0, 40))}</div><div class="pv-feed-list pv-scroll"></div>`;
+  el.innerHTML = '<div class="pv-feed-list pv-scroll"></div>';
   fillFeed(el.querySelector('.pv-feed-list'));
   requestAnimationFrame(() => setFeed(PV.feed || 0));
   return el;
 }
-// Tryck i flödet (anropas från gesternas tap): rubrik fäller ihop gruppen, Victron/Tibber-kort öppnas.
 // Widgetar i flödet (exempel: vilka som ligger där sparas bara på telefonen, prefs feed_widgets med höjd och half).
 function feedWidgetItems(){
-  const ui = PV.m.ui, sig = [ui.feedVrmGroup, ui.feedTibberGroup].join();
-  if (!PV.feedW || PV.feedWSig !== sig) {
-    PV.feedWSig = sig;
-    PV.feedW = [!ui.feedVrmGroup && { kind:'vrmanalysis', h:250, half:false }, !ui.feedTibberGroup && { kind:'tibberanalysis', h:250, half:false },
-      { kind:'eltext', h:90, half:false }, { kind:'eltips', h:180, half:false }, { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }].filter(Boolean);
-  }
+  if (!PV.feedW) PV.feedW = [{ kind:'vrmanalysis', h:250, half:false }, { kind:'tibberanalysis', h:250, half:false },
+    { kind:'eltext', h:90, half:false }, { kind:'eltips', h:180, half:false }, { kind:'tibber', h:150, half:false }, { kind:'solar', h:140, half:true }, { kind:'clock', h:140, half:true }];
   return PV.feedW;
 }
 function feedWidgetHtml(it, w){
@@ -1791,24 +1758,14 @@ function feedWidgetHtml(it, w){
   return `<div class="pv-clock" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:${css(T.text)}"><div style="font-size:${Math.min(h * 0.4, w * 0.3)}px;font-weight:300">${new Date().toTimeString().slice(0, 5)}</div></div>`;
 }
 function feedWidgetsHtml(k){
-  const ui = PV.m.ui, items = feedWidgetItems(), ed = PV.fwEdit, W2 = W - 28;
+  const items = feedWidgetItems(), ed = PV.fwEdit, W2 = W - 28;
   const btn = (a, i, l) => `<span class="pv-fwb" data-fwa="${a}" data-i="${i}" style="border:1px solid ${css(T.cardBorder)}">${l}</span>`;
   return `<div class="pv-fw-grid">${items.map((it, i) => it.kind === 'eltext' && !eltextTip1() ? '' : `<div class="pv-fw-cell" style="grid-column:span ${it.half ? 1 : 2}">
-      <div class="pv-feed-card pv-feed-widget" data-fwi="${i}" style="padding:0;display:block;position:relative;${it.kind === 'eltext' && !ed ? `min-height:${it.h}px` : `height:${it.h}px`};background:${it.kind === 'eltext' ? 'none' : css(T.card)};border:1px solid ${it.kind === 'eltext' && !ed ? 'transparent' : css(ed ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;overflow:hidden">${feedWidgetHtml(it, it.half ? W2 / 2 : W2)}
-      ${ed && ui.feedWidgetHandle ? `<div class="pv-fw-handle" data-i="${i}"><i style="background:${css(T.accent)}"></i><span class="pv-fw-lbl">${it.h} dp</span></div>` : ''}</div>
+      <div class="pv-feed-card pv-feed-widget" data-fwi="${i}"${ed ? '' : ` data-fan="${{ vrmanalysis:'victron', tibberanalysis:'tibber' }[it.kind] || ''}"`} style="padding:0;display:block;position:relative;${it.kind === 'eltext' && !ed ? `min-height:${it.h}px` : `height:${it.h}px`};background:${it.kind === 'eltext' ? 'none' : css(T.card)};border:1px solid ${it.kind === 'eltext' && !ed ? 'transparent' : css(ed ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;overflow:hidden">${feedWidgetHtml(it, it.half ? W2 / 2 : W2)}</div>
       ${ed ? `<div class="pv-fw-btns" style="font-size:${11*k}px">${btn('minus', i, '−')}${btn('plus', i, '+')}${btn('half', i, it.half ? 'Hel bredd' : 'Halv bredd')}${btn('up', i, '↑')}${btn('down', i, '↓')}${btn('del', i, 'Ta bort')}</div>` : ''}</div>`).join('')}</div>
     <div class="pv-feed-wedit" style="font-size:${12*k}px"><span data-fwedit style="color:${css(T.accent)};cursor:pointer">${ed ? 'Klar' : 'Redigera'}</span><span class="pv-feed-add" data-fwadd style="border:1px dashed ${css(T.cardBorder)};border-radius:${T.cardRadius}px">+ Lägg till widget</span></div>`;
 }
-// Handtaget i nederkanten: dra upp/ner, fäster i feedWidgetStep, 80–700 dp, etikett "NNN dp" medan man drar.
-function feedHandleDrag(e, hd, list){
-  e.stopPropagation(); e.preventDefault();
-  const i = +hd.dataset.i, it = PV.feedW[i], card = hd.parentElement, lbl = hd.querySelector('.pv-fw-lbl');
-  const k = scr.getBoundingClientRect().width / W, y0 = e.clientY, h0 = it.h, st = PV.m.ui.feedWidgetStep || 20;
-  hd.classList.add('drag');
-  const mv = ev => { const nh = Math.max(80, Math.min(700, Math.round((h0 + (ev.clientY - y0) / k) / st) * st)); card.style.height = nh + 'px'; lbl.textContent = nh + ' dp'; it.h = nh; };
-  const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); fillFeed(list); };
-  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
-}
+// Tryck i flödet (anropas från gesternas tap): Redigera-lägets knappar, eller öppna en analyswidget.
 function feedTap(t){
   const list = document.querySelector('#pvFeed .pv-feed-list'); if (!list) return false;
   // App 0.9.70: widgetar i flödet, Redigera-läge med knappar (höjd, bredd, ordning, ta bort).
@@ -1827,79 +1784,47 @@ function feedTap(t){
     }
     fillFeed(list); return true;
   }
-  const h = t.closest('[data-fgroup]');
-  if (h && PV.m.ui.feedCollapsible) { const k = h.dataset.fgroup; if (PV.feedCollapsed.has(k)) PV.feedCollapsed.delete(k); else PV.feedCollapsed.add(k); fillFeed(list); return true; }
-  // App 0.9.64: öppnat kort ligger över flödet (temats surface, mörk dimning, flödet bakom suddas).
+  // App 0.9.64: öppnat kort ligger över flödet (temats surface, mörk dimning).
   const ov = t.closest('.pv-feed-ov');
   if (ov) {
-    const inner = PV.anOpenK && t.closest('[data-fcard]');
-    if (inner) { const k = inner.dataset.fcard; PV.feedOpen = PV.feedOpen === k ? null : k; }
+    const inner = t.closest('[data-fcard]');
+    if (inner) { const id = inner.dataset.fcard; PV.feedOpen = PV.feedOpen === id ? null : id; }
     else { PV.anOpenK = null; PV.feedOpen = null; }
     fillFeed(list); return true;
   }
-  const c = t.closest('[data-fcard]');
-  if (c && PV.m.ui.feedExpand) { PV.anOpenK = null; PV.feedOpen = c.dataset.fcard; fillFeed(list); return true; }
   const an = t.closest('[data-fan]');
-  if (an && PV.m.ui.feedExpand) { PV.anOpenK = an.dataset.fan; PV.feedOpen = null; fillFeed(list); return true; }
+  if (an && an.dataset.fan) { PV.anOpenK = an.dataset.fan; PV.feedOpen = null; fillFeed(list); return true; }
   return false;
 }
-function fillFeed(list){
-  const ui = PV.m.ui, k = (ui.feedTextSize || 85) / 100 * T.ts, cols = Math.max(1, Math.min(3, ui.feedColumns || 2)), groups = feedGroups();
-  if (PV.feedCollapsedSrc !== ui.feedCollapsed) { PV.feedCollapsedSrc = ui.feedCollapsed; PV.feedCollapsed = new Set(String(ui.feedCollapsed || '').split(',').map(x => x.trim()).filter(Boolean)); }
-  const iconSize = 22 * k * (cols > 1 ? 0.9 : 1);
-  const card = (c, gk, i, ovl) => {
-    if (c.smhi) {
-      const S = c.smhi, col = { gul:'#FFD43B', orange:'#FF9A3C', rod:'#FF4D4D', meddelande:'#6CB8FF' }[S.level] || '#FFD43B';
-      return `<div class="pv-feed-card full pv-smhi" style="background:linear-gradient(135deg, ${col}55, ${css(T.card)} 75%);border:1px solid ${col};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
-        <div class="ic" style="font-size:${24*k}px;width:${30*k}px;color:${col}">⚠</div><div style="flex:1;min-width:0"><div style="color:${col};font-size:${11*k}px;font-weight:700;letter-spacing:.04em">${esc(S.label)}</div>
-        <div style="font-size:${16*k}px;font-weight:700;margin:2px 0">${esc(S.title)}</div><div style="color:#DADADF;font-size:${12*k}px">${esc(S.text)}</div>
-        <div style="color:#8A8A90;font-size:${10*k}px;margin-top:4px">SMHI · ${esc(S.when)}</div></div></div>`;
-    }
-    if (c.widget) {
-      const ww = 300, an = /analysis$/.test(c.widget), hh = an ? 250 : 150;
-      return `<div class="pv-feed-card full pv-feed-widget" style="padding:0;background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px;height:${an ? 'auto' : hh + 'px'};min-height:${an ? hh * 0.75 : 0}px;display:block">${an ? analysisWidgetHtml(c.widget, 250) : c.widget === 'tibber' ? tibberHtml(ww, hh) : solarHtml(ww, hh)}</div>`;
-    }
-    if (c.analysis) {
-      // App 0.9.63: analyskort överst i Victron/Tibber, accenttonad gradient, staplad fördelning och punkter.
-      // App 0.9.64: med "Bara analyskorten" visas bara det; tryck öppnar detaljrader och "MER DATA" med gruppens övriga kort.
-      const A = c.analysis, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, only = c.rest, aopen = ovl && only && PV.anOpenK === gk;
-      const more = aopen ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(A.rows || []).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>
-        <div class="pv-an-more" style="font-size:${10*k}px">MER DATA</div><div class="pv-feed-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${c.rest.map((x, j) => card(x, gk, j + 1, true)).join('')}</div>` : '';
-      return `<div class="pv-feed-card full pv-analysis" ${only ? `data-fan="${gk}"` : ''} style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${aopen ? css(T.surface, ui.feedDetailOpacity / 100) : css(T.card)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
-        <div style="flex:1;min-width:0"><div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys</div>
-        <div style="font-size:${16*k}px;font-weight:700;margin:2px 0 8px">${esc(A.summary)}</div>
-        <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
-        <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
-        <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${only && !aopen ? `<div class="pv-an-hint" style="font-size:${10*k}px">Tryck för mer · ${c.rest.length} kort</div>` : ''}${more}</div></div>`;
-    }
-    const id = gk + ':' + i, open = ovl && ui.feedExpand && PV.feedOpen === id && (gk === 'victron' || gk === 'tibber'), solo = open && !PV.anOpenK;
-    const detail = open ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${(c.rows || [['Senast', 'för 2 min sedan'], ['Källa', gk === 'victron' ? 'Victron VRM' : 'Tibber']]).map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}<div class="pv-mini-bars">${Array.from({ length:24 }, (_, h) => `<i style="height:${(15 + 85 * Math.abs(Math.sin((h + i * 3) / 4))).toFixed(0)}%;background:${css(T.accent)}"></i>`).join('')}</div></div>` : '';
-    return `<div class="pv-feed-card${c.full || open ? ' full' : ''}" ${(gk === 'victron' || gk === 'tibber') ? `data-fcard="${id}"` : ''} style="background:${solo ? css(T.surface, ui.feedDetailOpacity / 100) : css(T.card)};border:1px solid ${css(open ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px;flex-wrap:wrap">
-      ${feedIcon(c.icon, iconSize)}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*k}px">${esc(c.title || '')}</div>${c.value != null ? `<div style="font-size:${22*k}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.value))}</div>` : ''}${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*k}px">${esc(c.subtitle)}</div>` : ''}${c.source || c.updated ? `<div style="color:#8A8A90;font-size:${10*k}px;margin-top:4px">${esc([c.source, c.updated ? when(c.updated) : ''].filter(Boolean).join(' · '))}</div>` : ''}</div>${detail}</div>`;
+// Öppnad analyswidget: analysen med alla rader och under "MER DATA" gruppens övriga kort, som fäller ut egna rader.
+function feedDetailHtml(gk, A, rest, k){
+  const ui = PV.m.ui, tot = A.parts.reduce((x, p) => x + p[1], 0) || 1, iconSize = 22 * k * 0.9;
+  const rows = l => l.map(([a, b]) => `<div><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('');
+  const card = (c, i) => {
+    const id = gk + ':' + i, open = PV.feedOpen === id;
+    const detail = open ? `<div class="pv-feed-detail" style="font-size:${11*k}px">${rows([['Senast', 'för 2 min sedan'], ['Källa', gk === 'victron' ? 'Victron VRM' : 'Tibber']])}<div class="pv-mini-bars">${Array.from({ length:24 }, (_, h) => `<i style="height:${(15 + 85 * Math.abs(Math.sin((h + i * 3) / 4))).toFixed(0)}%;background:${css(T.accent)}"></i>`).join('')}</div></div>` : '';
+    return `<div class="pv-feed-card${open ? ' full' : ''}" data-fcard="${id}" style="background:${css(T.card)};border:1px solid ${css(open ? T.accent : T.cardBorder)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px;flex-wrap:wrap">
+      ${feedIcon(c.icon, iconSize)}<div style="flex:1;min-width:0"><div style="color:#C8C8CC;font-size:${11*k}px">${esc(c.title)}</div><div style="font-size:${22*k}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(String(c.value))}</div>${c.subtitle ? `<div style="color:#C8C8CC;font-size:${12*k}px">${esc(c.subtitle)}</div>` : ''}</div>${detail}</div>`;
   };
-  let html = '';
-  if (!groups.length) html += `<div class="pv-feed-card" style="background:${css(T.card)};border:1px solid ${css(T.cardBorder)};border-radius:${T.cardRadius}px">${feedIcon('bulb', iconSize)}<div><div style="font-size:${16*k}px;font-weight:600">Här kommer ditt flöde</div><div style="color:#C8C8CC;font-size:${12*k}px;margin-top:2px">Data från dina andra projekt och API:er landar här.</div></div></div>`;
-  groups.forEach(g => {
-    const shut = ui.feedCollapsible && PV.feedCollapsed.has(g.key);
-    html += `<div class="pv-feed-sec" data-fgroup="${g.key}" style="font-size:${13*k}px;border-bottom:1px solid ${css(T.cardBorder)};cursor:${ui.feedCollapsible ? 'pointer' : 'default'}"><span>${esc(g.head)}</span>${ui.feedCollapsible ? `<span class="pv-feed-arrow">${shut ? `<small>${g.cards.length} kort</small> ▸` : '▾'}</span>` : ''}</div>`;
-    let gc = g.cards;
-    if (ui.feedAnalysisOnly && gc[0] && gc[0].analysis) gc = [Object.assign({}, gc[0], { rest: gc.slice(1) })];
-    if (!shut && g.key === 'widgets') { html += feedWidgetsHtml(k); return; }
-    if (!shut) html += `<div class="pv-feed-grid" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${gc.map((c, i) => card(c, g.key, i)).join('')}</div>`;
-    if (!shut && g.edit) html += `<div class="pv-feed-wedit" style="font-size:${12*k}px"><span style="color:${css(T.accent)}">Redigera</span><span class="pv-feed-add" style="border:1px dashed ${css(T.cardBorder)};border-radius:${T.cardRadius}px">+ Lägg till widget</span></div>`;
-  });
-  list.innerHTML = html;
-  list.querySelectorAll('.pv-fw-handle').forEach(hd => hd.addEventListener('pointerdown', e => feedHandleDrag(e, hd, list)));
-  // Öppnat kort eller öppnad analys: lager över flödet.
+  return `<div class="pv-feed-card" style="background:linear-gradient(135deg, ${css(T.accent, 0.28)}, ${css(T.surface, ui.feedDetailOpacity / 100)} 70%);border:1px solid ${css(T.accent, 0.5)};border-radius:${T.cardRadius}px;padding:${12*k}px ${14*k}px">
+    <div style="flex:1;min-width:0"><div style="color:${css(T.accent)};font-size:${11*k}px;font-weight:600;letter-spacing:.04em">Analys</div>
+    <div style="font-size:${16*k}px;font-weight:700;margin:2px 0 8px">${esc(A.summary)}</div>
+    <div class="pv-an-bar">${A.parts.map(p => `<i style="flex:${p[1]};background:${p[2]}"></i>`).join('')}</div>
+    <div class="pv-an-leg" style="font-size:${10*k}px">${A.parts.map(p => `<span><b style="background:${p[2]}"></b>${esc(p[0])} ${esc(p[3] || Math.round(p[1] / tot * 100) + ' %')}</span>`).join('')}</div>
+    <ul class="pv-an-pts" style="font-size:${11.5*k}px">${A.points.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="pv-feed-detail" style="font-size:${11*k}px">${rows(A.rows)}</div>
+    ${rest.length ? `<div class="pv-an-more" style="font-size:${10*k}px">MER DATA</div><div class="pv-feed-grid" style="grid-template-columns:repeat(2, minmax(0, 1fr))">${rest.map(card).join('')}</div>` : ''}</div></div>`;
+}
+function fillFeed(list){
+  const ui = PV.m.ui, k = (ui.feedTextSize || 85) / 100 * T.ts;
+  list.innerHTML = feedWidgetsHtml(k);
   const feed = list.parentElement, old = feed && feed.querySelector('.pv-feed-ov'); if (old) old.remove();
-  let ovCard = '';
-  if (ui.feedExpand && PV.anOpenK) { const g = groups.find(x => x.key === PV.anOpenK); if (g && g.cards[0] && g.cards[0].analysis) ovCard = card(Object.assign({}, g.cards[0], { rest: g.cards.slice(1) }), g.key, 0, true); else PV.anOpenK = null; }
-  else if (ui.feedExpand && PV.feedOpen) { const [gk, ix] = PV.feedOpen.split(':'), g = groups.find(x => x.key === gk); if (g && g.cards[+ix]) ovCard = card(g.cards[+ix], gk, +ix, true); else PV.feedOpen = null; }
-  if (ovCard && feed) {
-    const ov = E('div', 'pv-feed-ov', `background:rgba(0,0,0,${0.45 + 0.25 * ui.feedDetailOpacity / 100});backdrop-filter:blur(${ui.feedDetailBlur}px);-webkit-backdrop-filter:blur(${ui.feedDetailBlur}px)`);
-    ov.innerHTML = `<div class="pv-feed-ov-in pv-scroll">${ovCard}</div>`; feed.appendChild(ov);
-    ov.firstChild.animate([{ opacity:0, transform:'scale(.94)' }, { opacity:1, transform:'scale(1)' }], { duration: transMs(220) / T.speed, easing:'cubic-bezier(.2,0,0,1)' });
-  }
+  if (!PV.anOpenK || !feed) return;
+  const g = energySections().find(x => x.key === PV.anOpenK), an = g && g.cards.find(c => c.analysis);
+  if (!an) { PV.anOpenK = null; return; }
+  const ov = E('div', 'pv-feed-ov', `background:rgba(0,0,0,${0.45 + 0.25 * ui.feedDetailOpacity / 100})`);
+  ov.innerHTML = `<div class="pv-feed-ov-in pv-scroll">${feedDetailHtml(g.key, an.analysis, g.cards.filter(c => c !== an), k)}</div>`; feed.appendChild(ov);
+  ov.firstChild.animate([{ opacity:0, transform:'scale(.94)' }, { opacity:1, transform:'scale(1)' }], { duration: transMs(220) / T.speed, easing:'cubic-bezier(.2,0,0,1)' });
 }
 function setFeed(f){
   PV.feed = f < 0.002 ? 0 : f > 0.998 ? 1 : f;
@@ -2218,23 +2143,15 @@ function renderPanel(){
       ${ui.feedOn ? `<label><button class="pill" onclick="pvFeed()">Visa flödet</button></label><label>${chk('feedGradient', 'Toning som gradient', ui.feedGradient)}</label>${rng('feedDim', ui.feedGradient ? 'Toning vänster' : 'Svart toning', ui.feedDim, 0, 100, ' %')}${ui.feedGradient ? rng('feedDimRight', 'Toning höger', ui.feedDimRight, 0, 100, ' %') + rng('feedGradientWidth', 'Gradientens bredd', ui.feedGradientWidth, 20, 100, ' %') : ''}` : ''}
       <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>
       ${ui.feedOn ? `<div class="full pv-sub">Utseende i flödet</div>
-      <label><span class="lbl">Kolumner</span>${sel('feedColumns', [[1,'1'],[2,'2'],[3,'3']], ui.feedColumns)}</label>
       ${rng('feedTextSize', 'Textstorlek', ui.feedTextSize, 60, 130, ' %')}
       <label><span class="lbl">Ikoner</span>${sel('feedIconStyle', [['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']], ui.feedIconStyle)}</label>
-      <label>${chk('feedExpand', 'Öppna kort vid tryck', ui.feedExpand)}</label>${ui.feedExpand ? rng('feedDetailOpacity', 'Öppnat kort, täckning', ui.feedDetailOpacity, 50, 100, ' %') + rng('feedDetailBlur', 'Sudda flödet bakom', ui.feedDetailBlur, 0, 30, ' dp') : ''}
-      <label>${chk('feedAnalysisOnly', 'Bara analyskorten', ui.feedAnalysisOnly)}</label>
-      <label>${chk('feedCollapsible', 'Hopfällbara grupper', ui.feedCollapsible)}</label>
-      ${ui.feedCollapsible ? `<label class="full"><span class="lbl">Dolda från start</span><span class="row" style="justify-content:flex-start;gap:14px;flex-wrap:wrap">${[['smhi','Vädervarning'],['widgets','Widgetar'],['victron','Victron'],['tibber','Tibber'],['admin','Admin-sidans kort']].map(([k, l]) => { const on = String(ui.feedCollapsed || '').split(',').includes(k); return `<label class="row" style="flex-direction:row;gap:6px"><input type="checkbox" ${on ? 'checked' : ''} onchange="pvFeedCollapsed('${k}', this.checked)"> ${l}</label>`; }).join('')}</span></label>` : ''}
+      ${rng('feedDetailOpacity', 'Öppnat kort, täckning', ui.feedDetailOpacity, 50, 100, ' %')}
       <div class="full pv-sub">SMHI-varningar</div>
-      <label>${chk('smhiOn', 'Visa vädervarningar', ui.smhiOn)}</label>
-      ${ui.smhiOn ? `<label>${chk('smhiMessages', 'Ta med meddelanden', ui.smhiMessages)}</label>${rng('smhiInterval', 'Hämta var', ui.smhiInterval, 5, 120, ' min')}
-      <label class="full"><span class="lbl">Exempel i previewn</span><span class="row" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">${[['', 'Ingen'], ['gul','Gul'], ['orange','Orange'], ['rod','Röd']].concat(ui.smhiMessages ? [['meddelande','Meddelande']] : []).map(([v, l]) => `<button class="pill ${((PV.smhiDemo && PV.smhiDemo.level) || '') === v ? 'accent' : ''}" onclick="pvSmhi('${v}')">${l}</button>`).join('')}</span></label>` : ''}
-      <p class="pv-note full">Kortet visas bara när SMHI har en aktiv varning som täcker väderorten.</p>
+      <label>${chk('smhiMessages', 'Ta med meddelanden', ui.smhiMessages)}</label>${rng('smhiInterval', 'Hämta var', ui.smhiInterval, 5, 120, ' min')}
+      <p class="pv-note full">Varningarna visas i widgeten Dagen och i Elråd.</p>
       <div class="full pv-sub">Widgetar i flödet</div>
-      <label>${chk('feedWidgetsOn', 'Widgetar i flödet', ui.feedWidgetsOn)}</label>${ui.feedWidgetsOn ? `<label>${chk('feedWidgetsFirst', 'Widgetar före korten', ui.feedWidgetsFirst)}</label>` : ''}<label>${chk('feedVrmGroup', 'Visa Victron-gruppen', ui.feedVrmGroup)}</label><label>${chk('feedTibberGroup', 'Visa Tibber-gruppen', ui.feedTibberGroup)}</label>${ui.feedWidgetsOn ? `<label>${chk('feedWidgetHandle', 'Handtag för att ändra höjd', ui.feedWidgetHandle)}</label>${rng('feedWidgetStep', 'Steg för höjden', ui.feedWidgetStep, 5, 60, ' dp')}` : ''}
+      ${rng('feedWidgetStep', 'Steg för höjden', ui.feedWidgetStep, 5, 60, ' dp')}
       <p class="pv-note full">Vilka widgetar som ligger i flödet väljs på telefonen (Redigera, + Lägg till widget) och synkas inte. Previewn visar ett exempel.</p>
-      <div class="full pv-sub">Ordning</div>
-      <label class="full">${chk('vrmFirst', 'Victron och Tibber före admin-sidans kort', ui.vrmFirst)}</label>
       <div class="full pv-sub">Victron VRM (solceller)</div>
       <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>${ui.vrmOn ? `<label>${chk('vrmAnalysis', 'Analys överst', ui.vrmAnalysis)}</label>` : ''}
       ${ui.vrmOn ? `${rng('vrmInterval', 'Hämta var', ui.vrmInterval, 1, 60, ' min')}<label>${chk('vrmSolar', 'Solel nu', ui.vrmSolar)}</label><label>${chk('vrmBattery', 'Batteri', ui.vrmBattery)}</label><label>${chk('vrmLoad', 'Förbrukning', ui.vrmLoad)}</label><label>${chk('vrmYield', 'Producerat idag', ui.vrmYield)}</label><label>${chk('vrmGrid', 'Från nätet', ui.vrmGrid)}</label>` : ''}
@@ -2400,7 +2317,7 @@ window.pvTry = (k, v, live) => {
   if (k === 'eltTomorrowDemo') { PV.eltTomorrow = !!v; renderAll(); renderPanel(); return; }
   PV.shownOnly.delete(k);   // ändrar man själv värdet efter ett temabyte skickas det
   if (k === 'accent' && v === null) v = null;
-  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'feedColumns', 'elTipHours', 'elTextBelow', 'elTextRareDays', 'elTextCheapPct', 'elTextSize', 'elTextWindMs', 'elTextMaxTips', 'elTextSunHours', 'elTextSunMinTemp', 'elTextCalMin', 'elTextAuroraKp'].includes(k)) v = Number(v);
+  else if (['textScale', 'iconScale', 'animationSpeed', 'recentCount', 'elTipHours', 'elTextBelow', 'elTextRareDays', 'elTextCheapPct', 'elTextSize', 'elTextWindMs', 'elTextMaxTips', 'elTextSunHours', 'elTextSunMinTemp', 'elTextCalMin', 'elTextAuroraKp'].includes(k)) v = Number(v);
   if (v === PV.m.baseUi[k]) { delete PV.tryUi[k]; } else PV.tryUi[k] = v;
   PV.m.ui = Object.assign({}, PV.m.baseUi, PV.tryUi);
   renderAll();
