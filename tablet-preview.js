@@ -34,7 +34,7 @@ const BG_BILD = {
   flode: 'radial-gradient(circle at 35% 52%,rgba(44,110,155,.5),transparent 45%),linear-gradient(180deg,#060A14,#122A40 65%,#0A1420)',
   landskap: 'linear-gradient(180deg,transparent 55%,rgba(0,0,0,.75)),linear-gradient(90deg,#2FC488,#E8B93E 35%,#2FC488 52%,#E5483C 75%,#2FC488)',
 };
-const STD = { plattStil: 'sidomeny', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattKortGlod: false, plattKnappGlod: true, plattGlodStyrka: 100,
+const STD = { plattStil: 'vaggpanel', plattSidor: '', plattStart: '', plattKol: 0, plattRader: 3, plattMorker: 90, plattRam: true, plattRundning: 18, plattKortGlod: false, plattKnappGlod: true, plattGlodStyrka: 100,
   plattMusik: true, plattKlocka: true, plattDoljStatus: true, plattBakgrund: 'dynamisk', plattBgFart: 3 };
 
 let SEK = null, timer = null, start = Date.now();
