@@ -465,7 +465,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-26.2';
+const PAGE_VERSION = '2026-12-27.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -686,7 +686,7 @@ function renderVersion(){
 async function checkNewer(){
   if (!KEY || document.hidden || $('app').classList.contains('hidden')) return;
   try {
-    const html = await (await fetch(location.pathname + '?nocache=' + Date.now(), { cache:'no-store' })).text();
+    const html = await (await fetch(location.pathname + '?nocache=1', { cache:'no-cache' })).text();
     const m = /const PAGE_VERSION = '([^']+)'/.exec(html);
     if (m && m[1] !== PAGE_VERSION) { NEWER = 'page'; return renderVersion(); }
   } catch (_) {}
@@ -1437,7 +1437,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 </script>
 <script src="mobile.js?v=2026-12-26.3"></script>
 <script src="preview.js?v=2026-12-26.2"></script>
-<script src="tablet-preview.js?v=2026-12-26.3"></script>
+<script src="tablet-preview.js?v=2026-12-27.1"></script>
 <script src="installningskatalog.js?v=2026-12-26.7"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>
 </body>
