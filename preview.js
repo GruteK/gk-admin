@@ -186,7 +186,6 @@ function buildModel(){
     vrmOn: W_('vrmOn') ?? true, vrmSolar: W_('vrmSolar') ?? true, vrmBattery: W_('vrmBattery') ?? true, vrmLoad: W_('vrmLoad') ?? true, vrmYield: W_('vrmYield') ?? true, vrmGrid: W_('vrmGrid') ?? true,
     feedTextSize: W_('feedTextSize') ?? 85, feedIconStyle: (W_('feedIconStyle') || 'linje').toLowerCase(),
     smhiMessages: W_('smhiMessages') ?? false, smhiInterval: W_('smhiInterval') ?? 15, feedWidgetStep: W_('feedWidgetStep') ?? 20, feedDetailOpacity: W_('feedDetailOpacity') ?? 96,
-    vrmAnalysis: W_('vrmAnalysis') ?? true, tibberAnalysis: W_('tibberAnalysis') ?? true,
     vrmInterval: W_('vrmInterval') ?? 5,
     tibberOn: W_('tibberOn') ?? true, tibberQuarter: W_('tibberQuarter') ?? true, tibberPrice: W_('tibberPrice') ?? true, tibberCheap: W_('tibberCheap') ?? true, tibberUsage: W_('tibberUsage') ?? true, tibberMonth: W_('tibberMonth') ?? true, tibberInterval: W_('tibberInterval') ?? 15,
     solarAnim: W_('solarAnim') ?? true, solarShowMax: W_('solarShowMax') ?? true, solarShowGrid: W_('solarShowGrid') ?? true, solarShowUsage: W_('solarShowUsage') ?? true, tibberAnim: W_('tibberAnim') ?? true,
@@ -1695,7 +1694,7 @@ function energySections(){
   const ui = PV.m.ui, E_ = ENERGY, out = [];
   if (ui.vrmOn) {
     const c = [];
-    if (ui.vrmAnalysis) c.push({ analysis:vrmAnalysisData() });
+    c.push({ analysis:vrmAnalysisData() });
     if (ui.vrmSolar) c.push({ icon:'sun', title:'Solel nu', value:nf(E_.solarW / 1000, 1) + ' kW', subtitle:'max idag ' + nf(E_.maxW) + ' W' });
     if (ui.vrmBattery) c.push({ icon:'battery', title:'Batteri', value:E_.battery + ' %', subtitle:'laddar' });
     if (ui.vrmLoad) c.push({ icon:'home', title:'Förbrukning nu', value:nf(E_.loadW / 1000, 2) + ' kW' });
@@ -1705,7 +1704,7 @@ function energySections(){
   }
   if (ui.tibberOn) {
     const c = [];
-    if (ui.tibberAnalysis) c.push({ analysis:tibberAnalysisData() });
+    c.push({ analysis:tibberAnalysisData() });
     if (ui.tibberPrice) c.push({ icon:'bolt', title:'Elpris nu', value:E_.priceOre + ' öre/kWh', subtitle:ui.tibberQuarter ? 'kvartspris' : 'timpris' });
     if (ui.tibberCheap) c.push({ icon:'clock', title:'Billigast idag', value:E_.cheap, subtitle:E_.cheapOre + ' öre/kWh' });
     if (ui.tibberUsage) c.push({ icon:'home', title:'Förbrukat idag', value:nf(E_.usedKwh, 1) + ' kWh', subtitle:nf(E_.krToday, 2) + ' kr' });
@@ -1725,10 +1724,8 @@ const FEED_LINE = {
   bulb:'<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>' };
-const FEED_EMOJI = { sun:'☀️', battery:'🔋', home:'🏠', chart:'📊', bolt:'⚡', bulb:'💡', clock:'🕒', calendar:'📅' };
 function feedIcon(key, size){
-  const st = PV.m.ui.feedIconStyle; if (st === 'av' || !key) return '';
-  if (st === 'emoji' || !FEED_LINE[key]) return `<div class="ic" style="font-size:${size}px;width:${size * 1.4}px">${esc(FEED_EMOJI[key] || key)}</div>`;
+  if (PV.m.ui.feedIconStyle === 'av') return '';
   return `<div class="ic" style="width:${size * 1.4}px"><svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${FEED_LINE[key]}</svg></div>`;
 }
 function renderFeed(){
@@ -2144,7 +2141,7 @@ function renderPanel(){
       <p class="pv-note full">Svep åt höger på första sidan för att dra ut panelen.</p>
       ${ui.feedOn ? `<div class="full pv-sub">Utseende i flödet</div>
       ${rng('feedTextSize', 'Textstorlek', ui.feedTextSize, 60, 130, ' %')}
-      <label><span class="lbl">Ikoner</span>${sel('feedIconStyle', [['linje','Tunna linjer'],['emoji','Emoji'],['av','Inga']], ui.feedIconStyle)}</label>
+      <label><span class="lbl">Ikoner</span>${sel('feedIconStyle', [['linje','Tunna linjer'],['av','Inga']], ui.feedIconStyle)}</label>
       ${rng('feedDetailOpacity', 'Öppnat kort, täckning', ui.feedDetailOpacity, 50, 100, ' %')}
       <div class="full pv-sub">SMHI-varningar</div>
       <label>${chk('smhiMessages', 'Ta med meddelanden', ui.smhiMessages)}</label>${rng('smhiInterval', 'Hämta var', ui.smhiInterval, 5, 120, ' min')}
@@ -2153,10 +2150,10 @@ function renderPanel(){
       ${rng('feedWidgetStep', 'Steg för höjden', ui.feedWidgetStep, 5, 60, ' dp')}
       <p class="pv-note full">Vilka widgetar som ligger i flödet väljs på telefonen (Redigera, + Lägg till widget) och synkas inte. Previewn visar ett exempel.</p>
       <div class="full pv-sub">Victron VRM (solceller)</div>
-      <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>${ui.vrmOn ? `<label>${chk('vrmAnalysis', 'Analys överst', ui.vrmAnalysis)}</label>` : ''}
+      <label>${chk('vrmOn', 'Victron VRM', ui.vrmOn)}</label>
       ${ui.vrmOn ? `${rng('vrmInterval', 'Hämta var', ui.vrmInterval, 1, 60, ' min')}<label>${chk('vrmSolar', 'Solel nu', ui.vrmSolar)}</label><label>${chk('vrmBattery', 'Batteri', ui.vrmBattery)}</label><label>${chk('vrmLoad', 'Förbrukning', ui.vrmLoad)}</label><label>${chk('vrmYield', 'Producerat idag', ui.vrmYield)}</label><label>${chk('vrmGrid', 'Från nätet', ui.vrmGrid)}</label>` : ''}
       <div class="full pv-sub">Tibber (el hemma)</div>
-      <label>${chk('tibberOn', 'Tibber', ui.tibberOn)}</label>${ui.tibberOn ? `<label>${chk('tibberAnalysis', 'Analys överst', ui.tibberAnalysis)}</label>` : ''}
+      <label>${chk('tibberOn', 'Tibber', ui.tibberOn)}</label>
       ${ui.tibberOn ? `${rng('tibberInterval', 'Hämta var', ui.tibberInterval, 5, 60, ' min')}<label>${chk('tibberQuarter', 'Kvartspriser (av = timpriser)', ui.tibberQuarter)}</label><label>${chk('tibberPrice', 'Pris nu', ui.tibberPrice)}</label><label>${chk('tibberCheap', 'Billigaste tiden', ui.tibberCheap)}</label><label>${chk('tibberUsage', 'Förbrukning idag', ui.tibberUsage)}</label><label>${chk('tibberMonth', 'Denna månad', ui.tibberMonth)}</label>` : ''}
       <p class="pv-note full">Siffrorna här är påhittade. Tokens och installationens id läggs in under Utseende → Mitt Flöde med en telefon vald, och de sparas bara på den telefonen.</p>` : ''}`],
     ['lada', 'Låda', `
