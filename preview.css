@@ -60,9 +60,6 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 .pv-widget { position:absolute; display:flex; flex-direction:column; justify-content:center; padding:10px 14px; overflow:hidden; }
 .pv-widget .t { font-weight:600; }
 .pv-widget .s { opacity:.7; }
-
-.pv-dots { position:absolute; left:0; right:0; display:flex; justify-content:center; align-items:center; gap:8px; height:20px; }
-.pv-dots i { display:block; border-radius:50%; }
 .pv-dock { position:absolute; left:12px; right:12px; display:flex; justify-content:space-evenly; align-items:center; }
 
 .pv-dim { position:absolute; inset:0; background:#000; pointer-events:none; }
@@ -102,8 +99,6 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 
 .pv-folder { position:absolute; left:24px; right:24px; padding:16px; }
 .pv-folder .ttl { font-weight:600; padding:0 0 12px 4px; }
-.pv-frow { display:flex; }
-.pv-frow + .pv-frow { margin-top:12px; }
 
 .pv-ov { position:absolute; inset:0; background:rgba(0,0,0,.6); display:flex; flex-direction:column; align-items:center; padding-top:28px; padding-bottom:24px; }
 .pv-ov .h1 { margin-top:32px; font-weight:600; }
@@ -128,9 +123,6 @@ button.pv-buildbtn:hover { background:#4fe07f; border-color:#4fe07f; }
 .pv-stage.compact::after { content:"Visar osparade ändringar. Tryck Spara för att skicka till telefonen."; font-size:12px; color:var(--muted); text-align:center; }
 @media (max-width:980px){ .pv-wrap.live { grid-template-columns:1fr; } .pv-slot > .pv-stage { position:static; } }
 
-.mobtabs { margin:0 0 16px; }
-.mobtabs button { padding:9px 18px; font-size:11px; }
-
 /* Tätare inställningssida (Niklas: mindre text, kompaktare kort) */
 section:is([data-view="mobil"],[data-view="platta"]), .pv-panel { font-size:12.5px; }
 section:is([data-view="mobil"],[data-view="platta"]) h1 { font-size:18px; margin-bottom:10px; }
@@ -148,7 +140,6 @@ section:is([data-view="mobil"],[data-view="platta"]) .slider output, .pv-panel .
 section:is([data-view="mobil"],[data-view="platta"]) .muted { font-size:11.5px; }
 section:is([data-view="mobil"],[data-view="platta"]) .scopebar { margin:-4px 0 10px; }
 section:is([data-view="mobil"],[data-view="platta"]) .seg button { padding:5px 10px; }
-.mobtabs button { padding:7px 14px; }
 
 /* Bred skärm: telefonen längst till vänster, korten i flera kolumner bredvid (Niklas) */
 main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-view="mobil"],[data-view="platta"]):not(.hidden)) { max-width:2100px; }
@@ -171,7 +162,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 .pv-set-ar { flex:none; color:#C8C8CC; padding:0 4px; }
 .pv-set-row:hover { background:rgba(255,255,255,.04); }
 .pv-set-note { margin:14px 6px 0; line-height:1.4; }
-.pv-swdot { position:absolute; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; }
 .pv-mscroll { max-height:200px; overflow-y:auto; scrollbar-width:thin; }
 .pv-icw { position:relative; flex:none; }
 .pv-ndot { position:absolute; top:-2px; right:-2px; border-radius:50%; box-sizing:border-box; z-index:3; }
@@ -209,7 +199,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 
 /* App 0.9.47 Mitt Flöde */
 .pv-feed { position:absolute; inset:0; z-index:8; display:none; flex-direction:column; padding:44px 14px 0; box-sizing:border-box; color:#fff; will-change:transform; }
-.pv-feed-h { font-weight:600; margin:6px 4px 14px; }
 .pv-feed-list.pv-scroll { position:relative; inset:auto; flex:1; min-height:0; overflow-y:auto; scrollbar-width:none; display:flex; flex-direction:column; gap:10px; padding-bottom:40px; }
 .pv-feed-list::-webkit-scrollbar { display:none; }
 .pv-feed-card { display:flex; gap:12px; align-items:center; padding:14px 16px; }
@@ -261,11 +250,7 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 .pv-bars i.pulse { animation: pvBar .5s cubic-bezier(.2,0,0,1) both, pvPulse 1.4s ease-in-out .8s infinite; }
 @keyframes pvBar { from { transform: scaleY(0); } }
 @keyframes pvPulse { 50% { filter: brightness(1.6); box-shadow: 0 0 8px currentColor; } }
-.pv-feed-sec { font-weight:600; color:#C8C8CC; padding:10px 4px 6px; margin:4px 0 2px; letter-spacing:.02em; }
 /* App 0.9.62: flödets grupper och rutnät */
-.pv-feed-sec { display:flex; justify-content:space-between; align-items:center; user-select:none; }
-.pv-feed-arrow { opacity:.7; font-weight:400; }
-.pv-feed-arrow small { font-size:.8em; margin-right:4px; }
 .pv-feed-grid { display:grid; gap:8px; }
 .pv-feed-grid .pv-feed-card.full { grid-column:1 / -1; }
 .pv-feed-grid .pv-feed-card { min-width:0; }
@@ -280,8 +265,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 .pv-an-leg b { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:middle; }
 .pv-an-pts { margin:6px 0 0; padding-left:16px; display:flex; flex-direction:column; gap:3px; color:#DADADF; }
 /* App 0.9.64: bara analyskorten */
-.pv-analysis[data-fan] { cursor:pointer; }
-.pv-an-hint { margin-top:8px; opacity:.6; }
 .pv-an-more { margin:10px 0 6px; letter-spacing:.08em; font-weight:600; color:#C8C8CC; }
 /* App 0.9.64: öppnat kort över flödet */
 .pv-feed-ov { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; justify-content:center; }
@@ -333,10 +316,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 /* App 0.9.70: widgetar i flödet, halv/hel bredd, handtag */
 .pv-fw-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .pv-fw-cell { min-width:0; display:flex; flex-direction:column; gap:6px; }
-.pv-fw-handle { position:absolute; left:0; right:0; bottom:0; height:34px; display:flex; align-items:flex-end; justify-content:center; padding-bottom:7px; box-sizing:border-box; background:linear-gradient(transparent, rgba(0,0,0,.6)); cursor:ns-resize; touch-action:none; }
-.pv-fw-handle i { width:44px; height:6px; border-radius:3px; display:block; }
-.pv-fw-lbl { position:absolute; bottom:16px; right:10px; font-size:11px; font-weight:600; opacity:0; transition:opacity .15s; }
-.pv-fw-handle.drag .pv-fw-lbl { opacity:1; }
 .pv-fw-btns { display:flex; flex-wrap:wrap; gap:4px; }
 .pv-fwb { padding:3px 8px; border-radius:999px; color:#DADADF; cursor:pointer; user-select:none; }
 /* App 0.9.72: Bästa eltider (kind eltips) */
@@ -368,7 +347,6 @@ main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-v
 /* Plattans förhandsvisning (tablet-preview.js) */
 .pv-wrap.live.platt { grid-template-columns:1fr; }
 .pv-wrap.live.platt .pv-slot { position:sticky; top:96px; z-index:2; background:var(--bg); padding-bottom:10px; }
-#pvTablet .tp-bar { margin-bottom:8px; }
 #pvTablet .tp-clip { position:relative; overflow:hidden; border-radius:18px; border:6px solid #000; box-shadow:0 10px 40px rgba(0,0,0,.5); box-sizing:content-box; }
 #pvTablet .tp-skarm { position:absolute; left:0; top:0; width:1280px; height:800px; transform-origin:0 0; overflow:hidden; font-family:Inter,system-ui,sans-serif; color:#fff; }
 .tp-bg { position:absolute; inset:0; background:#05070B; overflow:hidden; }
