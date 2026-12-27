@@ -2,7 +2,7 @@
 // Sidorna: nätet först, så att nya versioner (PAGE_VERSION) alltid hämtas när det går. Cachen används bara offline.
 // Filer med ?v= har samma innehåll så länge adressen är densamma: de visas direkt ur cachen, och hämtas om i bakgrunden när
 // kopian är äldre än tio minuter (om en ändring råkat behålla numret).
-const CACHE = 'gk-admin-v42';
+const CACHE = 'gk-admin-v43';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icons/icon-192.png'])).then(() => self.skipWaiting()));
 });
