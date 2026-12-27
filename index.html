@@ -200,7 +200,7 @@
   .rh-ram iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#0f0f0f; }
   .pv-ptabs .mob-skiljare { align-self:center; margin:0 4px 0 10px; padding-left:12px; border-left:1px solid var(--line); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
 </style>
-<link rel="stylesheet" href="preview.css?v=2026-12-26.1">
+<link rel="stylesheet" href="preview.css?v=2026-12-28.1">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
 <link rel="stylesheet" href="design.css?v=2026-12-25.4">
@@ -467,7 +467,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-27.4';
+const PAGE_VERSION = '2026-12-28.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -725,6 +725,7 @@ function go(v){
   document.querySelectorAll('#nav a[data-grp]').forEach(a => a.classList.toggle('on', !!document.querySelector('.navmenu[data-menu="' + a.dataset.grp + '"] a[data-v="' + v + '"]')));
   closeNavMenu();
   document.querySelectorAll('main section').forEach(s => s.classList.toggle('hidden', s.dataset.view !== v));
+  document.querySelector('main').classList.toggle('bred', ['preview', 'mobil', 'platta'].includes(v));   // preview.css: hela bredden
   window.scrollTo(0, 0);
   if (v === 'utseende') loadThumbs();
   if ((v === 'preview' || v === 'mobil' || v === 'utseende') && window.pvShow) pvShow();

@@ -142,7 +142,7 @@ section:is([data-view="mobil"],[data-view="platta"]) .scopebar { margin:-4px 0 1
 section:is([data-view="mobil"],[data-view="platta"]) .seg button { padding:5px 10px; }
 
 /* Bred skärm: telefonen längst till vänster, korten i flera kolumner bredvid (Niklas) */
-main:has(section[data-view="preview"]:not(.hidden)), main:has(section:is([data-view="mobil"],[data-view="platta"]):not(.hidden)) { max-width:2100px; }
+main.bred.bred { max-width:2100px; }
 .pv-wrap, .pv-wrap.live { grid-template-columns:minmax(300px,380px) minmax(0,1fr); gap:24px; }
 #pvPanel { columns:auto; }
 #pvPanel > * { break-inside:avoid; }
