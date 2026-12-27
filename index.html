@@ -465,7 +465,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-27.3';
+const PAGE_VERSION = '2026-12-27.4';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -953,9 +953,9 @@ function renderTheme(){
 function preview(t){
   const acc = t.accent || (t.themeId === 'grafit' ? '#A9C7D0' : t.themeId === 'jessi' ? '#C9A6FF' : '#5FD0C8');
   const alpha = 1 - t.transparency / 100;
-  const glass = t.themeId === 'grafit' ? `rgba(66,67,70,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
+  const glass = t.themeId === 'grafit' ? `rgba(50,51,54,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
   const w = effWall(); const wid = w && (w.mode === 'fixed' ? w.fileId : (w.schedule || [])[0] && w.schedule[0].fileId);
-  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#5A5C61,#2F3032 45%,#3B3C3F 70%,#1F2022)' : t.themeId === 'jessi' ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
+  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#34363A,#1A1B1D 45%,#26272A 70%,#101112)' : t.themeId === 'jessi' ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
   const cols = t.grid.homeCols, icons = Array.from({ length: cols * 2 }, (_, i) => `<i class="ico" style="background:${i % 3 ? glass : acc}"></i>`).join('');
   return `<div class="preview" style="${bg}">
     ${t.fadeTop ? `<div class="fadeT" style="background:linear-gradient(rgba(0,0,0,${t.fadeTopStrength/100}),transparent)"></div>` : ''}
@@ -1436,7 +1436,7 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 <script src="mobile.js?v=2026-12-26.3"></script>
-<script src="preview.js?v=2026-12-27.3"></script>
+<script src="preview.js?v=2026-12-27.4"></script>
 <script src="tablet-preview.js?v=2026-12-27.1"></script>
 <script src="installningskatalog.js?v=2026-12-27.2"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>
