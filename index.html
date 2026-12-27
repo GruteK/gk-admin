@@ -260,6 +260,7 @@
       <div class="mhead mob-avd">Avdelning</div>
       <a class="mob-avd" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
       <a class="mob-avd" href="https://grutek.github.io/savidden-hub/ekonomi.html">Ekonomi</a>
+      <a class="mob-avd avd-exp hidden" href="https://grutek.github.io/savidden-hub/experiment.html">Experiment</a>
       <a class="mob-avd" href="./ronny.html">Ronnys hub</a>
       <div class="mhead mob-avd">Tema</div>
       <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
@@ -277,6 +278,7 @@
           <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/">Savidden Hub</a>
           <a role="menuitem" class="rv" href="https://grutek.github.io/savidden-hub/ekonomi.html">Ekonomi</a>
           <a role="menuitem" class="rv aktiv" href="./" aria-current="page">GK Launcher</a>
+          <a role="menuitem" class="rv avd-exp hidden" href="https://grutek.github.io/savidden-hub/experiment.html">Experiment</a>
           <a role="menuitem" class="rv" href="./ronny.html">Ronnys hub</a>
       </div>
     </div>
@@ -767,6 +769,8 @@ if (window.fixIcons) fixIcons();
 // Avdelning: samma val och plats som i Savidden Hubs toppmeny.
 (function(){ const k = document.getElementById('avd-knapp'), g = k.parentElement;
   k.addEventListener('click', e => { e.stopPropagation(); closeNavMenu(); const ut = !g.classList.contains('oppen'); g.classList.toggle('oppen', ut); k.setAttribute('aria-expanded', String(ut)); });
+  // Experiment är bara ägarens avdelning. Hubben ligger på samma adress och har sparat vem som är inloggad där; servern nekar andra.
+  try { const jag = localStorage.getItem('hub:agare') === '1'; if (jag) document.querySelectorAll('.avd-exp').forEach(a => a.classList.remove('hidden')); } catch (e) { /* inget lager */ }
   document.addEventListener('click', e => { if (!e.target.closest('.avdgrupp')) { g.classList.remove('oppen'); k.setAttribute('aria-expanded', 'false'); } });
 })();
 if (window.HubKort) HubKort.init('gk-oversikt', document.getElementById('ovRut'));
