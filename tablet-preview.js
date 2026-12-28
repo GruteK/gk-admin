@@ -46,8 +46,9 @@ function varden(){
   const v = {}; Object.keys(STD).forEach(k => { v[k] = t[k] === undefined || t[k] === null ? STD[k] : t[k]; });
   v.farger = [1, 2, 3, 4, 5, 6].map(n => /^#?[0-9a-fA-F]{6}$/.test(t['plattFarg' + n] || '') ? '#' + String(t['plattFarg' + n]).replace('#', '') : STD_FARGER[n - 1]);
   // Tema (Niklas 2026-12-19): ett valt tema ger sina egna färger
-  const TEMAN = { midnatt: STD_FARGER, lila: ['#3B1F6E', '#6D28D9', '#9333EA', '#C026D3', '#4C1D95', '#7E22CE'], jessi: ['#7C3AED', '#A78BFA', '#C561D6', '#E08AC8', '#5B4BD6', '#8E2F9E'], glod: ['#7C2D12', '#B45309', '#9F1239', '#C2410C', '#78350F', '#BE123C'] };
+  const TEMAN = { midnatt: STD_FARGER, lila: ['#3B1F6E', '#6D28D9', '#9333EA', '#C026D3', '#4C1D95', '#7E22CE'], jessi: ['#7C3AED', '#A78BFA', '#C561D6', '#E08AC8', '#5B4BD6', '#8E2F9E'], grafit: ['#4C4E52', '#141516', '#1C1D1F', '#56585D', '#0C0D0E', '#222326'], glod: ['#7C2D12', '#B45309', '#9F1239', '#C2410C', '#78350F', '#BE123C'] };
   if (t.plattTema && TEMAN[t.plattTema]) v.farger = TEMAN[t.plattTema];
+  v.yta = t.plattTema === 'grafit' ? '40,41,43' : '11,14,19'; // kortens grundfärg, som PlattYta i appen
   return v;
 }
 /** Plattan visas på Betatest när en platta (eller Alla plattor) är vald, i stället för telefonen (Niklas 2026-12-20). */
@@ -67,7 +68,7 @@ function packa(kort, cols){
 function kortHtml(typ, v){
   const tal = typ.startsWith('tal:') && TAL[typ.slice(4)];
   const glodF = v.plattKortGlod ? (tal ? tal[1] : W_GLOD[typ]) : null, s = (v.plattGlodStyrka || 100) / 100;
-  const bg = `rgba(11,14,19,${(v.plattMorker ?? 90) / 100})`;
+  const bg = `rgba(${v.yta},${(v.plattMorker ?? 90) / 100})`;
   const ram = `border-radius:${v.plattRundning ?? 18}px;` + (v.plattRam === false && !glodF ? 'border-color:transparent;' : '');
   const glod = glodF ? `background-image:linear-gradient(135deg,${rgba(glodF, Math.min(1, 0.2 * s))},${rgba(glodF, 0.05 * s)} 45%,transparent 75%);border-color:${rgba(glodF, 0.45)};` : '';
   let inner;
@@ -99,7 +100,7 @@ function rita(){
   const cols = v.plattKol >= 2 ? v.plattKol : (ytaW >= 900 ? 4 : 3), rader = Math.max(2, Math.min(5, v.plattRader || 3)), gap = 12;
   const cw = (ytaW - gap * (cols - 1)) / cols, rh = Math.max(120, (ytaH - gap * (rader - 1)) / rader);
   const kort = packa(FORVAL[SEK] || [], cols).map(p => `<div class="tp-pos" style="left:${p.c * (cw + gap)}px;top:${p.r * (rh + gap)}px;width:${cw * p.w + gap * (p.w - 1)}px;height:${rh * p.k[2] + gap * (p.k[2] - 1)}px">${kortHtml(p.k[0], v)}</div>`).join('');
-  const panelBg = `rgba(11,14,19,${Math.max(0.6, (v.plattMorker ?? 90) / 100)})`;
+  const panelBg = `rgba(${v.yta},${Math.max(0.6, (v.plattMorker ?? 90) / 100)})`;
   const klocka = v.plattKlocka ? `<div class="tp-klocka"><b>${new Date().toTimeString().slice(0, 5)}</b><span>${new Date().toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span></div>` : '';
   const musik = v.plattMusik ? (vagg ? `<div class="tp-musik"><i></i><div><b>Brothers in Arms</b><span>Dire Straits</span></div><em>⏮</em><em class="p">⏸</em><em>⏭</em></div>` : `<div class="tp-musik k"><i></i><em class="p">⏸</em></div>`) : '';
   const meny = vagg
