@@ -244,7 +244,7 @@ const GROUPS = [
     { k:'plattDoljStatus', label:'Dölj notifikationsfältet', type:'bool', hint:'svep ner från överkanten för att se det en stund (app b146+)' },
   ]},
   { id:'platta-bg', title:'Tema och bakgrund', ic:'▨', platta:true, items:[
-    { k:'plattTema', label:'Tema', type:'sel', opts:[['midnatt','Midnatt'],['lila','Lila skymning'],['jessi','Jessis tema'],['glod','Glöd'],['egen','Egna färger']], hint:'temat byter bakgrundens färger och accentfärgen' },
+    { k:'plattTema', label:'Tema', type:'sel', opts:[['midnatt','Midnatt'],['lila','Lila skymning'],['jessi','Jessis tema'],['grafit','Grafit'],['glod','Glöd'],['egen','Egna färger']], hint:'temat byter bakgrundens färger och accentfärgen' },
     { k:'plattBakgrund', label:'Bakgrund på plattan', type:'sel', opts:[['dynamisk','Dynamisk (sex färger)'],['grasmark','Gräsmark (med vädret)'],['lilagras','Gräsmark i lila (med vädret)'],['himmel','Himmel efter tid och väder'],['fargfalt','Långsamma färgfält'],['elpris','Elpris-aura'],['natt','Norrsken och stjärnor'],['metall','Åska och stål (metal)'],['garden','Gården (ljus, väder och lampor)'],['flode','Energiflöde'],['landskap','Elpriset som landskap'],['launcher','Launcherns bakgrund']] },
     { k:'plattBakgrundTryck', label:'Tryck på bakgrunden', type:'bool', hint:'Gården, Energiflöde och Elpriset: tryck mellan korten för att se mer' },
     { k:'plattBgFart', label:'Hur fort färgerna byts', type:'range', min:1, max:10, step:1, unit:'', onlyIf:['plattBakgrund', 'dynamisk'] },
