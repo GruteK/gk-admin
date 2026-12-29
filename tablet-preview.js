@@ -9,7 +9,9 @@
 'use strict';
 
 const TW = 1280, TH = 800;
-const SEKTIONER = [['hem', 'Hem'], ['lampor', 'Lampor'], ['kameror', 'Kameror'], ['el', 'El'], ['ekonomi', 'Ekonomi'], ['recept', 'Recept']];
+const SEKTIONER = [['hem', 'Hem'], ['lampor', 'Lampor'], ['kameror', 'Kameror'], ['el', 'El'], ['sol', 'Sol'], ['bujjo', 'Bujjo'], ['ekonomi', 'Ekonomi'], ['recept', 'Recept']];
+// Ekonomi och Recept ligger under Övrigt, längst till höger i plattans meny (Niklas 2026-12-29).
+const OVRIGT = ['ekonomi', 'recept'];
 const STD_FARGER = ['#1E3A8A', '#0E7C7B', '#5B3FA8', '#9D3C72', '#B7791F', '#2F6B3A'];
 const TAL = {
   EL_IDAG: ['Gårdens el idag', '#9D8CFF', '18,4', 'kWh'], ELPRIS_NU: ['Elpris nu', '#3CC8B4', '142', 'öre/kWh'],
@@ -27,6 +29,8 @@ const FORVAL = {
   el: [['tal:ELPRIS_NU', 1, 1], ['tal:EL_IDAG', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['tal:SOL_IDAG', 1, 1], ['tibber', 2, 2], ['solar', 1, 2], ['besttime', 1, 2]],
   ekonomi: [['tal:BUDGET_KVAR', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['forecast', 2, 1], ['budget', 4, 2]],
   recept: [['recept', 4, 3]],
+  sol: [['Solceller nu', 2, 1], ['Sol idag', 2, 1], ['Prognos', 2, 1], ['Sparat', 2, 1], ['Dagar', 2, 1], ['Analys', 1, 1], ['Likström', 1, 1]],
+  bujjo: [['Bujjo', 4, 3]],
 };
 /** Enkla toningar i samma färger som appens målade bakgrunder (ui/MaladeScener.kt). */
 const BG_BILD = {
@@ -103,9 +107,13 @@ function rita(){
   const panelBg = `rgba(${v.yta},${Math.max(0.6, (v.plattMorker ?? 90) / 100)})`;
   const klocka = v.plattKlocka ? `<div class="tp-klocka"><b>${new Date().toTimeString().slice(0, 5)}</b><span>${new Date().toLocaleDateString('sv-SE', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span></div>` : '';
   const musik = v.plattMusik ? (vagg ? `<div class="tp-musik"><i></i><div><b>Brothers in Arms</b><span>Dire Straits</span></div><em>⏮</em><em class="p">⏸</em><em>⏭</em></div>` : `<div class="tp-musik k"><i></i><em class="p">⏸</em></div>`) : '';
+  // Förhandsvisningen har ingen lista: tryck på Övrigt växlar mellan sidorna under den.
+  const ovr = synliga.map(([id]) => id).filter(id => OVRIGT.includes(id));
+  const knappar = synliga.filter(([id]) => !ovr.includes(id)).concat(ovr.length ? [[ovr[(ovr.indexOf(SEK) + 1) % ovr.length], 'Övrigt ▾', ovr]] : [])
+    .map(([id, n, grupp]) => `<button class="${id === SEK || (grupp && grupp.includes(SEK)) ? 'on' : ''}" onclick="pvTabletSek('${id}')">${n}</button>`).join('');
   const meny = vagg
-    ? `<div class="tp-top" style="background:${panelBg}">${synliga.map(([id, n]) => `<button class="${id === SEK ? 'on' : ''}" onclick="pvTabletSek('${id}')">${n}</button>`).join('')}${musik}<span style="flex:1"></span>${klocka}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`
-    : `<div class="tp-rail" style="background:${panelBg}">${klocka}${synliga.map(([id, n]) => `<button class="${id === SEK ? 'on' : ''}" onclick="pvTabletSek('${id}')">${n}</button>`).join('')}<span style="flex:1"></span>${musik}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`;
+    ? `<div class="tp-top" style="background:${panelBg}">${knappar}${musik}<span style="flex:1"></span>${klocka}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`
+    : `<div class="tp-rail" style="background:${panelBg}">${klocka}${knappar}<span style="flex:1"></span>${musik}<em>✎</em><em>⋮⋮</em><em>⚙</em></div>`;
   const status = statusH ? `<div class="tp-status"><span>${new Date().toTimeString().slice(0, 5)}</span><span>▾ 48 %</span></div>` : '';
   box.innerHTML = `
     <div class="tp-clip"><div class="tp-skarm" id="tpSkarm">
