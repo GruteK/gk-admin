@@ -216,7 +216,8 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 .tema-skiffer .tema-prov { background:linear-gradient(135deg, #4d6a83, #18212a); }
 .tema-ljus .tema-prov { background:linear-gradient(135deg, #ffffff, #e3e6ea); }
 .tema-dyn .tema-prov { background:conic-gradient(#3CC8B4, #6AA6FF, #B06AFF, #F5B83D, #3CC8B4); }
-.tema-jessi .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
+.tema-jessi2 .tema-prov { box-shadow:0 0 0 1.5px #ffe4f3, 0 0 9px 2px rgb(255 133 219 / .7); }
+:is(.tema-jessi, .tema-jessi2) .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
 .aktiv > .tema-prov { box-shadow:0 0 0 2px var(--card), 0 0 0 3.5px var(--stark); }
 .tema-farger { padding:8px 12px 6px; border-top:1px solid var(--line); margin-top:6px; }
 .tema-farger-rub { display:block; margin-bottom:8px; font:600 10px Inter, sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
