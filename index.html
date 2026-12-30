@@ -203,7 +203,7 @@
 <link rel="stylesheet" href="preview.css?v=2026-12-28.1">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
-<link rel="stylesheet" href="design.css?v=2026-12-30.3">
+<link rel="stylesheet" href="design.css?v=2026-12-30.4">
 <link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
@@ -269,6 +269,7 @@
       <a class="mob-avd mob-tema" data-tema-val="ljus" onclick="window.HubTema && HubTema.valj('ljus')">Ljus</a>
       <a class="mob-avd mob-tema" data-tema-val="dyn" onclick="window.HubTema && HubTema.valj('dyn')">Dynamisk</a>
       <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
+      <a class="mob-avd mob-tema" data-tema-val="jessi2" onclick="window.HubTema && HubTema.valj('jessi2')">Jessis tema+</a>
     </div>
     <span class="grow"></span>
     <!-- Högersidan ser likadan ut som i Savidden Hub och Ekonomi: Avdelning, prickarna och kugghjulet, resten ligger bakom prickarna. -->
@@ -468,7 +469,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-30.6';
+const PAGE_VERSION = '2026-12-30.7';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
