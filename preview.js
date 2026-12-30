@@ -33,6 +33,7 @@ const THEMES = {
     field:'1FE6D4FF', iconRadius:16, tabSelectedFill:'38C9A6FF', tabSelectedBorder:'FFC9A6FF', tabSelectedText:'FFFFFFFF',
     tabBorder:'33DCC4FF', tabRadius:18, text:'FFFFFFFF', textSecondary:'FFD3C5E8', accent:'FFC9A6FF', onAccent:'FF1F0F38', surface:'FF24173A', blur:true, defTr:70 },
 };
+THEMES.jessi2 = { ...THEMES.jessi, name:'Jessis tema+' };
 const css = (c, mul) => `rgba(${c.r},${c.g},${c.b},${+(Math.max(0, Math.min(1, c.a * (mul == null ? 1 : mul)))).toFixed(3)})`;
 // App 0.9.39 Glasglans: svag vit diagonal reflex + mjukt ljussken som följer lutningen (här musen, --sx/--sy på skärmen).
 function sheenBg(){
@@ -2104,7 +2105,7 @@ function renderPanel(){
   const dockCard = ui.dockStyle !== 'ingen';
   const TABS = [
     ['tema', 'Tema', `
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId === 'skiffer' ? 'on' : ''}" onclick="pvTheme('skiffer')">Skiffer</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId === 'skiffer' ? 'on' : ''}" onclick="pvTheme('skiffer')">Skiffer</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button><button class="${ui.themeId === 'jessi2' ? 'on' : ''}" onclick="pvTheme('jessi2')">Jessis tema+</button></div></label>
       ${rng('transparency', 'Genomskinlighet på kort', ui.transparency, 0, 100, ' %')}
       <label class="full"><span class="lbl">Accentfärg</span>${swatches('accent', PV_ACCENTS, ui.accent, 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)', '#5FD0C8')}</label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
