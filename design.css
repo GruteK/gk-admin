@@ -3,9 +3,13 @@
 :root { --bg:#171717; --card:#0f0f0f; --card2:#141414; --line:#2b2b2b; --text:#e8e8e8; --stark:var(--stark); --ink:255 255 255; --falt:#0a0a0a;
   --meny:#0f0f0f; --meny-kant:#2b2b2b; --yta:#1b1b1b; --dov:#9b9b9b; --meny-text:#8a8a8a; --muted:#9b9b9b; --dim:#6b6b6b; --gron:#39ff88;
   --skugga:0 18px 44px rgba(0,0,0,.75), 0 6px 14px rgba(0,0,0,.55); }
-html { background:
+/* Temats ljusfläckar ligger i ett eget element som följer med sidan, och bara färgtoningen under dem står stilla. Med båda sorterna i samma
+   bakgrund ritades hela sidan om för varje steg man rullade (mätt 2026-12-30: 5 mot 20–60 bilder i sekunden). Nytt tema: linear-gradient … fixed på html, fläckarna i html::before. */
+html::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; background:
   radial-gradient(900px 500px at 15% -10%, rgb(var(--ink) / .04), transparent 60%),
-  radial-gradient(700px 500px at 100% 10%, rgb(var(--ink) / .025), transparent 60%),
+  radial-gradient(700px 500px at 100% 10%, rgb(var(--ink) / .025), transparent 60%); }
+html:is([data-tema="skiffer"], [data-tema="grafit"])::before { content:none; }
+html { position:relative; background:
   linear-gradient(170deg, #232323 0%, #1b1b1b 30%, #141414 64%, #0a0a0a 100%) fixed; }
 body { font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 svg.li { width:16px; height:16px; display:block; }
@@ -147,8 +151,9 @@ html[data-tema="ljus"] {
   --stark:#0d0f12; --ink:0 0 0; --meny-text:#6b7480; --falt:#ffffff; --rubrik:#3b424b; --gron:#12884a; --acc:#b8561a; --ok:#1f8a4c; --bad:#b8453b;
   --skugga:0 10px 28px rgba(31,41,55,.10), 0 2px 6px rgba(31,41,55,.06);
   color-scheme:light;
-  background:radial-gradient(ellipse 55% 38% at 18% 6%, rgba(106,166,255,.10), transparent 72%), radial-gradient(ellipse 48% 32% at 84% 30%, rgba(60,200,180,.08), transparent 70%), linear-gradient(170deg, #f7f8fa 0%, #eef0f3 55%, #e6e9ee 100%) fixed;
+  background:linear-gradient(170deg, #f7f8fa 0%, #eef0f3 55%, #e6e9ee 100%) fixed;
 }
+html[data-tema="ljus"]::before { background:radial-gradient(ellipse 55% 38% at 18% 6%, rgba(106,166,255,.10), transparent 72%), radial-gradient(ellipse 48% 32% at 84% 30%, rgba(60,200,180,.08), transparent 70%); }
 html[data-tema="ljus"] .logga .logo { text-shadow:0 2px 6px rgba(31,41,55,.18); }
 html[data-tema="ljus"] :is(.rull, .navmenu) { box-shadow:0 10px 30px rgba(31,41,55,.16); }
 html[data-tema="ljus"] .toast { background:#1d2126; color:#fff; }
@@ -173,34 +178,37 @@ html[data-tema="skiffer"] {
 }
 html[data-tema="skiffer"] .topwrap { --card:#141d26; --line:#2e3d4b; }
 
-@property --dA { syntax:"<color>"; inherits:true; initial-value:#3CC8B4; }
-@property --dB { syntax:"<color>"; inherits:true; initial-value:#6AA6FF; }
-@property --dC { syntax:"<color>"; inherits:true; initial-value:#B06AFF; }
+/* Ärvs inte och går i tio små steg i sekunden, som i hubben: annars räknas hela sidan om i varje bildruta medan färgerna tonar. Prickens färger i temaknappen kommer från tema.js. */
+@property --dA { syntax:"<color>"; inherits:false; initial-value:#3CC8B4; }
+@property --dB { syntax:"<color>"; inherits:false; initial-value:#6AA6FF; }
+@property --dC { syntax:"<color>"; inherits:false; initial-value:#B06AFF; }
 html:is([data-tema="dyn"], [data-tema="jessi"]) {
   --card:rgba(14,14,18,.62); --card2:rgba(26,26,32,.55); --line:rgb(255 255 255 / .09);
   --meny:rgba(14,14,18,.62); --yta:rgba(26,26,32,.55); --yta2:rgba(40,40,48,.6); --meny-kant:rgb(255 255 255 / .09); --kant:rgb(255 255 255 / .08);
-  background:
+  background: linear-gradient(165deg, color-mix(in oklab, var(--dA) 16%, #0b0b0f), #09090c 55%, color-mix(in oklab, var(--dC) 14%, #09090c)) fixed;
+  transition:--dA 7s steps(70), --dB 7s steps(70), --dC 7s steps(70);
+}
+html:is([data-tema="dyn"], [data-tema="jessi"])::before { --dA:inherit; --dB:inherit; --dC:inherit; background:
     radial-gradient(ellipse 70% 55% at 12% 8%, color-mix(in oklab, var(--dA) 46%, transparent), transparent 70%),
     radial-gradient(ellipse 60% 55% at 88% 22%, color-mix(in oklab, var(--dB) 38%, transparent), transparent 72%),
-    radial-gradient(ellipse 75% 60% at 50% 100%, color-mix(in oklab, var(--dC) 34%, transparent), transparent 72%),
-    linear-gradient(165deg, color-mix(in oklab, var(--dA) 16%, #0b0b0f), #09090c 55%, color-mix(in oklab, var(--dC) 14%, #09090c)) fixed;
-  transition:--dA 7s ease-in-out, --dB 7s ease-in-out, --dC 7s ease-in-out;
+    radial-gradient(ellipse 75% 60% at 50% 100%, color-mix(in oklab, var(--dC) 34%, transparent), transparent 72%);
 }
 /* Jessis tema (Niklas 2026-12-25): Dynamisk i lila, samma som i hubben */
 html[data-tema="jessi"] {
   --card:rgba(28,16,46,.64); --card2:rgba(46,29,72,.55); --line:rgb(214 188 255 / .16);
   --meny:rgba(28,16,46,.64); --yta:rgba(46,29,72,.55); --yta2:rgba(64,42,98,.6); --meny-kant:rgb(214 188 255 / .16); --kant:rgb(214 188 255 / .13);
   --text:#f1eaf9; --muted:#b9a8cf; --dim:#9482ad; --dov:#b9a8cf; --ljus:#9482ad; --meny-text:#ab9ac3; --rubrik:#ddcff0; --gron:#c9a6ff; --acc:#c9a6ff;
-  background:
+  background: linear-gradient(165deg, #2a1650, #1c0f36 55%, #24123f) fixed;
+}
+html[data-tema="jessi"]::before { background:
     radial-gradient(ellipse 70% 60% at 12% 8%, color-mix(in oklab, var(--dA) 62%, transparent), transparent 72%),
     radial-gradient(ellipse 62% 60% at 90% 24%, color-mix(in oklab, var(--dB) 52%, transparent), transparent 74%),
-    radial-gradient(ellipse 80% 62% at 50% 102%, color-mix(in oklab, var(--dC) 46%, transparent), transparent 74%),
-    linear-gradient(165deg, #2a1650, #1c0f36 55%, #24123f) fixed;
+    radial-gradient(ellipse 80% 62% at 50% 102%, color-mix(in oklab, var(--dC) 46%, transparent), transparent 74%);
 }
 html:is([data-tema="dyn"], [data-tema="jessi"]) :is(.card, .top, .ball, .kpis, .kort, .navmenu) { -webkit-backdrop-filter:blur(16px) saturate(1.2); backdrop-filter:blur(16px) saturate(1.2); }
 html[data-tema="dyn"] :is(.rull, .navmenu) { background:rgba(14,14,18,.92); }
 html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
-@media (prefers-reduced-motion: reduce) { html:is([data-tema="dyn"], [data-tema="jessi"]) { transition:none; } }
+@media (prefers-reduced-motion: reduce) { html:is([data-tema="dyn"], [data-tema="jessi"]), html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { transition:none; } }
 
 /* Temaväljaren (tema.js lägger den efter Avdelning i menyn), samma regler som hubben */
 .tema-rull { min-width:250px; }
@@ -231,7 +239,7 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 html[data-tema="grafit"] .tema-knapp-prov { background:linear-gradient(135deg, #7a7c81, #4b4c50); }
 html[data-tema="skiffer"] .tema-knapp-prov { background:linear-gradient(135deg, #7d9db5, #35495b); }
 html[data-tema="ljus"] .tema-knapp-prov { background:linear-gradient(135deg, #ffffff, #d5d9de); }
-html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
+html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { transition:--dA 7s steps(70), --dB 7s steps(70), --dC 7s steps(70); background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
 .tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .temagrupp::before { display:none; }
 .navmenu a.mob-tema.aktiv { color:var(--stark); font-weight:800; }
