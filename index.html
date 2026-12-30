@@ -203,7 +203,7 @@
 <link rel="stylesheet" href="preview.css?v=2026-12-28.1">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
-<link rel="stylesheet" href="design.css?v=2026-12-25.4">
+<link rel="stylesheet" href="design.css?v=2026-12-30.1">
 <link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
@@ -270,7 +270,7 @@
       <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
     </div>
     <span class="grow"></span>
-    <!-- Högersidan ser likadan ut som i Savidden Hub och Ekonomi: Avdelning och prickarna, resten ligger bakom prickarna. -->
+    <!-- Högersidan ser likadan ut som i Savidden Hub och Ekonomi: Avdelning, prickarna och kugghjulet, resten ligger bakom prickarna. -->
     <div class="hoger">
     <div class="avdgrupp">
       <button type="button" class="avd" id="avd-knapp" aria-haspopup="true" aria-expanded="false"><span>Avdelning</span><svg class="pil" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -285,10 +285,10 @@
     <div class="dolda" id="dolda">
       <span id="rev" class="ver muted"></span>
       <button class="ibtn hidden" id="vipIkon" onclick="go('enheter')"><span data-icon="phone"></span></button>
-      <button class="ibtn" title="Inställningar" onclick="go('installningar')"><span data-icon="gear"></span></button>
       <button class="ibtn" title="Logga ut" onclick="logout()"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg></button>
     </div>
     <button class="ibtn" id="moreBtn" data-grp="more" title="Fler val" aria-expanded="false"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+    <button class="ibtn kugg" title="Inställningar" onclick="go('installningar')"><span data-icon="gear"></span></button>
     </div>
     </div>
   </div>
@@ -467,7 +467,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-28.1';
+const PAGE_VERSION = '2026-12-30.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
