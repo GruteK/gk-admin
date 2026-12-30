@@ -237,4 +237,4 @@ html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:co
 .navmenu a.mob-tema.aktiv { color:var(--stark); font-weight:800; }
 
 /* Linjen i temats färger som åker runt ett kort i taget (Niklas 2026-12-30). Den sköts av hubbens tema.js och stapel.css, data-ljus-kort på html säger vilka kort. */
-#app .card { position:relative; }
+#app .card:not(.id-list) { position:relative; }   /* .id-list är sticky (installningsdesign.css) */

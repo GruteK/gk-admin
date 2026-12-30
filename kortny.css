@@ -1,0 +1,85 @@
+/* De nya korten i Skiffer och Jessis tema+, samma som i Savidden Hub (web/kortny.css där. Ändras den ena, ändra den andra).
+   REGEL: allt står under html[data-kort]. Hubbens tema.js sätter data-kort bara i de två temana och bara när "Nya kort" är på bland temana.
+   Övriga teman ser ut som förut. Inga eviga rörelser. Färger som betyder något (klar, äldre, fel) ändras inte. */
+@font-face { font-family:"Barlow Condensed"; font-weight:400; font-display:swap; src:url(/savidden-hub/fonts/barlow-condensed-latin-400.woff2) format("woff2"); }
+@font-face { font-family:"Barlow Condensed"; font-weight:500 600; font-display:swap; src:url(/savidden-hub/fonts/barlow-condensed-latin-500.woff2) format("woff2"); }
+.tema-val [hidden] { display:none !important; }   /* valen i temamenyn som inte gäller temat */
+
+html[data-kort] { --ka:160 198 220; --kb:111 138 165; --ky:linear-gradient(170deg, #25313d, #1d2731 60%, #1a232c); --kr:rgb(160 198 220 / .055); --kk:rgb(160 198 220 / .14); --tat:#202b36; --smal:"Barlow Condensed", Inter, sans-serif; }
+html[data-kort][data-tema="jessi"] { --ka:201 166 255; --kb:255 133 219; --ky:linear-gradient(170deg, rgb(62 38 100 / .72), rgb(38 22 64 / .72) 60%, rgb(33 18 56 / .76)); --kr:rgb(201 166 255 / .075); --kk:rgb(201 166 255 / .17); --tat:#231439; }
+html[data-tema="jessi"][data-ny] { --falt:#1a0f2c; }   /* fälten var svarta */
+
+/* Korten */
+html[data-kort] :is(.kort, #app .card, #login .card, #boot .card, .kpis, .id-kat, .rh-ram) { border-color:rgb(var(--ka) / .17); border-radius:20px;
+  background:radial-gradient(ellipse 65% 170px at 16% 0, rgb(var(--ka) / .13), transparent), radial-gradient(ellipse 60% 210px at 88% 100%, rgb(var(--kb) / .13), transparent), var(--ky);
+  box-shadow:0 10px 26px rgb(0 0 0 / .28), inset 0 1px 0 rgb(255 255 255 / .05); }
+/* Listan med Spara ligger kvar överst när man rullar, så den måste vara tät */
+html[data-kort] #app .card.id-list, html[data-kort] .stapel:is([data-typ="kortlek"], [data-typ="karusell"]) .kort { --ky:linear-gradient(170deg, #25313d, #1d2731 60%, #1a232c); -webkit-backdrop-filter:none; backdrop-filter:none; }
+html[data-kort][data-tema="jessi"] #app .card.id-list, html[data-kort][data-tema="jessi"] .stapel:is([data-typ="kortlek"], [data-typ="karusell"]) .kort { --ky:linear-gradient(170deg, #342055, #23143b 60%, #201236); }
+html[data-kort] .stapel:is([data-typ="kortlek"], [data-typ="karusell"]) .kort { background:radial-gradient(ellipse 65% 170px at 16% 0, rgb(var(--ka) / .13), transparent), var(--ky); }
+html[data-kort] .kort:is(.flyttas, .andras) { box-shadow:0 26px 60px rgb(0 0 0 / .6), 0 0 0 1px rgb(var(--ka) / .5); }
+html[data-kort] .stapel > .stapel-scen { border-radius:20px; }
+
+/* Rubriken: kransen av streck runt ikonen och smala bokstäver */
+html[data-kort] .kort-huv { padding-left:16px; }
+html[data-kort] :is(.kort-ik, .card h2 .ic) { position:relative; flex:none; display:grid; place-items:center; width:40px; height:40px; color:rgb(var(--ka)); }
+html[data-kort] :is(.kort-ik, .card h2 .ic)::before { content:""; position:absolute; inset:0; border-radius:50%; background:rgb(var(--ka) / .5);
+  -webkit-mask:repeating-conic-gradient(#000 0 4deg, transparent 4.6deg 9.4deg, #000 10deg), radial-gradient(closest-side, transparent 78%, #000 81%); -webkit-mask-composite:source-in;
+  mask:repeating-conic-gradient(#000 0 4deg, transparent 4.6deg 9.4deg, #000 10deg) intersect, radial-gradient(closest-side, transparent 78%, #000 81%); }
+html[data-kort] :is(.kort-rub, .card h2, .id-dialog h2, .kp-huv b) { font:400 20px/1.15 var(--smal); letter-spacing:.35px; text-transform:none; color:var(--stark); }
+html[data-kort] .card h2:has(.ic) { margin:-6px 0 14px -4px; }
+html[data-kort] .kort-info { color:rgb(var(--ka) / .85); }
+html[data-kort] #app h1 { font:400 24px/1.15 var(--smal); letter-spacing:.35px; text-transform:none; color:var(--stark); }
+/* Rubriker inne i sidan, med en linje som tonar ut */
+html[data-kort] :is(.enh-rubrik, .id-zon h2, .setgrid .mob-sub, .pv-sub) { display:flex; align-items:center; gap:12px; font:400 17px/1.2 var(--smal); letter-spacing:.3px; text-transform:none; color:var(--rubrik); opacity:1; }
+html[data-kort] :is(.setgrid .mob-sub, .pv-sub) { border-top:0; }
+html[data-kort] :is(.enh-rubrik, .id-zon h2, .setgrid .mob-sub, .pv-sub)::after { content:""; flex:1; min-width:12px; height:1px; background:linear-gradient(90deg, rgb(var(--ka) / .5), transparent); }
+html[data-kort] :is(.lbl, .kpi .l, .stat .k, .tbl th, .approw.head > div) { font:500 11.5px Inter, sans-serif; letter-spacing:.1px; text-transform:none; color:rgb(var(--ka) / .9); }
+
+/* Tal */
+html[data-kort] .kpi .n { font:400 32px/1 var(--smal); letter-spacing:0; }
+html[data-kort] .kpi .ic { color:rgb(var(--ka)); }
+html[data-kort] .kpi { border-left:0; background:linear-gradient(transparent, rgb(var(--ka) / .35), transparent) left / 1px 100% no-repeat; }
+html[data-kort] .kpi:first-child { background:none; }
+html[data-kort] .stat .v { font:500 20px/1.2 var(--smal); letter-spacing:.1px; }
+html[data-kort] .stat .v .tag { vertical-align:middle; }
+
+/* Rader och rutor inne i korten */
+html[data-kort] :is(.phone, .stat, .id-grupp) { background:var(--kr); border-color:var(--kk); }
+html[data-kort] :is(.phone, .stat) { border-radius:14px; }
+html[data-kort] :is(.bar, .folder, .logrow, .tbl td, .approw) { border-color:rgb(var(--ka) / .13); }
+/* Stapeln i en rad blir en mätare av streck */
+html[data-kort] .bar .track { height:10px; border-radius:0; background:repeating-linear-gradient(90deg, rgb(var(--ka) / .17) 0 3px, transparent 3px 6px); }
+html[data-kort] .bar .fill { height:100%; border-radius:0; background:linear-gradient(90deg, rgb(0 0 0 / .42), transparent 55%, transparent calc(100% - 16px), rgb(255 255 255 / .75)) rgb(var(--ka));
+  -webkit-mask:repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px); mask:repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 6px); }
+
+/* Knappar */
+html[data-kort] :is(#app, #login, #boot, .id-dialog, .kp) button:is(.pill, .knapp, .primary, .accent) { font:600 12px Inter, sans-serif; letter-spacing:.1px; text-transform:none; border-radius:999px; }
+html[data-kort] :is(#app, #boot, .id-dialog, .kp) button:is(.pill, .knapp):not(.primary, .accent, .on, .pv-buildbtn, .vipbtn.on) { border-color:rgb(var(--ka) / .28); background:rgb(var(--ka) / .09); }
+html[data-kort] :is(#app, #boot, .id-dialog, .kp) button:is(.pill, .knapp):not(.primary, .accent, .on, .pv-buildbtn):hover:not(:disabled) { border-color:rgb(var(--ka) / .7); background:rgb(var(--ka) / .17); }
+html[data-kort] :is(#app, #login, .id-dialog, .kp) button:is(.primary, .accent):not(.pv-buildbtn) { background:rgb(var(--ka)); border-color:rgb(var(--ka)); color:#14202a; box-shadow:0 0 14px rgb(var(--ka) / .35); }
+html[data-kort] :is(#app, #login, .id-dialog, .kp) button:is(.primary, .accent):not(.pv-buildbtn):hover:not(:disabled) { background:#fff; border-color:#fff; }
+html[data-kort] .flytande #verBtn { background:var(--tat); }
+html[data-kort] :is(.seg button.on, .pv-ptabs button.on) { background:rgb(var(--ka) / .22); color:var(--stark); }
+html[data-kort] .id-flikar button.on .dirty { background:rgb(var(--ka)); }
+html[data-kort] .filters button { border-color:rgb(var(--ka) / .2); }
+html[data-kort] :is(input, select, .tbl textarea):focus { border-color:rgb(var(--ka) / .6); }
+html[data-kort] .tag.acc { border-color:rgb(var(--ka) / .4); }
+
+/* Rutorna: samma lysande ram som i hubben. Ytan måste vara tät. Ljuset går ett varv när rutan öppnas, sedan står det still. */
+@property --pop-varv { syntax:"<angle>"; inherits:false; initial-value:0deg; }
+@property --pop-ljus { syntax:"<number>"; inherits:false; initial-value:0; }
+html:is([data-tema="skiffer"], [data-tema="jessi"][data-ny]) body :is(.kp, .id-dialog) { --pop:#202b36; --r1:#a0c6dc; --r2:#a0c6dc; --horn:#fff; border:2px solid transparent;
+  background:linear-gradient(var(--pop), var(--pop)) padding-box,
+    radial-gradient(circle at 0 0, var(--horn) 30px, transparent 50px) border-box, radial-gradient(circle at 100% 0, var(--horn) 30px, transparent 50px) border-box,
+    radial-gradient(circle at 0 100%, var(--horn) 30px, transparent 50px) border-box, radial-gradient(circle at 100% 100%, var(--horn) 30px, transparent 50px) border-box,
+    conic-gradient(from var(--pop-varv), rgb(255 255 255 / var(--pop-ljus)), transparent 11% 39%, rgb(255 255 255 / var(--pop-ljus)) 50%, transparent 61% 89%, rgb(255 255 255 / var(--pop-ljus))) border-box,
+    linear-gradient(135deg, var(--r1), var(--r2)) border-box;
+  box-shadow:0 0 0 4px color-mix(in srgb, var(--r2) 16%, transparent), 0 0 38px color-mix(in srgb, var(--r1) 34%, transparent), 0 30px 80px rgba(0,0,0,.6); }
+html[data-tema="jessi"][data-ny] body :is(.kp, .id-dialog) { --pop:#1e1132; --r1:#a874ff; --r2:#ff8cc6; --horn:#ffe4f3; }
+html[data-tema="jessi"][data-ny] .id-meny { background:#1e1132; }
+@media (prefers-reduced-motion:no-preference) { html:is([data-tema="skiffer"], [data-tema="jessi"][data-ny]) body .kp { animation:kp-upp .28s cubic-bezier(.2,.8,.2,1), pop-ram 7s cubic-bezier(.35,.1,.45,.95) .2s; }
+  html:is([data-tema="skiffer"], [data-tema="jessi"][data-ny]) body .id-dialog[open] { animation:pop-ram 7s cubic-bezier(.35,.1,.45,.95) .2s; } }
+@keyframes pop-ram { 0% { --pop-varv:-30deg; --pop-ljus:0; } 12%, 80% { --pop-ljus:1; } 100% { --pop-varv:330deg; --pop-ljus:0; } }
+
+@media (max-width:720px) { html[data-kort] .kpi .n { font-size:24px; } html[data-kort] :is(.kort-ik, .card h2 .ic) { width:36px; height:36px; } }
