@@ -203,7 +203,7 @@
 <link rel="stylesheet" href="preview.css?v=2026-12-28.1">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
-<link rel="stylesheet" href="design.css?v=2026-12-30.1">
+<link rel="stylesheet" href="design.css?v=2026-12-30.2">
 <link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
 <script src="/savidden-hub/stapel.js"></script>
@@ -265,6 +265,7 @@
       <div class="mhead mob-avd">Tema</div>
       <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
       <a class="mob-avd mob-tema" data-tema-val="grafit" onclick="window.HubTema && HubTema.valj('grafit')">Grafit</a>
+      <a class="mob-avd mob-tema" data-tema-val="skiffer" onclick="window.HubTema && HubTema.valj('skiffer')">Skiffer</a>
       <a class="mob-avd mob-tema" data-tema-val="ljus" onclick="window.HubTema && HubTema.valj('ljus')">Ljus</a>
       <a class="mob-avd mob-tema" data-tema-val="dyn" onclick="window.HubTema && HubTema.valj('dyn')">Dynamisk</a>
       <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
@@ -467,7 +468,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2026-12-30.1';
+const PAGE_VERSION = '2026-12-30.2';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -484,8 +485,8 @@ const TEXT_SCALES = [[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']];
 const ICON_SCALES = [[0.85,'Liten'],[1,'Normal'],[1.15,'Stor']];
 const LEVEL = { crash:['Krasch','bad'], error:['Fel','bad'], warn:['Varning','acc'], info:['Info',''] };
 function themeDefaults(id){
-  return id === 'grafit'
-    ? { themeId:'grafit', accent:null, transparency:25, blurDp:0, fadeTop:false, fadeTopStrength:40, fadeBottom:false, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} }
+  return id === 'grafit' || id === 'skiffer'
+    ? { themeId:id, accent:null, transparency:25, blurDp:0, fadeTop:false, fadeTopStrength:40, fadeBottom:false, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} }
     : { themeId: id === 'jessi' ? 'jessi' : 'glas', accent:null, transparency:70, blurDp:20, fadeTop:true, fadeTopStrength:40, fadeBottom:true, fadeBottomStrength:70, textScale:1, iconScale:1, grid:{drawerCols:4,drawerRows:6,homeCols:4,homeRows:5} };
 }
 
@@ -941,7 +942,7 @@ function renderTheme(){
   const sel = (id, list, v) => `<select onchange="themeSet('${id}', Number(this.value))">${list.map(([x,l]) => `<option value="${x}" ${Math.abs(x-v)<.01?'selected':''}>${l}</option>`).join('')}</select>`;
   const num = (k, v) => `<input type="number" min="2" max="10" value="${v}" style="width:70px" onchange="themeGrid('${k}', Number(this.value))">`;
   $('theme').innerHTML = head + `<div class="themewrap"><div class="setgrid">
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button><button class="${t.themeId==='jessi'?'on':''}" onclick="themePick('jessi')">Jessis tema</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button><button class="${t.themeId==='skiffer'?'on':''}" onclick="themePick('skiffer')">Skiffer</button><button class="${t.themeId==='jessi'?'on':''}" onclick="themePick('jessi')">Jessis tema</button></div></label>
       <label><span class="lbl">Accentfärg</span><div class="swatches">${ACCENTS.map(([c,l]) => `<button class="sw ${t.accent===c?'on':''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="themeSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}
         <input type="color" title="Egen färg" value="${t.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="themeSet('accent', this.value.toUpperCase())"></div></label>
       ${rng('transparency', 'Genomskinlighet', t.transparency, 0, 100, ' %')}
@@ -956,11 +957,11 @@ function renderTheme(){
     </div>${preview(t)}</div>`;
 }
 function preview(t){
-  const acc = t.accent || (t.themeId === 'grafit' ? '#A9C7D0' : t.themeId === 'jessi' ? '#C9A6FF' : '#5FD0C8');
+  const acc = t.accent || (t.themeId === 'grafit' ? '#A9C7D0' : t.themeId === 'skiffer' ? '#A0C6DC' : t.themeId === 'jessi' ? '#C9A6FF' : '#5FD0C8');
   const alpha = 1 - t.transparency / 100;
-  const glass = t.themeId === 'grafit' ? `rgba(50,51,54,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
+  const glass = t.themeId === 'grafit' ? `rgba(50,51,54,${Math.max(alpha, .15)})` : t.themeId === 'skiffer' ? `rgba(39,53,67,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
   const w = effWall(); const wid = w && (w.mode === 'fixed' ? w.fileId : (w.schedule || [])[0] && w.schedule[0].fileId);
-  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#34363A,#1A1B1D 45%,#26272A 70%,#101112)' : t.themeId === 'jessi' ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
+  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#34363A,#1A1B1D 45%,#26272A 70%,#101112)' : t.themeId === 'skiffer' ? 'background:linear-gradient(160deg,#283848,#141D26 45%,#1D2A36 70%,#0C1218)' : t.themeId === 'jessi' ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
   const cols = t.grid.homeCols, icons = Array.from({ length: cols * 2 }, (_, i) => `<i class="ico" style="background:${i % 3 ? glass : acc}"></i>`).join('');
   return `<div class="preview" style="${bg}">
     ${t.fadeTop ? `<div class="fadeT" style="background:linear-gradient(rgba(0,0,0,${t.fadeTopStrength/100}),transparent)"></div>` : ''}
@@ -1440,9 +1441,9 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2026-12-29.1"></script>
-<script src="preview.js?v=2026-12-27.4"></script>
-<script src="tablet-preview.js?v=2026-12-29.1"></script>
+<script src="mobile.js?v=2026-12-30.1"></script>
+<script src="preview.js?v=2026-12-30.1"></script>
+<script src="tablet-preview.js?v=2026-12-30.1"></script>
 <script src="installningskatalog.js?v=2026-12-27.4"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>
 </body>

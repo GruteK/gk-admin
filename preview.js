@@ -24,6 +24,10 @@ const THEMES = {
     card:'BF28292B', cardBorder:'FF404246', cardRadius:16, sheet:'FF1A1B1D', sheetBorder:'FF38393D', sheetRadius:20,
     field:'FF323336', iconRadius:12, tabSelectedFill:'FF323336', tabSelectedBorder:'FF7A7D82', tabSelectedText:'FFF1F2F3',
     tabBorder:'FF38393D', tabRadius:12, text:'FFF1F2F3', textSecondary:'FFB4B7BB', accent:'FFA9C7D0', onAccent:'FF1F2022', surface:'FF222326', blur:false, defTr:25 },
+  skiffer: { name:'Skiffer', bg:'radial-gradient(ellipse 85% 45% at 25% 25%,rgba(58,79,100,.5),transparent),radial-gradient(ellipse 80% 45% at 85% 70%,rgba(66,89,111,.4),transparent),#141D26',
+    card:'BF1F2A35', cardBorder:'FF364757', cardRadius:16, sheet:'FF141D26', sheetBorder:'FF2E3D4B', sheetRadius:20,
+    field:'FF273543', iconRadius:12, tabSelectedFill:'FF273543', tabSelectedBorder:'FF6B8499', tabSelectedText:'FFEFF3F7',
+    tabBorder:'FF2E3D4B', tabRadius:12, text:'FFEFF3F7', textSecondary:'FFADBAC6', accent:'FFA0C6DC', onAccent:'FF14202A', surface:'FF1A242E', blur:false, defTr:25 },
   jessi: { name:'Jessis tema', bg:'radial-gradient(ellipse 80% 45% at 20% 15%,rgba(124,58,237,.75),transparent),radial-gradient(ellipse 75% 45% at 90% 35%,rgba(197,97,214,.6),transparent),radial-gradient(ellipse 90% 45% at 40% 85%,rgba(91,75,214,.6),transparent),#150A2B',
     card:'1AE6D4FF', cardBorder:'47DCC4FF', cardRadius:24, sheet:'991C1033', sheetBorder:'47DCC4FF', sheetRadius:28,
     field:'1FE6D4FF', iconRadius:16, tabSelectedFill:'38C9A6FF', tabSelectedBorder:'FFC9A6FF', tabSelectedText:'FFFFFFFF',
@@ -2100,7 +2104,7 @@ function renderPanel(){
   const dockCard = ui.dockStyle !== 'ingen';
   const TABS = [
     ['tema', 'Tema', `
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId === 'skiffer' ? 'on' : ''}" onclick="pvTheme('skiffer')">Skiffer</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button></div></label>
       ${rng('transparency', 'Genomskinlighet på kort', ui.transparency, 0, 100, ' %')}
       <label class="full"><span class="lbl">Accentfärg</span>${swatches('accent', PV_ACCENTS, ui.accent, 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)', '#5FD0C8')}</label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
