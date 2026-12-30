@@ -163,6 +163,16 @@ html[data-tema="grafit"] {
 }
 html[data-tema="grafit"] .topwrap { --card:#26272a; --line:#44464a; }
 
+/* Skiffer (Niklas 2026-12-30): mörkt gråblått med isblå accent, samma som i hubben och launchern */
+html[data-tema="skiffer"] {
+  --bg:#18212a; --card:#202b36; --card2:#2a3743; --line:#33424f; --muted:#adbac6; --dim:#8b9aa8; --text:#e8edf2;
+  --yta:#2a3743; --yta2:#344351; --kant:#33424f; --dov:#adbac6; --ljus:#8b9aa8; --meny:#202b36; --meny-kant:#33424f;
+  --stark:#fff; --meny-text:#9babb9; --rubrik:#d3dde6; --falt:#151d25; --gron:#a0c6dc; --acc:#a0c6dc;
+  --skugga:0 6px 18px rgba(0,0,0,.35);
+  background:linear-gradient(165deg, #1f2b37, #18212a 45%, #121a22) fixed;
+}
+html[data-tema="skiffer"] .topwrap { --card:#141d26; --line:#2e3d4b; }
+
 @property --dA { syntax:"<color>"; inherits:true; initial-value:#3CC8B4; }
 @property --dB { syntax:"<color>"; inherits:true; initial-value:#6AA6FF; }
 @property --dC { syntax:"<color>"; inherits:true; initial-value:#B06AFF; }
@@ -203,6 +213,7 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 .tema-prov { flex:none; width:22px; height:22px; border-radius:50%; border:1px solid rgb(var(--ink) / .18); }
 .tema-mork .tema-prov { background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
 .tema-grafit .tema-prov { background:linear-gradient(135deg, #5a5c60, #2f3032); }
+.tema-skiffer .tema-prov { background:linear-gradient(135deg, #4d6a83, #18212a); }
 .tema-ljus .tema-prov { background:linear-gradient(135deg, #ffffff, #e3e6ea); }
 .tema-dyn .tema-prov { background:conic-gradient(#3CC8B4, #6AA6FF, #B06AFF, #F5B83D, #3CC8B4); }
 .tema-jessi .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
@@ -217,6 +228,7 @@ html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
 .tema-aterst:hover { color:var(--stark); }
 .tema-knapp-prov { width:12px; height:12px; background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
 html[data-tema="grafit"] .tema-knapp-prov { background:linear-gradient(135deg, #7a7c81, #4b4c50); }
+html[data-tema="skiffer"] .tema-knapp-prov { background:linear-gradient(135deg, #7d9db5, #35495b); }
 html[data-tema="ljus"] .tema-knapp-prov { background:linear-gradient(135deg, #ffffff, #d5d9de); }
 html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
 .tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
