@@ -234,3 +234,6 @@ html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { background:co
 .tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .temagrupp::before { display:none; }
 .navmenu a.mob-tema.aktiv { color:var(--stark); font-weight:800; }
+
+/* Linjen i temats färger som åker runt ett kort i taget (Niklas 2026-12-30). Den sköts av hubbens tema.js och stapel.css, data-ljus-kort på html säger vilka kort. */
+#app .card { position:relative; }
