@@ -58,7 +58,7 @@ const GROUPS = [
     { k:'recentZoneDp', label:'Svepzon ovanför dockan', type:'range', min:40, max:160, step:5, unit:' dp' },
     { k:'recentFlash', label:'Flashig öppning', type:'range', min:0, max:100, step:5, unit:' %', hint:'studs, ljusband och glöd, 0 = lugn' },
     { sub:'Kort bakom dockan' },
-    { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg']] },
+    { k:'dockStyle', label:'Kort bakom dockan', type:'sel', opts:[['ingen','Inget kort'],['webb','Mörkt kort'],['lada','Lådans färg'],['glas','Temats glas']] },
     { k:'dockBlurDp', label:'Oskärpa bakom lådan', type:'range', min:0, max:40, step:2, unit:' dp' },
   ], note:'Med ett kort bakom dockan dras lådan upp ur kortet. Kortet får lådans genomskinlighet (under Låda). Oskärpan här ersätter då lådans. Kräver appversion 0.9.11.' },
   { id:'flode', title:'Mitt Flöde', ic:'✦', items:[
@@ -405,7 +405,7 @@ function field(it, t){
   const phoneOpt = it.core ? '' : `<option value="__" ${has ? '' : 'selected'}>Telefonen bestämmer</option>`;
   const onSel = `mobSet('${it.k}', this.value==='__' ? undefined : ${it.num || it.type === 'num' ? 'Number(this.value)' : it.type === 'bool' ? "this.value==='1'" : 'this.value'})`;
   if (it.onlyIf && (t[it.onlyIf[0]] ?? OPTIONAL_DEFAULTS[it.onlyIf[0]]) !== it.onlyIf[1]) return '';
-  if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen') return `<label><span class="lbl">${esc(lbl)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
+  if (it.lockDock && t.dockStyle && t.dockStyle !== 'ingen' && t.dockStyle !== 'glas') return `<label><span class="lbl">${esc(lbl)}</span><span class="muted">Styrs av ${esc(it.lockDock)} under Docka, eftersom dockan har kort.</span></label>`;
   let ctl;
   switch (it.type) {
     case 'seg': ctl = `<div class="seg">${it.opts.map(([x, l]) => `<button class="${cur === x ? 'on' : ''}" onclick="mobSet('${it.k}', ${arg(x)})">${l}</button>`).join('')}</div>`; break;
