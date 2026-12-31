@@ -9,7 +9,7 @@
 'use strict';
 
 const TW = 1280, TH = 800;
-const SEKTIONER = [['hem', 'Hem'], ['lampor', 'Lampor'], ['kameror', 'Kameror'], ['el', 'El'], ['sol', 'Sol'], ['bujjo', 'Bujjo'], ['ekonomi', 'Ekonomi'], ['recept', 'Recept']];
+const SEKTIONER = [['hem', 'Hem'], ['lampor', 'Lampor'], ['kameror', 'Kameror'], ['el', 'El'], ['sol', 'Sol'], ['musik', 'Musik'], ['bujjo', 'Bujjo'], ['ekonomi', 'Ekonomi'], ['recept', 'Recept']];
 // Ekonomi och Recept ligger under Övrigt, längst till höger i plattans meny (Niklas 2026-12-29).
 const OVRIGT = ['ekonomi', 'recept'];
 const STD_FARGER = ['#1E3A8A', '#0E7C7B', '#5B3FA8', '#9D3C72', '#B7791F', '#2F6B3A'];
@@ -30,6 +30,7 @@ const FORVAL = {
   ekonomi: [['tal:BUDGET_KVAR', 1, 1], ['tal:ELKOSTNAD_MANAD', 1, 1], ['forecast', 2, 1], ['budget', 4, 2]],
   recept: [['recept', 4, 3]],
   sol: [['Solceller nu', 2, 1], ['Sol idag', 2, 1], ['Prognos', 2, 1], ['Sparat', 2, 1], ['Dagar', 2, 1], ['Analys', 1, 1], ['Likström', 1, 1]],
+  musik: [['Musik', 4, 3]],
   bujjo: [['Bujjo', 4, 3]],
 };
 /** Enkla toningar i samma färger som appens målade bakgrunder (ui/MaladeScener.kt). */
