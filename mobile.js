@@ -256,8 +256,8 @@ const GROUPS = [
     { k:'plattFarg6', label:'Färg 6', type:'color', opts:PLATT_FARGER, onlyIf:['plattBakgrund', 'dynamisk'] },
   ]},
   { id:'platta-sidor', title:'Sidor', ic:'☰', platta:true, items:[
-    { k:'plattSidor', label:'Sidor i menyn', type:'csvset', opts:[['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['sol','Sol'],['bujjo','Bujjo'],['ekonomi','Ekonomi (Övrigt)'],['recept','Recept (Övrigt)']], hint:'inga valda = alla' },
-    { k:'plattStart', label:'Börja på', type:'sel', opts:[['','Senast valda sidan'],['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['sol','Sol'],['bujjo','Bujjo'],['ekonomi','Ekonomi (Övrigt)'],['recept','Recept (Övrigt)']] },
+    { k:'plattSidor', label:'Sidor i menyn', type:'csvset', opts:[['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['sol','Sol'],['musik','Musik'],['bujjo','Bujjo'],['ekonomi','Ekonomi (Övrigt)'],['recept','Recept (Övrigt)']], hint:'inga valda = alla' },
+    { k:'plattStart', label:'Börja på', type:'sel', opts:[['','Senast valda sidan'],['hem','Hem'],['lampor','Lampor'],['kameror','Kameror'],['el','El'],['sol','Sol'],['musik','Musik'],['bujjo','Bujjo'],['ekonomi','Ekonomi (Övrigt)'],['recept','Recept (Övrigt)']] },
     { k:'plattTillbaka', label:'Tillbaka till startsidan efter', type:'range', min:0, max:60, step:1, unit:' min', hint:'utan tryck, 0 = aldrig' },
   ]},
   { id:'platta-kort', title:'Kort', ic:'▦', platta:true, items:[
