@@ -53,7 +53,7 @@ const GROUPS = [
   { id:'docka', title:'Docka', ic:'▭', items:[
     { k:'dockSlots', label:'Platser', type:'sel', num:true, opts:[[3,'3'],[4,'4'],[5,'5'],[6,'6'],[7,'7']] },
     { sub:'Mest använda appar' },
-    { k:'recentOn', label:'Mest använda appar', type:'bool', hint:'svep nedåt strax ovanför dockan' },
+    { k:'recentPa', label:'Mest använda appar', type:'bool', hint:'svep nedåt strax ovanför dockan' },
     { k:'recentCount', label:'Antal appar', type:'sel', num:true, opts:[[5,'5'],[6,'6'],[7,'7']] },
     { k:'recentZoneDp', label:'Svepzon ovanför dockan', type:'range', min:40, max:160, step:5, unit:' dp' },
     { k:'recentFlash', label:'Flashig öppning', type:'range', min:0, max:100, step:5, unit:' %', hint:'studs, ljusband och glöd, 0 = lugn' },

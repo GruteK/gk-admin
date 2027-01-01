@@ -197,7 +197,7 @@ function buildModel(){
     overtidOn: W_('overtidOn') ?? true, overtidWidget: W_('overtidWidget') ?? true, overtidStamp: W_('overtidStamp') ?? true, overtidRound: Number(W_('overtidRound') ?? 1), overtidSync: W_('overtidSync') ?? true, overtidStart: Number(W_('overtidStart') ?? 420), overtidEnd: Number(W_('overtidEnd') ?? 960), overtidLunch: Number(W_('overtidLunch') ?? 60),
     energyAnim: W_('energyAnim') ?? true, elTipHours: Number(W_('elTipHours') ?? 3), elTipAvoid: W_('elTipAvoid') ?? true, elTipBattery: W_('elTipBattery') ?? true, elTipAnim: W_('elTipAnim') ?? true, elTextBelow: Number(W_('elTextBelow') ?? 200), elTextRareDays: Number(W_('elTextRareDays') ?? 3), elTextCheapPct: Number(W_('elTextCheapPct') ?? 50), elTextWarn: W_('elTextWarn') ?? true, elTextSuggest: W_('elTextSuggest') ?? 'Passa på att tvätta.', elTextSize: Number(W_('elTextSize') ?? 17), elTextWind: W_('elTextWind') ?? true, elTextWindMs: Number(W_('elTextWindMs') ?? 9), elTextMaxTips: Number(W_('elTextMaxTips') ?? 2), elTextSun: W_('elTextSun') ?? true, elTextSunHours: Number(W_('elTextSunHours') ?? 4), elTextSunMinTemp: Number(W_('elTextSunMinTemp') ?? 5), elTextCal: W_('elTextCal') ?? true, elTextCalMin: Number(W_('elTextCalMin') ?? 60), elTextAurora: W_('elTextAurora') ?? true, elTextAuroraKp: Number(W_('elTextAuroraKp') ?? 4), elTextSnow: W_('elTextSnow') ?? true, widgetAdaptive: W_('widgetAdaptive') ?? true, widgetAdaptiveAt: W_('widgetAdaptiveAt') ?? 100, energyShowSolar: W_('energyShowSolar') ?? true, energyShowGrid: W_('energyShowGrid') ?? true, energyShowCost: W_('energyShowCost') ?? true, energyShowForecast: W_('energyShowForecast') ?? true,
     // App 0.9.59: mest använda appar ovanför dockan.
-    recentOn: W_('recentOn') ?? true, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
+    recentOn: W_('recentPa') ?? false, recentCount: Number(W_('recentCount') ?? 6), recentZoneDp: W_('recentZoneDp') ?? 80,
     // App 0.9.56: övergångar (tydlighet + mjukhet).
     transOn: W_('transOn') ?? true, transStrength: W_('transStrength') ?? 60, transSoftness: W_('transSoftness') ?? 60,
     // App 0.9.54: rörelseeffekter.
@@ -2133,7 +2133,7 @@ function renderPanel(){
       ${rng('dotSize', 'Notisprickar: storlek', ui.dotSize, 50, 150, ' %')}`],
     ['docka', 'Docka', `
       <div class="full pv-sub">Mest använda appar</div>
-      <label>${chk('recentOn', 'Mest använda appar', ui.recentOn)}${ui.recentOn ? `<button class="pill" style="margin-top:6px" onclick="pvRecent()">Testa</button>` : ''}</label>
+      <label>${chk('recentPa', 'Mest använda appar', ui.recentOn)}${ui.recentOn ? `<button class="pill" style="margin-top:6px" onclick="pvRecent()">Testa</button>` : ''}</label>
       ${ui.recentOn ? `<label><span class="lbl">Antal appar</span>${sel('recentCount', [[5,'5'],[6,'6'],[7,'7']], ui.recentCount)}</label>${rng('recentZoneDp', 'Svepzon ovanför dockan', ui.recentZoneDp, 40, 160, ' dp')}${rng('recentFlash', 'Flashig öppning', ui.recentFlash, 0, 100, ' %')}` : ''}
       <p class="pv-note full">Svep nedåt strax ovanför dockan. Telefonen räknar själv vilka appar du använder mest, så previewn visar exempelappar.</p>
       <div class="full pv-sub">Kort bakom dockan</div>
