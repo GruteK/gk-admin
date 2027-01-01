@@ -13,7 +13,7 @@ const DRAWER_COLORS = [['#0E1116','Svart'],['#1C2230','Natt'],['#20262B','Grafit
 const PLATT_FARGER = [['#1E3A8A','Djupblå'],['#0E7C7B','Turkos'],['#5B3FA8','Lila'],['#9D3C72','Rosa'],['#B7791F','Bärnsten'],['#2F6B3A','Skog'],['#7A1F2B','Vinröd'],['#0B4F8A','Havsblå'],['#3A3F58','Skiffer'],['#C2410C','Orange']];
 const GROUPS = [
   { id:'tema', title:'Tema', ic:'◐', items:[
-    { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit'],['skiffer','Skiffer'],['jessi','Jessis tema'],['jessi2','Jessis tema+']] },
+    { k:'themeId', label:'Tema', type:'seg', core:true, opts:[['glas','Glas'],['grafit','Grafit'],['grafit2','Grafit++'],['skiffer','Skiffer'],['jessi','Jessis tema'],['jessi2','Jessis tema+'],['svart','Svart']] },
     { k:'accent', label:'Accentfärg', type:'accent', core:true },
     { k:'transparency', label:'Genomskinlighet på kort och widgetar', type:'range', core:true, min:0, max:100, step:5, unit:' %' },
     { k:'textScale', label:'Textstorlek', type:'sel', core:true, num:true, opts:[[0.85,'Liten'],[1,'Normal'],[1.15,'Stor'],[1.3,'Störst']] },
@@ -515,7 +515,7 @@ window.renderMobile = renderMobile;
 window.renderTheme = function () {
   const el = document.getElementById('theme'); if (!el) return;
   const t = LOOK ? phonePref(LOOK, 'theme') : SHARED && SHARED.theme;
-  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(({ grafit:'Grafit', skiffer:'Skiffer', jessi:'Jessis tema', jessi2:'Jessis tema+' })[t.themeId] || 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Betatest.</p>
+  el.innerHTML = `<p class="muted" style="margin-top:-6px">${t ? `Tema ${esc(({ grafit:'Grafit', grafit2:'Grafit++', svart:'Svart', skiffer:'Skiffer', jessi:'Jessis tema', jessi2:'Jessis tema+' })[t.themeId] || 'Glas')} styrs från webben.` : 'Telefonen bestämmer temat.'} Tema, färger, lådan, rutnät och animationer ställs in under Betatest.</p>
     <button class="pill" onclick="mobScope(LOOK);go('mobil')">Öppna Betatest →</button>`;
 };
 if (typeof SHARED !== "undefined" && SHARED) { renderMobile(); window.renderTheme(); }
