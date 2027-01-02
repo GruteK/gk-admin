@@ -470,7 +470,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2027-01-01.2';
+const PAGE_VERSION = '2027-01-02.1';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -945,7 +945,7 @@ function renderTheme(){
   const sel = (id, list, v) => `<select onchange="themeSet('${id}', Number(this.value))">${list.map(([x,l]) => `<option value="${x}" ${Math.abs(x-v)<.01?'selected':''}>${l}</option>`).join('')}</select>`;
   const num = (k, v) => `<input type="number" min="2" max="10" value="${v}" style="width:70px" onchange="themeGrid('${k}', Number(this.value))">`;
   $('theme').innerHTML = head + `<div class="themewrap"><div class="setgrid">
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button><button class="${t.themeId==='grafit2'?'on':''}" onclick="themePick('grafit2')">Grafit++</button><button class="${t.themeId==='skiffer'?'on':''}" onclick="themePick('skiffer')">Skiffer</button><button class="${t.themeId==='jessi'?'on':''}" onclick="themePick('jessi')">Jessis tema</button><button class="${t.themeId==='jessi2'?'on':''}" onclick="themePick('jessi2')">Jessis tema+</button><button class="${t.themeId==='svart'?'on':''}" onclick="themePick('svart')">Svart</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${t.themeId==='glas'?'on':''}" onclick="themePick('glas')">Glas</button><button class="${t.themeId==='grafit'?'on':''}" onclick="themePick('grafit')">Grafit</button><button class="${t.themeId==='grafit2'?'on':''}" onclick="themePick('grafit2')">Grafit++</button><button class="${t.themeId==='skiffer'?'on':''}" onclick="themePick('skiffer')">Skiffer</button><button class="${t.themeId==='dyn2'?'on':''}" onclick="themePick('dyn2')">Dynamisk 2.0+</button><button class="${t.themeId==='jessi'?'on':''}" onclick="themePick('jessi')">Jessis tema</button><button class="${t.themeId==='jessi2'?'on':''}" onclick="themePick('jessi2')">Jessis tema+</button><button class="${t.themeId==='svart'?'on':''}" onclick="themePick('svart')">Svart</button></div></label>
       <label><span class="lbl">Accentfärg</span><div class="swatches">${ACCENTS.map(([c,l]) => `<button class="sw ${t.accent===c?'on':''}" title="${l}" style="background:${c || 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)'}" onclick="themeSet('accent', ${c ? `'${c}'` : 'null'})"></button>`).join('')}
         <input type="color" title="Egen färg" value="${t.accent || '#5FD0C8'}" style="width:34px;height:30px;padding:2px" onchange="themeSet('accent', this.value.toUpperCase())"></div></label>
       ${rng('transparency', 'Genomskinlighet', t.transparency, 0, 100, ' %')}
@@ -960,11 +960,11 @@ function renderTheme(){
     </div>${preview(t)}</div>`;
 }
 function preview(t){
-  const acc = t.accent || (t.themeId === 'grafit' ? '#A9C7D0' : t.themeId === 'grafit2' ? '#B8C4CE' : t.themeId === 'svart' ? '#9FB0BA' : t.themeId === 'skiffer' ? '#A0C6DC' : /^jessi2?$/.test(t.themeId) ? '#C9A6FF' : '#5FD0C8');
+  const acc = t.accent || (t.themeId === 'grafit' ? '#A9C7D0' : t.themeId === 'grafit2' ? '#B8C4CE' : t.themeId === 'svart' ? '#9FB0BA' : t.themeId === 'skiffer' ? '#A0C6DC' : t.themeId === 'dyn2' ? '#00E5FF' : /^jessi2?$/.test(t.themeId) ? '#C9A6FF' : '#5FD0C8');
   const alpha = 1 - t.transparency / 100;
   const glass = t.themeId === 'grafit2' ? '#27292D' : t.themeId === 'svart' ? '#1A1B1D' : t.themeId === 'grafit' ? `rgba(50,51,54,${Math.max(alpha, .15)})` : t.themeId === 'skiffer' ? `rgba(39,53,67,${Math.max(alpha, .15)})` : `rgba(255,255,255,${(alpha * .35 + .06).toFixed(2)})`;
   const w = effWall(); const wid = w && (w.mode === 'fixed' ? w.fileId : (w.schedule || [])[0] && w.schedule[0].fileId);
-  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit2' ? 'background:#141517' : t.themeId === 'svart' ? 'background:#000' : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#34363A,#1A1B1D 45%,#26272A 70%,#101112)' : t.themeId === 'skiffer' ? 'background:linear-gradient(160deg,#283848,#141D26 45%,#1D2A36 70%,#0C1218)' : /^jessi2?$/.test(t.themeId) ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
+  const bg = wid && THUMBS[wid] ? `background-image:url(${THUMBS[wid]})` : t.themeId === 'grafit2' ? 'background:#141517' : t.themeId === 'svart' ? 'background:#000' : t.themeId === 'grafit' ? 'background:linear-gradient(160deg,#34363A,#1A1B1D 45%,#26272A 70%,#101112)' : t.themeId === 'skiffer' ? 'background:linear-gradient(160deg,#283848,#141D26 45%,#1D2A36 70%,#0C1218)' : t.themeId === 'dyn2' ? 'background:linear-gradient(160deg,#0A4E66,#16245E 30%,#3B1466 60%,#5E1240 85%,#12060A)' : /^jessi2?$/.test(t.themeId) ? 'background:linear-gradient(160deg,#6B3FC4,#8E3FA8 35%,#3F2482 65%,#160A2C)' : 'background:linear-gradient(160deg,#2b3a55,#1a2233 60%,#3a2440)';
   const cols = t.grid.homeCols, icons = Array.from({ length: cols * 2 }, (_, i) => `<i class="ico" style="background:${i % 3 ? glass : acc}"></i>`).join('');
   return `<div class="preview" style="${bg}">
     ${t.fadeTop ? `<div class="fadeT" style="background:linear-gradient(rgba(0,0,0,${t.fadeTopStrength/100}),transparent)"></div>` : ''}
@@ -1444,9 +1444,9 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2027-01-01.2"></script>
-<script src="preview.js?v=2027-01-01.2"></script>
-<script src="tablet-preview.js?v=2026-12-31.m1"></script>
+<script src="mobile.js?v=2027-01-02.1"></script>
+<script src="preview.js?v=2027-01-02.1"></script>
+<script src="tablet-preview.js?v=2027-01-02.1"></script>
 <script src="installningskatalog.js?v=2027-01-02.1"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>
 </body>
