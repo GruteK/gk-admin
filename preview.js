@@ -53,7 +53,7 @@ function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'F
 const ENUMS = {
   homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
-  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ikonen växer'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
+  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ikonen växer'],['CHOCKVAG','Chockvåg'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['EKO','Eko (strimmor)'],['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
@@ -1427,6 +1427,17 @@ function launch(app, anchor){
     const an = farg.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1, offset:0.98 }, { opacity:1 }], { duration:tid, fill:'forwards' });
     el.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1 }], { duration:660 / T.speed });
     an.onfinish = () => { lager.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => lager.remove(); };
+  }
+  else if (a === 'CHOCKVAG') {
+    // Som i launchern: en neonring i temats färg slår ut från ikonen, mörkt innanför, och sedan växer appen upp.
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.22, neon = css(T.accent);
+    const lager = E('div', '', 'position:absolute;inset:0;z-index:71;pointer-events:none;overflow:hidden');
+    const vag = E('div', '', `position:absolute;left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;background:radial-gradient(circle,#0b0d14 60%,${neon} 100%);box-shadow:0 0 40px 12px ${neon};filter:saturate(1.8)`);
+    lager.append(vag); scr.appendChild(lager);
+    const tid = 520 / T.speed;
+    vag.animate([{ transform:'scale(0)' }, { transform:'scale(0)', offset:0.13, easing:'cubic-bezier(.1,.7,.3,1)' }, { transform:'scale(1)' }], { duration:tid, fill:'forwards' });
+    el.style.transformOrigin = `50% ${cy}px`; el.style.zIndex = 72;
+    el.animate([{ opacity:0, transform:'scale(.62)' }, { opacity:0, transform:'scale(.62)', offset:0.62, easing:'cubic-bezier(.2,.9,.2,1)' }, { opacity:1, offset:0.8 }, { opacity:1, transform:'none' }], { duration:tid * 1.65 }).onfinish = () => lager.remove();
   }
   else if (a === 'AVSLOJA') el.animate([{ clipPath:`circle(${r.w / 2}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }, { clipPath:`circle(${Math.hypot(W, H)}px at ${r.x + r.w / 2}px ${r.y + r.h / 2}px)` }], { duration:ms * 1.1, easing:'cubic-bezier(.4,0,.2,1)' });
   else el.animate([{ transform:'translateY(8%)', opacity:0 }, { transform:'none', opacity:1 }], { duration:280, easing:'cubic-bezier(.4,0,.2,1)' });
