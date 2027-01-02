@@ -1430,7 +1430,7 @@ function launch(app, anchor){
   }
   else if (a === 'CHOCKVAG') {
     // Som i launchern: en neonring i temats färg slår ut från ikonen, mörkt innanför, och sedan växer appen upp.
-    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.22, neon = T.accent;
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.22, neon = css(T.accent);
     const lager = E('div', '', 'position:absolute;inset:0;z-index:71;pointer-events:none;overflow:hidden');
     const vag = E('div', '', `position:absolute;left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;background:radial-gradient(circle,#0b0d14 60%,${neon} 100%);box-shadow:0 0 40px 12px ${neon};filter:saturate(1.8)`);
     lager.append(vag); scr.appendChild(lager);
