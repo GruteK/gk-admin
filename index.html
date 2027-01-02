@@ -203,7 +203,7 @@
 <link rel="stylesheet" href="preview.css?v=2026-12-28.1">
 <link rel="stylesheet" href="kort.css?v=2026-12-20.5">
 <link rel="stylesheet" href="/savidden-hub/stapel.css">
-<link rel="stylesheet" href="design.css?v=2026-12-31.2">
+<link rel="stylesheet" href="design.css?v=2027-01-02.5">
 <link rel="stylesheet" href="installningsdesign.css?v=2026-12-25.7">
 <link rel="stylesheet" href="kortny.css?v=2026-12-31.1">
 <!-- Samma kortmotor som hubben, så att allt som görs där (t.ex. staplar) finns här också -->
@@ -263,14 +263,6 @@
       <a class="mob-avd" href="https://grutek.github.io/savidden-hub/ekonomi.html">Ekonomi</a>
       <a class="mob-avd avd-exp hidden" href="https://grutek.github.io/savidden-hub/experiment.html">Experiment</a>
       <a class="mob-avd" href="./ronny.html">Ronnys hub</a>
-      <div class="mhead mob-avd">Tema</div>
-      <a class="mob-avd mob-tema" data-tema-val="mork" onclick="window.HubTema && HubTema.valj('mork')">Mörk</a>
-      <a class="mob-avd mob-tema" data-tema-val="grafit" onclick="window.HubTema && HubTema.valj('grafit')">Grafit</a>
-      <a class="mob-avd mob-tema" data-tema-val="skiffer" onclick="window.HubTema && HubTema.valj('skiffer')">Skiffer</a>
-      <a class="mob-avd mob-tema" data-tema-val="ljus" onclick="window.HubTema && HubTema.valj('ljus')">Ljus</a>
-      <a class="mob-avd mob-tema" data-tema-val="dyn" onclick="window.HubTema && HubTema.valj('dyn')">Dynamisk</a>
-      <a class="mob-avd mob-tema" data-tema-val="jessi" onclick="window.HubTema && HubTema.valj('jessi')">Jessis tema</a>
-      <a class="mob-avd mob-tema" data-tema-val="jessi2" onclick="window.HubTema && HubTema.valj('jessi2')">Jessis tema+</a>
     </div>
     <span class="grow"></span>
     <!-- Högersidan ser likadan ut som i Savidden Hub och Ekonomi: Avdelning, prickarna och kugghjulet, resten ligger bakom prickarna. -->
@@ -470,7 +462,7 @@
 
 <script>
 // Höj vid varje ändring av sidan, så att öppna flikar märker att det finns en nyare.
-const PAGE_VERSION = '2027-01-02.4';
+const PAGE_VERSION = '2027-01-02.5';
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch (e) {} },
@@ -1444,10 +1436,10 @@ window.addEventListener('beforeunload', e => { if (isDirty()) { e.preventDefault
 // Installerbar webbapp (manifest + service worker).
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
-<script src="mobile.js?v=2027-01-02.4"></script>
-<script src="preview.js?v=2027-01-02.4"></script>
-<script src="tablet-preview.js?v=2027-01-02.4"></script>
-<script src="installningskatalog.js?v=2027-01-02.4"></script>
+<script src="mobile.js?v=2027-01-02.5"></script>
+<script src="preview.js?v=2027-01-02.5"></script>
+<script src="tablet-preview.js?v=2027-01-02.5"></script>
+<script src="installningskatalog.js?v=2027-01-02.5"></script>
 <script src="installningsdesign.js?v=2026-12-25.7"></script>
 </body>
 </html>
