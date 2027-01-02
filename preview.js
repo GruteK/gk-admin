@@ -37,6 +37,9 @@ THEMES.grafit2 = { ...THEMES.grafit, name:'Grafit++', bg:'#141517', card:'FF1E1F
   field:'FF27292D', iconRadius:10, tabSelectedFill:'FF454C54', tabSelectedBorder:'FFB8C4CE', tabBorder:'FF2B2D31', tabRadius:8, textSecondary:'FFA6AAB0', accent:'FFB8C4CE', onAccent:'FF141517', surface:'FF1E1F22', defTr:0 };
 THEMES.svart = { ...THEMES.grafit2, name:'Svart', bg:'#000', card:'FF000000', cardBorder:'FF26282B', sheet:'FF000000', sheetBorder:'FF26282B', field:'FF121314', tabSelectedFill:'FF363C42', tabBorder:'FF26282B',
   text:'FFDCDEE0', textSecondary:'FF94989D', accent:'FF9FB0BA', onAccent:'FF000000', surface:'FF000000' };
+THEMES.dyn2 = { ...THEMES.skiffer, name:'Dynamisk 2.0+', bg:'radial-gradient(ellipse 85% 45% at 20% 15%,rgba(0,229,255,.38),transparent),radial-gradient(ellipse 80% 45% at 90% 45%,rgba(155,61,255,.45),transparent),radial-gradient(ellipse 90% 40% at 35% 90%,rgba(255,46,147,.35),transparent),#05050C',
+  card:'B810101F', cardBorder:'4D00E5FF', cardRadius:20, sheet:'EB0C0C1A', sheetBorder:'5700E5FF', sheetRadius:26, field:'FF1C1C34', iconRadius:15, tabSelectedFill:'3300E5FF', tabSelectedBorder:'FF00E5FF',
+  tabBorder:'26FFFFFF', tabRadius:16, text:'FFF4F6FF', textSecondary:'FFBDC2DA', accent:'FF00E5FF', onAccent:'FF05050C', surface:'FF12122A' };
 THEMES.jessi2 = { ...THEMES.jessi, name:'Jessis tema+' };
 const css = (c, mul) => `rgba(${c.r},${c.g},${c.b},${+(Math.max(0, Math.min(1, c.a * (mul == null ? 1 : mul)))).toFixed(3)})`;
 // App 0.9.39 Glasglans: svag vit diagonal reflex + mjukt ljussken som följer lutningen (här musen, --sx/--sy på skärmen).
@@ -2109,7 +2112,7 @@ function renderPanel(){
   const dockCard = ui.dockStyle !== 'ingen';
   const TABS = [
     ['tema', 'Tema', `
-      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId==='grafit2'?'on':''}" onclick="pvTheme('grafit2')">Grafit++</button><button class="${ui.themeId === 'skiffer' ? 'on' : ''}" onclick="pvTheme('skiffer')">Skiffer</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button><button class="${ui.themeId === 'jessi2' ? 'on' : ''}" onclick="pvTheme('jessi2')">Jessis tema+</button><button class="${ui.themeId==='svart'?'on':''}" onclick="pvTheme('svart')">Svart</button></div></label>
+      <label><span class="lbl">Tema</span><div class="seg"><button class="${ui.themeId === 'glas' ? 'on' : ''}" onclick="pvTheme('glas')">Glas</button><button class="${ui.themeId === 'grafit' ? 'on' : ''}" onclick="pvTheme('grafit')">Grafit</button><button class="${ui.themeId==='grafit2'?'on':''}" onclick="pvTheme('grafit2')">Grafit++</button><button class="${ui.themeId === 'skiffer' ? 'on' : ''}" onclick="pvTheme('skiffer')">Skiffer</button><button class="${ui.themeId === 'dyn2' ? 'on' : ''}" onclick="pvTheme('dyn2')">Dynamisk 2.0+</button><button class="${ui.themeId === 'jessi' ? 'on' : ''}" onclick="pvTheme('jessi')">Jessis tema</button><button class="${ui.themeId === 'jessi2' ? 'on' : ''}" onclick="pvTheme('jessi2')">Jessis tema+</button><button class="${ui.themeId==='svart'?'on':''}" onclick="pvTheme('svart')">Svart</button></div></label>
       ${rng('transparency', 'Genomskinlighet på kort', ui.transparency, 0, 100, ' %')}
       <label class="full"><span class="lbl">Accentfärg</span>${swatches('accent', PV_ACCENTS, ui.accent, 'conic-gradient(#5FD0C8,#B69CFF,#FF9E7A,#5FD0C8)', '#5FD0C8')}</label>
       <label><span class="lbl">Textstorlek</span>${sel('textScale', TEXT_SCALES, ui.textScale)}</label>
