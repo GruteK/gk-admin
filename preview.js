@@ -53,7 +53,7 @@ function hexColor(h){ h = String(h).replace('#', ''); if (h.length === 6) h = 'F
 const ENUMS = {
   homeTransition: [['GLID','Glid'],['TONA','Tona'],['DJUP','Djup'],['STAPEL','Stapel'],['KUB','Kub'],['KARUSELL','Karusell'],['ROTERA','Rotera'],['ZOOM','Zoom']],
   swipeAnimation: [['GLID','Glid'],['TONA','Tona'],['SKALA','Skala'],['DJUP','Djup'],['INGEN','Ingen']],
-  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ikonen växer'],['CHOCKVAG','Chockvåg'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
+  appOpenAnimation: [['SKALA','Väx ur ikonen'],['BALLONG','Ikonen växer'],['BUBBLA','Bubblan'],['CHOCKVAG','Chockvåg'],['AVSLOJA','Avslöja från ikonen'],['SYSTEM','Systemets'],['INGEN','Ingen']],
   returnAnimation: [['EKO','Eko (strimmor)'],['ZOOMA','Zooma in'],['TONA','Tona in'],['GLID','Glid upp'],['INGEN','Ingen']],
   swipeDown: [['SOK','Snabbsök'],['NOTISER','Öppna notiser'],['INGEN','Ingenting']],
   background: [['TEMA','Temats bakgrund'],['BAKGRUNDSBILD','Bakgrundsbild'],['LEVANDE','Levande bakgrund']],
@@ -1427,6 +1427,22 @@ function launch(app, anchor){
     const an = farg.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1, offset:0.98 }, { opacity:1 }], { duration:tid, fill:'forwards' });
     el.animate([{ opacity:0 }, { opacity:0, offset:0.7 }, { opacity:1 }], { duration:660 / T.speed });
     an.onfinish = () => { lager.animate([{ opacity:1 }, { opacity:0 }], { duration:200 / T.speed, fill:'forwards' }).onfinish = () => lager.remove(); };
+  }
+  else if (a === 'BUBBLA') {
+    // Som i launchern: en bubbla vecklas ut ur ikonen, appen kommer ut ur ikonen i den, och bubblan växer till hela skärmen.
+    const cx = r.x + r.w / 2, cy = r.y + r.h / 2, upp = cy > H * 0.42, bw = Math.min(W - 24, 340), bh = Math.min(200, H * 0.42);
+    const bx = Math.max(12, Math.min(W - bw - 12, cx - bw / 2)), by = upp ? Math.max(12, r.y - 14 - bh) : Math.min(H - 12 - bh, r.y + r.h + 14);
+    const lager = E('div', '', 'position:absolute;inset:0;z-index:71;pointer-events:none;overflow:hidden');
+    const ruta = (x, y, w, h, rad) => ({ left:x + 'px', top:y + 'px', width:w + 'px', height:h + 'px', borderRadius:rad + 'px' });
+    const bub = E('div', '', `position:absolute;box-sizing:border-box;background:radial-gradient(circle,color-mix(in srgb,${css(T.accent)} 30%,#1b2026),#1b2026 75%);border:1.5px solid ${css(T.accent)}`);
+    const kort = E('div', '', `position:absolute;left:${cx - 44}px;top:${cy - 44}px;width:88px;height:88px;border-radius:25px;background:${col};display:grid;place-items:center;font-size:40px;font-weight:700`);
+    kort.textContent = app.label.charAt(0).toUpperCase();
+    lager.append(bub, kort); scr.appendChild(lager);
+    const tid = 600 / T.speed, studs = 'cubic-bezier(.3,1.35,.5,1)', mot = (x, y, s) => `translate(${x - cx}px,${y - cy}px) scale(${s})`;
+    bub.animate([{ ...ruta(r.x, r.y, r.w, r.h, r.w / 2), easing:studs }, { ...ruta(bx, by, bw, bh, 24), offset:0.5, easing:'ease-in-out' }, { ...ruta(0, 0, W, H, 24), offset:0.94 }, ruta(0, 0, W, H, 0)], { duration:tid, fill:'forwards' });
+    kort.animate([{ opacity:0, transform:mot(cx, cy, r.w / 110) }, { opacity:0, transform:mot(cx, cy, r.w / 110), offset:0.14, easing:studs }, { opacity:1, transform:mot(bx + bw / 2, by + bh / 2, 1), offset:0.5, easing:'ease-in-out' }, { opacity:1, transform:mot(W / 2, H / 2, 1), offset:0.94 }, { opacity:1, transform:mot(W / 2, H / 2, 1) }], { duration:tid, fill:'forwards' });
+    el.style.transformOrigin = `50% ${cy}px`; el.style.zIndex = 72;
+    el.animate([{ opacity:0, transform:'scale(.62)' }, { opacity:0, transform:'scale(.62)', offset:0.62, easing:'cubic-bezier(.2,.9,.2,1)' }, { opacity:1, offset:0.8 }, { opacity:1, transform:'none' }], { duration:tid * 1.65 }).onfinish = () => lager.remove();
   }
   else if (a === 'CHOCKVAG') {
     // Som i launchern: en neonring i temats färg slår ut från ikonen, mörkt innanför, och sedan växer appen upp.
