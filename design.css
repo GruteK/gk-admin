@@ -85,7 +85,6 @@ nav a:hover { color:#e8e8e8; }
 .hoger > .ibtn { display:flex; align-items:center; width:auto; }
 .dolda { display:none; align-items:center; gap:4px; height:100%; animation:iv-in .3s cubic-bezier(.2,.8,.2,1); }
 .menyrad.ikon-ut .dolda { display:flex; }
-.dolda .temagrupp { margin-right:8px; }
 .dolda .ver { font:500 11px Inter, sans-serif; margin:0 4px; }
 @media (max-width:1520px) { .hoger { padding-left:12px; margin-right:0; } .hoger::before { margin-right:12px; } .hoger > * + *::before { margin:0 9px; } .hoger .avd { font-size:10.5px; letter-spacing:.5px; } }
 @media (prefers-reduced-motion: reduce) { .dolda { animation:none; } }
@@ -178,7 +177,7 @@ html[data-tema="skiffer"] {
 }
 html[data-tema="skiffer"] .topwrap { --card:#141d26; --line:#2e3d4b; }
 
-/* Ärvs inte och går i tio små steg i sekunden, som i hubben: annars räknas hela sidan om i varje bildruta medan färgerna tonar. Prickens färger i temaknappen kommer från tema.js. */
+/* Ärvs inte och går i tio små steg i sekunden, som i hubben: annars räknas hela sidan om i varje bildruta medan färgerna tonar. Temaväljaren och knappen kommer från hubbens tema.js (temaval.css där). */
 @property --dA { syntax:"<color>"; inherits:false; initial-value:#3CC8B4; }
 @property --dB { syntax:"<color>"; inherits:false; initial-value:#6AA6FF; }
 @property --dC { syntax:"<color>"; inherits:false; initial-value:#B06AFF; }
@@ -208,41 +207,8 @@ html[data-tema="jessi"]::before { background:
 html:is([data-tema="dyn"], [data-tema="jessi"]) :is(.card, .top, .ball, .kpis, .kort, .navmenu) { -webkit-backdrop-filter:blur(16px) saturate(1.2); backdrop-filter:blur(16px) saturate(1.2); }
 html[data-tema="dyn"] :is(.rull, .navmenu) { background:rgba(14,14,18,.92); }
 html[data-tema="jessi"] :is(.rull, .navmenu) { background:rgba(28,16,46,.95); }
-@media (prefers-reduced-motion: reduce) { html:is([data-tema="dyn"], [data-tema="jessi"]), html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { transition:none; } }
+@media (prefers-reduced-motion: reduce) { html:is([data-tema="dyn"], [data-tema="jessi"]) { transition:none; } }
 
-/* Temaväljaren (tema.js lägger den efter Avdelning i menyn), samma regler som hubben */
-.tema-rull { min-width:250px; }
-.tema-val { display:flex; flex-direction:column; gap:2px; width:100%; }
-.tema-val .rv { all:unset; box-sizing:border-box; display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:10px; cursor:pointer; color:var(--meny-text); font:600 11px Inter, sans-serif; letter-spacing:1.4px; text-transform:uppercase; }
-.tema-val .rv + .rv { border-top:0; }
-.tema-val .rv:hover { color:var(--stark); background:rgb(var(--ink) / .04); }
-.tema-val .rv.aktiv { color:var(--stark); font-weight:700; }
-.tema-val .rv:focus-visible { outline:2px solid var(--gron); outline-offset:1px; }
-.tema-prov { flex:none; width:22px; height:22px; border-radius:50%; border:1px solid rgb(var(--ink) / .18); }
-.tema-mork .tema-prov { background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
-.tema-grafit .tema-prov { background:linear-gradient(135deg, #5a5c60, #2f3032); }
-.tema-skiffer .tema-prov { background:linear-gradient(135deg, #4d6a83, #18212a); }
-.tema-ljus .tema-prov { background:linear-gradient(135deg, #ffffff, #e3e6ea); }
-.tema-dyn .tema-prov { background:conic-gradient(#3CC8B4, #6AA6FF, #B06AFF, #F5B83D, #3CC8B4); }
-.tema-jessi2 .tema-prov { box-shadow:0 0 0 1.5px #ffe4f3, 0 0 9px 2px rgb(255 133 219 / .7); }
-:is(.tema-jessi, .tema-jessi2) .tema-prov { background:conic-gradient(#8B5CF6, #C77DFF, #E08AC8, #6D5AE6, #8B5CF6); }
-.aktiv > .tema-prov { box-shadow:0 0 0 2px var(--card), 0 0 0 3.5px var(--stark); }
-.tema-farger { padding:8px 12px 6px; border-top:1px solid var(--line); margin-top:6px; }
-.tema-farger-rub { display:block; margin-bottom:8px; font:600 10px Inter, sans-serif; letter-spacing:1.4px; text-transform:uppercase; color:var(--muted); }
-.tema-farger-rad { display:flex; align-items:center; gap:8px; }
-.tema-farg { position:relative; width:30px; height:30px; border-radius:50%; overflow:hidden; cursor:pointer; border:1px solid rgb(var(--ink) / .2); }
-.tema-farg input { position:absolute; inset:-8px; width:calc(100% + 16px); height:calc(100% + 16px); border:0; padding:0; cursor:pointer; background:none; }
-.tema-farg:focus-within { outline:2px solid var(--stark); outline-offset:2px; }
-.tema-aterst { all:unset; margin-left:auto; cursor:pointer; color:var(--muted); font:600 10px Inter, sans-serif; letter-spacing:1.2px; text-transform:uppercase; padding:6px 4px; }
-.tema-aterst:hover { color:var(--stark); }
-.tema-knapp-prov { width:12px; height:12px; background:linear-gradient(135deg, #2a2a2a, #0f0f0f); }
-html[data-tema="grafit"] .tema-knapp-prov { background:linear-gradient(135deg, #7a7c81, #4b4c50); }
-html[data-tema="skiffer"] .tema-knapp-prov { background:linear-gradient(135deg, #7d9db5, #35495b); }
-html[data-tema="ljus"] .tema-knapp-prov { background:linear-gradient(135deg, #ffffff, #d5d9de); }
-html:is([data-tema="dyn"], [data-tema="jessi"]) .tema-knapp-prov { transition:--dA 7s steps(70), --dB 7s steps(70), --dC 7s steps(70); background:conic-gradient(var(--dA), var(--dB), var(--dC), var(--dA)); }
-.tema-knapp-namn { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.temagrupp::before { display:none; }
-.navmenu a.mob-tema.aktiv { color:var(--stark); font-weight:800; }
 
 /* Linjen i temats färger som åker runt ett kort i taget (Niklas 2026-12-30). Den sköts av hubbens tema.js och stapel.css, data-ljus-kort på html säger vilka kort. */
 #app .card:not(.id-list) { position:relative; }   /* .id-list är sticky (installningsdesign.css) */
