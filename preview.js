@@ -24,7 +24,7 @@ const THEMES = {
     card:'BF28292B', cardBorder:'FF404246', cardRadius:16, sheet:'FF1A1B1D', sheetBorder:'FF38393D', sheetRadius:20,
     field:'FF323336', iconRadius:12, tabSelectedFill:'FF323336', tabSelectedBorder:'FF7A7D82', tabSelectedText:'FFF1F2F3',
     tabBorder:'FF38393D', tabRadius:12, text:'FFF1F2F3', textSecondary:'FFB4B7BB', accent:'FFA9C7D0', onAccent:'FF1F2022', surface:'FF222326', blur:false, defTr:25 },
-  skiffer: { name:'Skiffer', bg:'radial-gradient(ellipse 85% 45% at 25% 25%,rgba(58,79,100,.5),transparent),radial-gradient(ellipse 80% 45% at 85% 70%,rgba(66,89,111,.4),transparent),#141D26',
+  skiffer: { name:'Skiffer', bg:'radial-gradient(ellipse 85% 45% at 25% 20%,rgba(79,108,134,.45),transparent),radial-gradient(ellipse 80% 45% at 90% 50%,rgba(52,71,144,.4),transparent),radial-gradient(ellipse 80% 45% at 30% 90%,rgba(26,98,120,.45),transparent),#161F28',
     card:'BF1F2A35', cardBorder:'FF364757', cardRadius:16, sheet:'FF141D26', sheetBorder:'FF2E3D4B', sheetRadius:20,
     field:'FF273543', iconRadius:12, tabSelectedFill:'FF273543', tabSelectedBorder:'FF6B8499', tabSelectedText:'FFEFF3F7',
     tabBorder:'FF2E3D4B', tabRadius:12, text:'FFEFF3F7', textSecondary:'FFADBAC6', accent:'FFA0C6DC', onAccent:'FF14202A', surface:'FF1A242E', blur:false, defTr:25 },
